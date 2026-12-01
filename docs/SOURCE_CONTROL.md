@@ -79,17 +79,18 @@ built from it is never committed.
 
 #### Gaps against the contract and the prototype
 
-The template keeps my prototype's layout. It does not yet follow
-[contract 2.0.0](contracts/CONTRACTS.md), and I decided on 2026-11-10 (#196)
-that the alignment belongs to the issues that admit the prototype:
+The template keeps my prototype's layout for its outputs and parameter
+tables. Since 2026-12-01 (#135, ADR-014) its inputs follow
+[contract 2.0.0](contracts/CONTRACTS.md): the run settings on Params, the
+Positions, Derivatives and BankCells sheets and the bank settings carry the
+contract's field names and allowed values, and the README sheet names the
+current stage. I decided on 2026-11-10 (#196) that the remaining alignment
+belongs to the issues that admit the prototype:
 
 | Area | Template | Contract 2.0.0 or prototype | Owner |
 | --- | --- | --- | --- |
-| Positions columns | `PositionID`, `Description`, `Category`, `Amount`, `Currency`, `MaturityDate`, `EncumberedUntil`, `BucketOverride`, `FactorOverride`, `Comment` | The contract's [positions](contracts/CONTRACTS.md#positions-table) also need `side`, `item_type`, `maturity_kind`, `encumbered`, `counterparty_type`, `transaction_type` and `source_record`; `Category` stays. Neither override exists in the contract (ADR-014) | #135 |
-| Derivatives | Derivative categories among the positions | The contract's [derivatives](contracts/CONTRACTS.md#derivatives-table) table, one row per netting set | #135 |
-| Run settings | `ReportingDate`, `ReportingCurrency`, `Perimeter`, `ProfileID`, and an unnamed `Version` label at Params!C9 | The contract's [run](contracts/CONTRACTS.md#run-table) has 17 fields; `Perimeter` gives way to `basis` and `reporting_entity_id`, the label to `parameter_set_id` and `parameter_set_version` | #135 |
-| Bank figures | The `BankCells` sheet, kept: the reconciliation is in scope (ADR-013, #133) | The contract's [bank cells](contracts/CONTRACTS.md#bank-cells-table); `AmountScale` and the tolerances become run fields | #135 |
 | Workbook names | Adds `hdrTests` | Leaves out the prototype's `resSummaryValues`, `c80Values` and `c81Values`, which its host module reads | #137 |
+| Inputs | Contract field names, which the prototype's host module does not read | The prototype's `Positions` columns, `Perimeter`, `AmountScale` and tolerances | #137 |
 
 Until then, a workbook built from the template holds the layout only: no
 admitted module reads it.
