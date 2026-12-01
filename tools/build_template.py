@@ -5,12 +5,14 @@ This Source Code Form is subject to the terms of the Mozilla Public
 License, v. 2.0. If a copy of the MPL was not distributed with this
 file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-Writes templates/NSFR_Template.xlsx with the layout of every sheet of the
-non-admitted prototype (prototype/tools/build_template.py): the same sheets,
-headers, formats, input regions and validations, located through the names of
-their first header cells (hdr*). The workbook names differ where
-docs/SOURCE_CONTROL.md (gaps against the contract and the prototype) says,
-and the layout does not yet follow the contract. It leaves out what is
+Writes templates/NSFR_Template.xlsx with the layout of the non-admitted
+prototype (prototype/tools/build_template.py): its sheets, formats, output
+regions and validations, every table located through the name of its first
+header cell (hdr*). The inputs follow contract 2.0.0 instead: the run
+settings on Params, the Positions, Derivatives and BankCells sheets and the
+bank settings carry the contract's field names. The workbook names differ
+where docs/SOURCE_CONTROL.md (gaps against the contract and the prototype)
+says. It leaves out what is
 not admitted: the regulatory factors and template rows, the demo data and
 bank figures, the expected results, and the macro buttons. The parameter set
 (PROD-01) and the admitted modules (#137) bring them.
@@ -42,12 +44,58 @@ ROOT = Path(__file__).resolve().parents[1]
 TEMPLATE = ROOT / "templates" / "NSFR_Template.xlsx"
 # The document date, fixed so that every build gives the same bytes.
 CREATED = dt.datetime(2026, 11, 10)
-SHEETS = ("README", "Params", "Positions", "BankCells", "Results", "C80", "C81", "PositionCalc",
-          "Reconciliation", "Checks", "TestCatalogue")
-NAMES = ("ReportingDate", "ReportingCurrency", "Perimeter", "ProfileID", "hdrFactors", "hdrCategories",
-         "CategoryList", "hdrSummary", "hdrPositions", "AmountScale", "AbsTolerance", "RelTolerance",
-         "FactorTolerance", "hdrBankCells", "resRunInfo", "resValues", "hdrPositionCalc", "recStatus",
-         "recHeadline", "hdrRecon", "hdrChecks", "hdrTests")
+SHEETS = ("README", "Params", "Positions", "Derivatives", "BankCells", "Results", "C80", "C81",
+          "PositionCalc", "Reconciliation", "Checks", "TestCatalogue")
+# The run settings of contract 2.0.0 (docs/contracts/CONTRACTS.md): name, meaning, style, allowed values.
+RUN_SETTINGS = (
+    ("contract_version", "The contract the input follows", "in_ctr", ["2.0.0"]),
+    ("profile_id", "The regulatory profile", "in_ctr", ["eu-crr-standard"]),
+    ("profile_version", "The profile version", "in_ctr", ["1"]),
+    ("register_version", "The source register version the parameter set cites", "in_ctr", ["1"]),
+    ("parameter_set_id", "The parameter set holding the categories and factors", "in_txt", None),
+    ("parameter_set_version", "Its version, a positive whole number", "in_ctr", None),
+    ("as_of_date", "The reporting date; every residual maturity is measured from it", "in_date", None),
+    ("reporting_entity_id", "The institution reported on", "in_txt", None),
+    ("basis", "Individual basis only", "in_ctr", ["individual"]),
+    ("reporting_currency", "The only currency of the run (ISO 4217)", "in_ctr", None),
+    ("amount_unit", "Amounts of positions and netting sets are in units", "in_ctr", ["units"]),
+    ("source_system", "The system the input was extracted from", "in_txt", None),
+    ("extracted_at", "When it was extracted, in UTC (yyyy-mm-ddThh:mm:ssZ)", "in_txt", None),
+)
+BANK_SETTINGS = (
+    ("bank_amount_unit", "Unit of the bank's amount cells; factors and the ratio are never scaled", "in_ctr",
+     ["units", "thousands", "millions"]),
+    ("bank_abs_tolerance", "Optional: absolute difference in units under which an amount matches; blank = exact",
+     "in_gen", None),
+    ("bank_rel_tolerance", "Optional: difference relative to the bank amount (not applied at 0); blank = exact",
+     "in_gen", None),
+    ("bank_factor_tolerance", "Optional: absolute difference for factors and the ratio; blank = exact", "in_gen",
+     None),
+)
+POSITION_COLUMNS = (
+    ("record_id", 12, "in_txt", None), ("side", 7, "in_ctr", ["asf", "rsf"]),
+    ("item_type", 16, "in_ctr", ["own_funds", "liability", "asset", "off_balance_sheet"]),
+    ("description", 40, "in_txt", None), ("amount", 17, "in_amt", None), ("currency", 9, "in_ctr", None),
+    ("maturity_kind", 17, "in_ctr", ["dated", "no_stated_maturity"]), ("maturity_date", 13, "in_date", None),
+    ("category", 22, "in_txt", "=CategoryList"), ("encumbered", 11, "in_ctr", ["true", "false"]),
+    ("encumbrance_end_date", 13, "in_date", None),
+    ("counterparty_type", 17, "in_ctr", ["financial_customer", "other", "not_applicable"]),
+    ("transaction_type", 20, "in_ctr", ["secured_lending", "capital_market_driven", "unsecured", "none"]),
+    ("source_record", 22, "in_txt", None),
+)
+DERIVATIVE_COLUMNS = (
+    ("netting_set_id", 14, "in_txt", None), ("description", 40, "in_txt", None), ("currency", 9, "in_ctr", None),
+    ("positive_fair_value", 17, "in_amt", None), ("negative_fair_value", 17, "in_amt", None),
+    ("variation_margin_received", 17, "in_amt", None), ("variation_margin_posted", 17, "in_amt", None),
+    ("source_record", 22, "in_txt", None),
+)
+BANK_COLUMNS = (
+    ("template", 16, "in_ctr", ["C 80.00", "C 81.00", "C 84.00"]), ("row", 14, "in_ctr", None),
+    ("column", 10, "in_ctr", None), ("value", 22, "in_amt", None), ("source", 40, "in_txt", None),
+)
+NAMES = (*(name for name, *_ in RUN_SETTINGS), "hdrFactors", "hdrCategories", "CategoryList", "hdrSummary",
+         "hdrPositions", "hdrDerivatives", *(name for name, *_ in BANK_SETTINGS), "hdrBankCells", "resRunInfo",
+         "resValues", "hdrPositionCalc", "recStatus", "recHeadline", "hdrRecon", "hdrChecks", "hdrTests")
 
 NAVY, BLUE, BAND, GOLD, INPUT, GREY = "#1F3864", "#2E75B6", "#265A99", "#FFC000", "#FFF2CC", "#BFBFBF"
 TAB_DOC, TAB_IN, TAB_OUT, TAB_TEST = "#1F3864", "#BF9000", "#2E75B6", "#548235"
@@ -153,6 +201,23 @@ class Builder:
             for c, s in enumerate(styles):
                 ws.write_blank(rr, col + c, None, self.f[s])
 
+    def allowed(self, ws: Any, first: int, last: int, col: int, values: list[str] | str | None) -> None:
+        """A list validation: the allowed values, or a range formula such as =CategoryList."""
+        if values is not None:
+            ws.data_validation(first, col, last, col, {"validate": "list", "source": values})
+
+    def input_table(self, ws: Any, name: str, columns: Sequence[tuple[str, int, str, Any]]) -> None:
+        """Contract columns from C5, the header named `name`, INPUT_ROWS input rows and their validations."""
+        for c, (head, width, style, values) in enumerate(columns):
+            ws.set_column(2 + c, 2 + c, width)
+            ws.write(4, 2 + c, head, self.f["hdr_in"])
+            self.allowed(ws, 5, 4 + INPUT_ROWS, 2 + c, values)
+        ws.set_row(4, 28)
+        self.name(name, ws, 4, 2)
+        self.blanks(ws, 5, INPUT_ROWS, 2, [style for _, _, style, _ in columns])
+        ws.freeze_panes(5, 3)
+        ws.autofilter(4, 2, 4 + INPUT_ROWS, 1 + len(columns))
+
     # -- sheets -----------------------------------------------------------------------------------
 
     def readme(self) -> None:
@@ -168,13 +233,16 @@ class Builder:
              "setting through the workbook name equal to its code."),
             ("What it leaves out", "Regulatory factors and template rows, demo data, bank figures, expected "
              "results and macro buttons. The verified parameter set and the admitted VBA modules bring them."),
+            ("Inputs", "The run settings on Params, and the Positions, Derivatives and BankCells sheets, use the "
+             "field names of contract 2.0.0 (docs/contracts/CONTRACTS.md); one row per position, per netting "
+             "set and per bank cell."),
             ("How to use", None),
             ("Build a workbook", "Save a copy as an Excel Macro-Enabled Workbook (.xlsm) outside the "
              "repository, and import the VBA source components as docs/INSTALLATION.md describes. Never commit "
              "the .xlsm."),
             ("Status", None),
-            ("Not for use", "Repository setup: no NSFR calculation exists. Do not use this workbook for "
-             "regulatory reporting."),
+            ("Not for use", "Prototype setup: no admitted NSFR calculation exists. Do not use this workbook "
+             "for regulatory reporting."),
         ]
         r = 3
         for key, value in rows:
@@ -193,25 +261,20 @@ class Builder:
 
     def params(self) -> None:
         ws = self.sheet("Params", TAB_IN, "Parameters", 19)
-        for c, w in {2: 10, 3: 8, 4: 11, 5: 52, 6: 7, 7: 8, 8: 8}.items():
+        for c, w in {2: 21, 3: 8, 4: 11, 5: 52, 6: 7, 7: 8, 8: 8}.items():
             ws.set_column(c, c, w)
         ws.set_column(9, 16, 8.5)
         ws.set_column(17, 17, 40)
         ws.set_column(18, 18, 24)
-        ws.write(3, 2, "Run settings", self.f["section"])
-        settings = [("ReportingDate", "Reporting (as-of) date", "in_date"),
-                    ("ReportingCurrency", "Reporting currency", "in_ctr"),
-                    ("Perimeter", "Reporting perimeter", "in_txt"),
-                    ("ProfileID", "Calculation profile", "in_ctr")]
-        for i, (code, desc, style) in enumerate(settings):
+        ws.write(3, 2, "Run settings (contract 2.0.0)", self.f["section"])
+        for i, (code, desc, style, values) in enumerate(RUN_SETTINGS):
             rr = 4 + i
             ws.write(rr, 2, code, self.f["code"])
             ws.merge_range(rr, 3, rr, 4, "", self.f[style])
             ws.write(rr, 5, desc, self.f["desc"])
             self.name(code, ws, rr, 3)
-        ws.write(8, 2, "Version", self.f["code"])
-        ws.data_validation(7, 3, 7, 3, {"validate": "list", "source": ["eu-crr-standard"]})
-        ft = 11
+            self.allowed(ws, rr, rr, 3, values)
+        ft = 4 + len(RUN_SETTINGS) + 3
         ws.write(ft - 1, 2, "Factor table - C 80.00 and C 81.00 rows (from the parameter set)", self.f["section"])
         self.headers(ws, ft, 2, ["Template", "Row", "ID", "Item", "Kind", "Amount cells", "Factor cells",
                                  "Reg <6M", "Reg 6M-1Y", "Reg >=1Y", "Reg HQLA", "Applied <6M", "Applied 6M-1Y",
@@ -233,44 +296,36 @@ class Builder:
         ws.freeze_panes(ft + 1, 5)
 
     def positions(self) -> None:
-        ws = self.sheet("Positions", TAB_IN, "Positions", 11)
-        heads = ["PositionID", "Description", "Category", "Amount", "Currency", "MaturityDate",
-                 "EncumberedUntil", "BucketOverride", "FactorOverride", "Comment"]
-        for c, (h, w) in enumerate(zip(heads, [11, 44, 22, 17, 8, 12, 13, 10, 10, 34], strict=True)):
-            ws.set_column(2 + c, 2 + c, w)
-            ws.write(4, 2 + c, h, self.f["hdr_in"])
-        ws.set_row(4, 28)
-        self.name("hdrPositions", ws, 4, 2)
-        ws.write(2, 2, "One row per position, amounts in units of the reporting currency (>= 0). Category: see "
-                 "Params. Blank maturity = the category's undated bucket.", self.f["note"])
-        self.blanks(ws, 5, INPUT_ROWS, 2, ["in_txt", "in_txt", "in_txt", "in_amt", "in_ctr", "in_date",
-                                           "in_date", "in_ctr", "in_pct", "in_txt"])
-        ws.data_validation(5, 4, 4 + INPUT_ROWS, 4, {"validate": "list", "source": "=CategoryList",
-                                                     "error_title": "Category",
-                                                     "error_message": "Choose a category of Params."})
-        ws.data_validation(5, 9, 4 + INPUT_ROWS, 9, {"validate": "list", "source": ["<6M", "6M-1Y", ">=1Y"]})
-        ws.freeze_panes(5, 3)
-        ws.autofilter(4, 2, 4 + INPUT_ROWS, 11)
+        ws = self.sheet("Positions", TAB_IN, "Positions", 1 + len(POSITION_COLUMNS))
+        ws.write(2, 2, "One row per position, as the contract's positions table: amounts in units of the reporting "
+                 "currency (>= 0); category: see Params. A derivative belongs on Derivatives.", self.f["note"])
+        self.input_table(ws, "hdrPositions", POSITION_COLUMNS)
+
+    def derivatives(self) -> None:
+        ws = self.sheet("Derivatives", TAB_IN, "Derivatives", 1 + len(DERIVATIVE_COLUMNS))
+        ws.write(2, 2, "One row per netting set, fair values already netted within the set; a set has a positive "
+                 "or a negative fair value, not both. Initial margin posted is a position.", self.f["note"])
+        self.input_table(ws, "hdrDerivatives", DERIVATIVE_COLUMNS)
 
     def bank_cells(self) -> None:
         ws = self.sheet("BankCells", TAB_IN, "Bank figures", 8)
-        for c, w in {2: 16, 3: 14, 4: 10, 5: 22, 6: 40, 7: 4, 8: 4}.items():
+        for c, w in {2: 22, 3: 14, 4: 10, 5: 22, 6: 40, 7: 4, 8: 4}.items():
             ws.set_column(c, c, w)
-        ws.write(2, 2, "The bank's own C 80.00 / C 81.00 / C 84.00 figures, one cell per row.", self.f["note"])
-        settings = [("AmountScale", "Units of the reporting currency per bank amount: 1, 1000 (thousands)..."),
-                    ("AbsTolerance", "In units of the reporting currency."),
-                    ("RelTolerance", "Of the absolute bank figure (not applied when it is 0)."),
-                    ("FactorTolerance", "Absolute, for factors and the ratio.")]
-        for i, (code, desc) in enumerate(settings):
+        ws.write(2, 2, "The bank's own C 80.00 / C 81.00 / C 84.00 figures, one cell per row; ERROR for a "
+                 "worksheet error in the bank's file.", self.f["note"])
+        for i, (code, desc, style, values) in enumerate(BANK_SETTINGS):
             rr = 4 + i
             ws.write(rr, 2, code, self.f["code"])
-            ws.write_blank(rr, 3, None, self.f["in_gen"])
+            ws.write_blank(rr, 3, None, self.f[style])
             ws.write(rr, 4, desc, self.f["note"])
             self.name(code, ws, rr, 3)
+            self.allowed(ws, rr, rr, 3, values)
         bh = 9
-        self.headers(ws, bh, 2, ["Template", "Row", "Column", "Value", "Source"], "hdr_in")
+        self.headers(ws, bh, 2, [head for head, *_ in BANK_COLUMNS], "hdr_in")
         self.name("hdrBankCells", ws, bh, 2)
-        self.blanks(ws, bh + 1, INPUT_ROWS, 2, ["in_ctr", "in_ctr", "in_ctr", "in_amt", "in_txt"])
+        self.blanks(ws, bh + 1, INPUT_ROWS, 2, [style for _, _, style, _ in BANK_COLUMNS])
+        for c, (*_, values) in enumerate(BANK_COLUMNS):
+            self.allowed(ws, bh + 1, bh + INPUT_ROWS, 2 + c, values)
         ws.freeze_panes(bh + 1, 0)
         ws.autofilter(bh, 2, bh + INPUT_ROWS, 6)
 
@@ -281,7 +336,7 @@ class Builder:
         ws.set_column(5, 8, 17)
         ws.write(3, 2, "No results.", self.f["runinfo"])
         self.name("resRunInfo", ws, 3, 2)
-        labels = ["Status", "Run class", "Reporting date", "Perimeter", "Available stable funding (ASF)",
+        labels = ["Status", "What-if", "Reporting date", "Reporting entity", "Available stable funding (ASF)",
                   "Required stable funding (RSF)", "NSFR", "Positions accepted", "Positions rejected"]
         styles = ["out_bigtxt", "out_bigtxt", "out_date", "out_bigtxt", "out_big", "out_big", "out_pct2",
                   "out_big", "out_big"]
@@ -325,7 +380,7 @@ class Builder:
 
     def position_calc(self) -> None:
         ws = self.sheet("PositionCalc", TAB_OUT, "Position calculation", 13)
-        heads = ["PositionID", "Category", "Template", "Row", "Row ID", "Bucket", "Encumbrance", "Amount",
+        heads = ["record_id", "Category", "Template", "Row", "Row ID", "Bucket", "Encumbrance", "Amount",
                  "Factor", "Stable funding", "Memo row", "Status"]
         widths = [11, 22, 9, 7, 10, 8, 18, 17, 8, 17, 10, 70]
         styles = ["out_txt"] * 7 + ["out_amt", "out_pct", "out_amt", "out_txt", "out_txt"]
@@ -427,6 +482,7 @@ class Builder:
         self.readme()
         self.params()
         self.positions()
+        self.derivatives()
         self.bank_cells()
         self.results()
         self.replica("C80", "C 80.00", ["<6M", "6M-1Y", ">=1Y", "HQLA"], "C 80.00 - Required stable funding")

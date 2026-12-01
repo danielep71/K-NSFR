@@ -76,6 +76,9 @@ compliance.
 - The prototype's `NSFR_API_Run` takes the typed request `CRunRequest` and
   returns the typed result `CRunResult`; its calculation is unchanged, and the
   LibreOffice regression gains a stopped-run case (#135).
+- The workbook template's inputs follow contract 2.0.0: the run settings,
+  the Positions, new Derivatives and BankCells sheets and the bank settings;
+  its README names the prototype-setup stage (#135).
 
 <a id="v010"></a>
 
