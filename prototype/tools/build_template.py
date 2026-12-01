@@ -390,13 +390,16 @@ for c, w in {2: 16, 3: 14, 4: 10, 5: 22, 6: 40, 7: 4, 8: 4}.items():
 bank.write(2, 2, "The bank's own C 80.00 / C 81.00 / C 84.00 figures, one cell per row. Import them or paste "
            "them; the demo holds figures with deliberate differences.", F["note"])
 BSET = [("AmountScale", P["AmountScale"], "Units of the reporting currency per bank amount: 1, 1000 (thousands)..."),
-        ("AbsTolerance", P["AbsTolerance"], "In units of the reporting currency."),
-        ("RelTolerance", P["RelTolerance"], "Of the absolute bank figure (not applied when it is 0)."),
-        ("FactorTolerance", P["FactorTolerance"], "Absolute, for factors and the ratio.")]
+        ("AbsTolerance", P["AbsTolerance"], "In units of the reporting currency; blank = exact comparison."),
+        ("RelTolerance", P["RelTolerance"], "Of the absolute bank figure (not applied when it is 0); blank = exact."),
+        ("FactorTolerance", P["FactorTolerance"], "Absolute, for factors and the ratio; blank = exact.")]
 for i, (code, val, desc) in enumerate(BSET):
     rr = 4 + i
     bank.write(rr, 2, code, F["code"])
-    bank.write_number(rr, 3, val, F["in_gen"])
+    if val is None:
+        bank.write_blank(rr, 3, None, F["in_gen"])
+    else:
+        bank.write_number(rr, 3, val, F["in_gen"])
     bank.write(rr, 4, desc, F["note"])
     name(code, bank, rr, 3)
 buttons(bank, 3, 5, [("Import bank workbook", "ImportBankWorkbook"), ("Import bank CSV", "ImportBankCsv")])

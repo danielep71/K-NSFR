@@ -79,6 +79,11 @@ compliance.
 - The workbook template's inputs follow contract 2.0.0: the run settings,
   the Positions, new Derivatives and BankCells sheets and the bank settings;
   its README names the prototype-setup stage (#135).
+- The prototype calculates and reconciles in `Decimal`: exact weighted
+  amounts, totals with eight decimals, the ratio rounded half-even once,
+  exact comparisons unless a tolerance is entered, and an exact CSV import
+  that rejects malformed amounts (#134, #226). Contract 2.1.0 adds
+  `NSFR-E023` for an input beyond the numeric range.
 
 <a id="v010"></a>
 

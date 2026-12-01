@@ -138,8 +138,8 @@ Public Function NSFR_API_Run(ByVal Request As CRunRequest) As CRunResult
     Dim BankCells()             As Variant      'Snapshot: bank figures
     Dim BankRows                As Long         'Rows of BankCells
     Dim BankSettings(1 To 4)    As Variant      'Snapshot: amount scale and tolerances
-    Dim RowAmounts()            As Double       'Benchmark amount per row and bucket
-    Dim RowStable()             As Double       'Benchmark stable funding per row and bucket
+    Dim RowAmounts()            As Variant      'Benchmark amount per row and bucket
+    Dim RowStable()             As Variant      'Benchmark stable funding per row and bucket
     Dim PositionOut()           As Variant      'PositionCalc rows
     Dim SummaryOut()            As Variant      'C 84.00 values
     Dim Totals()                As Variant      'ASF, RSF, NSFR of the benchmark
@@ -158,15 +158,19 @@ Public Function NSFR_API_Run(ByVal Request As CRunRequest) As CRunResult
     Dim Accepted                As Long         'Positions accepted
     Dim Rejected                As Long         'Positions rejected
     Dim Overrides               As Long         'Positions with a factor override
-    Dim Settings(1 To 4)        As Double       'Bank settings, converted
-    Dim TotalAmt()              As Double       'Benchmark amount per row
-    Dim TotalVal()              As Double       'Benchmark stable funding per row
-    Dim TotalAsf                As Double       'Benchmark ASF
-    Dim TotalRsf                As Double       'Benchmark RSF
+    Dim Settings(1 To 4)        As Variant      'Bank settings, converted
+    Dim TotalAmt()              As Variant      'Benchmark amount per row
+    Dim TotalVal()              As Variant      'Benchmark stable funding per row
+    Dim TotalAsf                As Variant      'Benchmark ASF
+    Dim TotalRsf                As Variant      'Benchmark RSF
     Dim Status                  As String       'Run status
     Dim HasBenchmark            As Boolean      'Benchmark totals usable
     Dim LoopIndex               As Long         'Bank setting, then row of the factor table
     Dim BucketIndex             As Long         'Maturity bucket
+    Dim AmountSum               As Variant      'Sum of the absolute amounts, for the range check
+    Dim Value                   As Variant      'One amount or bank figure
+    Dim Scaling                 As Long         'BANK_CELL_* of a bank cell
+    Dim InRange                 As Boolean      'The ratio is within the Decimal range
 
 '------------------------------------------------------------------------------
 ' COPY THE REQUEST
@@ -225,18 +229,68 @@ Public Function NSFR_API_Run(ByVal Request As CRunRequest) As CRunResult
             Errors = Errors + ValidateCategories(Factors, FactorRows, Categories, CategoryRows, _
                 Diag, DiagCount)
         End If
-    'Convert the bank settings: a scale above 0, tolerances of 0 or more
+    'Convert the bank settings: a scale above 0, tolerances of 0 or more; a
+    'blank tolerance is 0, an exact comparison
         For LoopIndex = 1 To 4
-            Settings(LoopIndex) = NumberOf(BankSettings(LoopIndex), Valid)
+            If LoopIndex > 1 And IsBlankValue(BankSettings(LoopIndex)) Then
+                Settings(LoopIndex) = CDec(0)
+                Valid = True
+            Else
+                Settings(LoopIndex) = NumberOf(BankSettings(LoopIndex), Valid)
+            End If
             If Not Valid Or Settings(LoopIndex) < 0 Or _
                 (LoopIndex = 1 And Settings(LoopIndex) <= 0) Then
                 AddDiagnostic Diag, DiagCount, SEV_ERROR, "BankCells", 0, _
                     Choose(LoopIndex, "AmountScale", "AbsTolerance", "RelTolerance", _
                     "FactorTolerance"), _
-                    "Setting must be a number" & IIf(LoopIndex = 1, " above 0.", " of 0 or more.")
+                    "Setting must be a number" & IIf(LoopIndex = 1, " above 0.", " of 0 or more, or blank.")
                 Errors = Errors + 1
             End If
         Next LoopIndex
+    'Reject amounts whose sum could take a total or the ratio beyond the Decimal range
+        AmountSum = CDec(0)
+        InRange = True
+        For LoopIndex = 1 To PositionRows
+            If IsBeyondDecimal(Positions(LoopIndex, PC_AMOUNT)) Then
+                InRange = False
+            Else
+                Value = NumberOf(Positions(LoopIndex, PC_AMOUNT), Valid)
+                If Valid Then InRange = AddWithin(AmountSum, Value, AmountLimit())
+            End If
+            If Not InRange Then Exit For
+        Next LoopIndex
+        If InRange And Settings(1) > 0 Then
+            For LoopIndex = 1 To BankRows
+                Scaling = BankCellScaling(TextOf(BankCells(LoopIndex, BC_TEMPLATE)), _
+                    TextOf(BankCells(LoopIndex, BC_COLUMN)))
+                If Scaling = BANK_CELL_UNUSED Then
+                    'A cell the reconciliation does not read does not count
+                ElseIf IsBeyondDecimal(BankCells(LoopIndex, BC_VALUE)) Then
+                    InRange = False
+                Else
+                    Value = NumberOf(BankCells(LoopIndex, BC_VALUE), Valid)
+                    If Not Valid Then
+                        'A value that is not a number is reported by the reconciliation
+                    ElseIf Scaling = BANK_CELL_UNSCALED Then
+                        'A factor or ratio multiplies amounts: keep it within the headroom
+                        InRange = (Abs(Value) <= CDec(RANGE_HEADROOM))
+                    ElseIf Settings(1) > 1 And Abs(Value) > AmountLimit() / Settings(1) Then
+                        'Scale only a product that cannot leave the range: a scale of
+                        'less than 1 never enlarges a figure
+                        InRange = False
+                    Else
+                        InRange = AddWithin(AmountSum, Value * Settings(1), AmountLimit())
+                    End If
+                End If
+                If Not InRange Then Exit For
+            Next LoopIndex
+        End If
+        If Not InRange Then
+            AddDiagnostic Diag, DiagCount, SEV_ERROR, "Positions", 0, "Amounts", _
+                "The amounts sum beyond the numeric range: a total or the ratio would exceed the " & _
+                "Decimal range (NSFR-E023)."
+            Errors = Errors + 1
+        End If
     'Stop the run on any request error
         If Errors > 0 Then
             Set NSFR_API_Run = NewResult(STATUS_STOPPED & ": " & Errors & _
@@ -251,8 +305,8 @@ Public Function NSFR_API_Run(ByVal Request As CRunRequest) As CRunResult
     'Without positions, return empty outputs; otherwise calculate and total
         If PositionRows = 0 Then
             Status = "NO POSITIONS"
-            ReDim RowAmounts(1 To FactorRows, 1 To BUCKET_COUNT)
-            ReDim RowStable(1 To FactorRows, 1 To BUCKET_COUNT)
+            RowAmounts = DecimalZeros(FactorRows, BUCKET_COUNT)
+            RowStable = DecimalZeros(FactorRows, BUCKET_COUNT)
             ReDim PositionOut(1 To 1, 1 To PO_COLUMNS)
             ReDim SummaryOut(1 To SummaryRows, 1 To 4)
         Else
@@ -260,8 +314,8 @@ Public Function NSFR_API_Run(ByVal Request As CRunRequest) As CRunResult
                 PositionRows, ReportingDate, RowAmounts, RowStable, PositionOut, Diag, DiagCount, _
                 Accepted, Rejected, Overrides) Then
                 'Total each row over its buckets
-                ReDim TotalAmt(1 To FactorRows)
-                ReDim TotalVal(1 To FactorRows)
+                TotalAmt = DecimalZeros(FactorRows, 0)
+                TotalVal = DecimalZeros(FactorRows, 0)
                 For LoopIndex = 1 To FactorRows
                     For BucketIndex = 1 To BUCKET_COUNT
                         TotalAmt(LoopIndex) = TotalAmt(LoopIndex) + _
@@ -273,11 +327,19 @@ Public Function NSFR_API_Run(ByVal Request As CRunRequest) As CRunResult
                 'Compute the summary and the totals, unless the RSF is zero
                 If ComputeSummary(Factors, FactorRows, Summary, SummaryRows, TotalAmt, TotalVal, _
                     SummaryOut, TotalAsf, TotalRsf) Then
-                    Status = STATUS_VALID
-                    HasBenchmark = True
-                    Totals(1) = TotalAsf
-                    Totals(2) = TotalRsf
-                    Totals(3) = TotalAsf / TotalRsf
+                    'Report the totals with eight decimals and the ratio rounded once
+                    Totals(3) = ExactRatio(TotalAsf, TotalRsf, InRange)
+                    If InRange Then
+                        Status = STATUS_VALID
+                        HasBenchmark = True
+                        Totals(1) = Round(TotalAsf, FUNDING_PLACES)
+                        Totals(2) = Round(TotalRsf, FUNDING_PLACES)
+                    Else
+                        Totals(3) = Empty
+                        Status = STATUS_INVALID & ": the ratio exceeds the numeric range"
+                        AddDiagnostic Diag, DiagCount, SEV_ERROR, "Positions", 0, "NSFR", _
+                            "The ratio would exceed the Decimal range (NSFR-E023)."
+                    End If
                 Else
                     Status = STATUS_INVALID & ": required stable funding is zero"
                     AddDiagnostic Diag, DiagCount, SEV_ERROR, "Positions", 0, "RSF", _
@@ -289,8 +351,8 @@ Public Function NSFR_API_Run(ByVal Request As CRunRequest) As CRunResult
             End If
             'Withhold the benchmark outputs without usable totals
             If Not HasBenchmark Then
-                ReDim RowAmounts(1 To FactorRows, 1 To BUCKET_COUNT)
-                ReDim RowStable(1 To FactorRows, 1 To BUCKET_COUNT)
+                RowAmounts = DecimalZeros(FactorRows, BUCKET_COUNT)
+                RowStable = DecimalZeros(FactorRows, BUCKET_COUNT)
                 ReDim SummaryOut(1 To SummaryRows, 1 To 4)
             End If
         End If
@@ -445,8 +507,8 @@ Private Function NewResult( _
     ByVal RunClass As String, _
     ByRef Totals() As Variant, _
     ByRef Counts() As Long, _
-    ByRef RowAmounts() As Double, _
-    ByRef RowStable() As Double, _
+    ByRef RowAmounts() As Variant, _
+    ByRef RowStable() As Variant, _
     ByRef PositionOut() As Variant, _
     ByRef SummaryOut() As Variant, _
     ByVal HasBankFigures As Boolean, _

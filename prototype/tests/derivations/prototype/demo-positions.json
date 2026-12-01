@@ -6,9 +6,9 @@
   "Perimeter": "Individual - demo bank",
   "ProfileID": "eu-crr-standard",
   "AmountScale": 1,
-  "AbsTolerance": 1,
-  "RelTolerance": 0.0001,
-  "FactorTolerance": 0.000001,
+  "AbsTolerance": null,
+  "RelTolerance": null,
+  "FactorTolerance": null,
   "applied_overrides": {
    "C 80.00|1.6": [0, 0, 0, null],
    "C 81.00|2.4": [0, 0, 0, null]

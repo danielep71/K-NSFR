@@ -63,8 +63,8 @@ Option Explicit
     Public RejectedCount            As Long     'Positions rejected
     Public OverrideCount            As Long     'Positions with a factor override
 
-    Public RowAmounts               As Variant  'Double (factor row, bucket): benchmark amounts
-    Public RowStable                As Variant  'Double (factor row, bucket): benchmark stable funding
+    Public RowAmounts               As Variant  'Decimal (factor row, bucket): benchmark amounts
+    Public RowStable                As Variant  'Decimal (factor row, bucket): benchmark stable funding
     Public PositionLines            As Variant  'PositionCalc rows (position, PO_COLUMNS)
     Public SummaryValues            As Variant  'C 84.00 values (summary row, 4)
 

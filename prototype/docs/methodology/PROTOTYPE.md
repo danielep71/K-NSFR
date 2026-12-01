@@ -39,7 +39,7 @@ reviewed changes.
 | Path | Holds |
 | --- | --- |
 | `src/core/NSFR_Core_Config.bas` | Table layouts, bucket codes, status and severity texts |
-| `src/core/NSFR_Core_Util.bas` | Value conversion, maturity buckets, look-ups, lists, tolerance test |
+| `src/core/NSFR_Core_Util.bas` | Value conversion, `Decimal` arithmetic and the exact ratio, maturity buckets, look-ups, lists, tolerance test |
 | `src/core/NSFR_Core_Engine.bas` | Factor-table validation, classification, derivatives, aggregation, C 84.00 |
 | `src/core/NSFR_Core_Reconcile.bas` | The four checks and the attribution of the NSFR difference |
 | `src/core/NSFR_Core_Import.bas` | Reading a template-shaped sheet and the CSV export of the bank's figures |
@@ -88,6 +88,16 @@ The core modules never touch the Excel object model; only
 stable funding of a cell = amount x applied factor
 NSFR                     = ASF (C 81.00, row 2) / RSF (C 80.00, row 1)
 ```
+
+**Numbers.** Amounts, factors, stable funding, totals and ratios are VBA
+`Decimal` values (ADR-010), converted with `CDec` and never through the
+system locale. Weighted amounts are exact; the ASF and RSF of Results are
+reported with eight decimals, and every ratio is rounded half-even once,
+from the exact quotient, to six decimals. A run whose absolute amounts sum
+beyond the largest `Decimal` divided by 10<sup>6</sup>, whose bank factors or
+ratio exceed 10<sup>6</sup>, or whose ratio would leave the `Decimal` range or
+cannot be rounded exactly, stops or is invalid with `NSFR-E023`, never
+rounded (#134).
 
 **Classification.** A position's category gives its template, its bucket
 rule and up to three rows, chosen by encumbrance:
@@ -144,6 +154,10 @@ unusable; `NO POSITIONS` when only the bank's figures are reconciled.
 ## ⚖️ Reconciliation
 
 Bank amounts are multiplied by `AmountScale`; factors and the ratio are not.
+Every comparison is exact unless I enter a tolerance: a blank
+`AbsTolerance`, `RelTolerance` or `FactorTolerance` is 0, and the demo leaves
+all three blank. A bank figure read from the CSV export is converted exactly;
+a malformed amount rejects its line (#226).
 A template cell without an applicable-factor cell takes 0% in the template's
 own formula, and the bank's figures are re-performed the same way.
 
@@ -188,7 +202,7 @@ cell when the bank reports an amount there.
 | --- | --- |
 | Regulatory factors against the standard-factor columns of the C 80.00 / C 81.00 templates | 230 cells compared, 5 differ: rows 2.1.2-2.1.4 at 6M-1Y (template gap above) and two cells of row 2.7 without an amount cell |
 | `nsfr_reference.py`, independent of the VBA, on the synthetic demo | Expected values in `demo.expected.json` |
-| `tools/lo_regression.py`: the VBA in LibreOffice 24.2, on the generated template | Demo: 340 of 340 TestCatalogue rows PASS; invalid position: totals withheld; CSV import: same headline; injected bank defect: `FACTOR MISSING`, ERROR and WARNING; unsupported profile: STOPPED, named on Checks; error value imported as `ERROR` |
+| `tools/lo_regression.py`: the VBA in LibreOffice 24.2, on the generated template | Demo: 340 of 340 TestCatalogue rows PASS; invalid position: totals withheld; CSV import: same headline, three malformed amounts skipped and named; injected bank defect: `FACTOR MISSING`, ERROR and WARNING; unsupported profile: STOPPED, named on Checks; an amount of 10<sup>23</sup>: STOPPED with `NSFR-E023`; error value imported as `ERROR`. LibreOffice has no `Decimal`: the regression replaces `CDec` by `CDbl` and allows a Double's rounding in the exact comparisons, so it checks the logic, not the exact arithmetic |
 | Microsoft Excel (Windows, 64-bit) | **NOT RUN** (#14) |
 
 The demo bank figures are the benchmark's results with five documented
@@ -204,7 +218,6 @@ procedure directly.
 
 | Prototype | Recorded position | Needed |
 | --- | --- | --- |
-| Amounts and factors in `Double` | `Currency`, or a reviewed alternative (IMPLEMENTATION.md) | Numeric decision of #9 |
 | `NSFR_API_Run` takes a `CRunRequest` and returns a `CRunResult` (#135), but their tables keep the prototype's columns | The tables of [contract 2.0.0](../../../docs/contracts/CONTRACTS.md): positions with a category, derivatives per netting set, bank cells (ADR-014) | Admission under #137 |
 | Factors transcribed from the CRR in `regulatory-tables.json` | Source register with page locators (#8) | Check against #8 |
 | Demo expected values in `tests/derivations/prototype/` | Fixtures and expected results of #10 | Conversion under #10 |

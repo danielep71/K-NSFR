@@ -47,7 +47,7 @@ Option Private Module
 '   None
 '
 ' UPDATED
-'   2026-11-05
+'   2026-12-01
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -57,6 +57,17 @@ Option Private Module
     Public Const TEMPLATE_RSF           As String = "C 80.00"           'Required stable funding
     Public Const TEMPLATE_ASF           As String = "C 81.00"           'Available stable funding
     Public Const TEMPLATE_SUMMARY       As String = "C 84.00"           'NSFR summary
+
+'------------------------------------------------------------------------------
+' NUMBERS
+'------------------------------------------------------------------------------
+    'Amounts, factors, totals and the ratio are VBA Decimal values (ADR-010)
+    Public Const FUNDING_PLACES         As Long = 8         'Decimals of the reported ASF and RSF
+    Public Const RATIO_PLACES           As Long = 6         'Decimals of the reported ratio
+    Public Const RANGE_HEADROOM         As Long = 1000000   'Amount sums stay below the largest Decimal / this
+
+    'The largest VBA Decimal, as text for a locale-free CDec
+    Public Const DECIMAL_MAX_TEXT       As String = "79228162514264337593543950335" 'Largest Decimal
 
 '------------------------------------------------------------------------------
 ' BUCKETS
@@ -172,6 +183,11 @@ Option Private Module
 '------------------------------------------------------------------------------
 ' BANK CELLS (INPUT) AND RECONCILIATION (OUTPUT)
 '------------------------------------------------------------------------------
+    'How a bank cell enters the range check (BankCellScaling)
+    Public Const BANK_CELL_UNUSED       As Long = 0     'Not read by the reconciliation
+    Public Const BANK_CELL_SCALED       As Long = 1     'An amount, scaled by AmountScale
+    Public Const BANK_CELL_UNSCALED     As Long = 2     'A factor or the ratio, never scaled
+
     'Columns of BankCells
     Public Const BC_TEMPLATE            As Long = 1     'Template code
     Public Const BC_ROW                 As Long = 2     'Row code

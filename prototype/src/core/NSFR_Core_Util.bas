@@ -24,13 +24,16 @@ Option Private Module
 '
 ' BEHAVIOR
 '   Provides:
-'     - value conversion: TextOf, IsBlankValue, NumberOf, DateOf,
-'       IsAllDigits, IsCode4
+'     - value conversion: TextOf, IsBlankValue, NumberOf, IsBeyondDecimal,
+'       DecimalOfText, DateOf, IsAllDigits, IsCode4
 '     - buckets: MaturityBucket, BucketCode, BucketFromCode, HasBucket,
 '       IdDepth
 '     - look-ups: FindRow2, FindRow1
 '     - lists: ListAdd, ListToMatrix, NewRow, AddDiagnostic, CountSeverity
-'     - comparison: ToleranceResult, FormatAmount
+'     - Decimal arithmetic: DecimalZeros, DecimalMax, AmountLimit,
+'       AddWithin, ExactRatio
+'     - comparison: RelativeDifference, ToleranceResult, FactorResult,
+'       FormatAmount
 '
 ' ERROR POLICY
 '   No On Error. A value that cannot be converted is reported through the
@@ -40,7 +43,9 @@ Option Private Module
 '   NSFR_Core_Config for the bucket letters and the diagnostic columns
 '
 ' NOTES
-'   Excel VBA7, 64-bit; no references beyond the defaults
+'   Excel VBA7, 64-bit; no references beyond the defaults. Amounts,
+'   factors, totals and ratios are Decimal values held in Variants
+'   (ADR-010)
 '
 ' PUBLIC SURFACE
 '   None outside this VBA project (Option Private Module)
@@ -49,7 +54,7 @@ Option Private Module
 '   None: every procedure depends only on its arguments
 '
 ' UPDATED
-'   2026-11-05
+'   2026-12-01
 '------------------------------------------------------------------------------
 
 
@@ -168,7 +173,7 @@ End Function
 
 Public Function NumberOf( _
     ByVal Value As Variant, _
-    ByRef Valid As Boolean) As Double
+    ByRef Valid As Boolean) As Variant
 '
 '------------------------------------------------------------------------------
 '                         NUMBER OF A WORKSHEET VALUE
@@ -188,24 +193,27 @@ Public Function NumberOf( _
 '     Output: True when Value is numeric
 '
 ' RETURNS
-'   The number; 0 with Valid = False when Value is not numeric
+'   The number as a Decimal; a Decimal 0 with Valid = False when Value is
+'   not numeric or beyond the Decimal range (IsBeyondDecimal)
 '
 ' BEHAVIOR
 '   Resets the outputs, rejects an error value or an array, then converts
 '   the numeric variant types (Double, Single, Integer, Long, Currency,
-'   Decimal, Byte) with CDbl
+'   Decimal, Byte) with CDec, which keeps the 15 significant digits of a
+'   worksheet Double and never reads the locale; a value beyond the
+'   Decimal range is rejected before CDec could overflow
 '
 ' ERROR POLICY
 '   No On Error; an unusable value is reported through Valid
 '
 ' DEPENDENCIES
-'   VBA library only
+'   IsBeyondDecimal
 '
 ' NOTES
 '   None
 '
 ' UPDATED
-'   2026-11-05
+'   2026-12-01
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -213,7 +221,7 @@ Public Function NumberOf( _
 '------------------------------------------------------------------------------
     'Start from an invalid zero
         Valid = False
-        NumberOf = 0
+        NumberOf = CDec(0)
 
 '------------------------------------------------------------------------------
 ' VALIDATE INPUTS
@@ -227,11 +235,216 @@ Public Function NumberOf( _
     'Accept the numeric types only
         Select Case VarType(Value)
             Case vbDouble, vbSingle, vbInteger, vbLong, vbCurrency, vbDecimal, vbByte
-                NumberOf = CDbl(Value)
-                Valid = True
+                If Not IsBeyondDecimal(Value) Then
+                    NumberOf = CDec(Value)
+                    Valid = True
+                End If
             Case Else
                 'No action for other values
         End Select
+
+End Function
+
+Public Function IsBeyondDecimal( _
+    ByVal Value As Variant) As Boolean
+'
+'------------------------------------------------------------------------------
+'                      A NUMBER BEYOND THE DECIMAL RANGE
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Returns True when Value is a number whose magnitude CDec cannot hold
+'
+' WHY THIS EXISTS
+'   A worksheet Double such as 1E+30 makes CDec raise Overflow; the range
+'   is tested first so that such a value is reported, never raised
+'
+' INPUTS
+'   Value
+'     A cell value
+'
+' RETURNS
+'   True for a numeric value whose absolute value reaches the largest
+'   Decimal; False otherwise, also for a non-numeric value
+'
+' BEHAVIOR
+'   Compares the absolute value, as a Double, with DECIMAL_MAX_TEXT
+'
+' ERROR POLICY
+'   None
+'
+' DEPENDENCIES
+'   NSFR_Core_Config: DECIMAL_MAX_TEXT
+'
+' NOTES
+'   A Double cannot hold the largest Decimal exactly; a value at that
+'   magnitude is treated as beyond the range
+'
+' UPDATED
+'   2026-12-01
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' RETURN VALUE
+'------------------------------------------------------------------------------
+    'Test the magnitude of a numeric value only
+        Select Case VarType(Value)
+            Case vbDouble, vbSingle, vbCurrency, vbDecimal
+                IsBeyondDecimal = (Abs(CDbl(Value)) >= CDbl(DECIMAL_MAX_TEXT))
+            Case Else
+                IsBeyondDecimal = False
+        End Select
+
+End Function
+
+Public Function DecimalOfText( _
+    ByVal Text As String, _
+    ByRef Valid As Boolean) As Variant
+'
+'------------------------------------------------------------------------------
+'                     DECIMAL OF A NUMBER WRITTEN AS TEXT
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Returns the exact Decimal value of a number written with a decimal
+'   point: an optional sign, digits, an optional fraction and an optional
+'   exponent, such as -123.45 or 1.5E6
+'
+' WHY THIS EXISTS
+'   Val reads only a leading prefix of a malformed number, and CDec of text
+'   follows the system locale; an imported figure must be read exactly or
+'   rejected
+'
+' INPUTS
+'   Text
+'     The number, without grouping separators or spaces inside
+'
+'   Valid
+'     Output: True when Text is a well-formed number within the Decimal
+'     range
+'
+' RETURNS
+'   The value, a Decimal; a Decimal 0 with Valid = False when Text is
+'   malformed or out of range
+'
+' BEHAVIOR
+'   Steps:
+'     - reads the sign, the digits before and after the point and the
+'       exponent, rejecting any other character or an empty part
+'     - builds the digits as a whole Decimal, checking the range before
+'       every step, then shifts the point by the fraction and the exponent
+'
+' ERROR POLICY
+'   No On Error; a malformed or out-of-range number is reported through
+'   Valid, never read in part
+'
+' DEPENDENCIES
+'   DecimalMax
+'
+' NOTES
+'   Leading and trailing spaces are ignored. At most 28 digits after the
+'   point are kept exactly; more are rejected
+'
+' UPDATED
+'   2026-12-01
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Const PROC_NAME             As String = "NSFR_Core_Util.DecimalOfText"
+
+    Dim Largest                 As Variant      'The largest Decimal
+    Dim Value                   As Variant      'Digits read so far, as a whole number
+    Dim Negative                As Boolean      'A minus sign was read
+    Dim Digits                  As Long         'Digits read before the exponent
+    Dim Shift                   As Long         'Power of ten to apply: exponent minus fraction digits
+    Dim Exponent                As Long         'Exponent read
+    Dim ExponentDigits          As Long         'Digits of the exponent
+    Dim ExponentNegative        As Boolean      'The exponent has a minus sign
+    Dim Part                    As Long         'Part being read: 1 whole, 2 fraction, 3 exponent
+    Dim Position                As Long         'Position in Text
+    Dim Character               As String       'Character at Position
+    Dim Digit                   As Long         'Value of a digit
+
+'------------------------------------------------------------------------------
+' INITIALIZE
+'------------------------------------------------------------------------------
+    'Start from an invalid zero
+        Valid = False
+        DecimalOfText = CDec(0)
+        Largest = DecimalMax()
+        Value = CDec(0)
+        Part = 1
+        Text = Trim$(Text)
+        If Len(Text) = 0 Then Exit Function
+
+'------------------------------------------------------------------------------
+' READ THE CHARACTERS
+'------------------------------------------------------------------------------
+    'Read an optional sign
+        Position = 1
+        Character = Left$(Text, 1)
+        If Character = "-" Or Character = "+" Then
+            Negative = (Character = "-")
+            Position = 2
+        End If
+    'Read the digits, the point and the exponent
+        Do While Position <= Len(Text)
+            Character = Mid$(Text, Position, 1)
+            If Character >= "0" And Character <= "9" Then
+                Digit = Asc(Character) - Asc("0")
+                If Part = 3 Then
+                    If ExponentDigits >= 4 Then Exit Function
+                    Exponent = Exponent * 10 + Digit
+                    ExponentDigits = ExponentDigits + 1
+                Else
+                    If Value > (Largest - CDec(Digit)) / CDec(10) Then Exit Function
+                    Value = Value * CDec(10) + CDec(Digit)
+                    Digits = Digits + 1
+                    If Part = 2 Then Shift = Shift - 1
+                End If
+            ElseIf Character = "." And Part = 1 And Digits > 0 Then
+                Part = 2
+            ElseIf (Character = "E" Or Character = "e") And Part < 3 And Digits > 0 Then
+                If Part = 2 And Shift = 0 Then Exit Function
+                Part = 3
+                Character = Mid$(Text, Position + 1, 1)
+                If Character = "-" Or Character = "+" Then
+                    ExponentNegative = (Character = "-")
+                    Position = Position + 1
+                End If
+            Else
+                Exit Function
+            End If
+            Position = Position + 1
+        Loop
+    'Reject a number without digits, a point without fraction digits or an
+    'exponent without digits
+        If Digits = 0 Then Exit Function
+        If Part = 2 And Shift = 0 Then Exit Function
+        If Part = 3 And ExponentDigits = 0 Then Exit Function
+
+'------------------------------------------------------------------------------
+' SHIFT THE POINT
+'------------------------------------------------------------------------------
+    'Apply the exponent and the fraction digits as one power of ten
+        Shift = Shift + IIf(ExponentNegative, -Exponent, Exponent)
+        Do While Shift > 0
+            If Value > Largest / CDec(10) Then Exit Function
+            Value = Value * CDec(10)
+            Shift = Shift - 1
+        Loop
+        If Shift < -28 Then Exit Function
+        Do While Shift < 0
+            Value = Value / CDec(10)
+            Shift = Shift + 1
+        Loop
+
+'------------------------------------------------------------------------------
+' RETURN VALUE
+'------------------------------------------------------------------------------
+    'Return the signed value
+        DecimalOfText = IIf(Negative, -Value, Value)
+        Valid = True
 
 End Function
 
@@ -1233,16 +1446,411 @@ End Function
 '
 '------------------------------------------------------------------------------
 '
+'                              DECIMAL ARITHMETIC
+'
+'------------------------------------------------------------------------------
+'
+
+Public Function DecimalZeros( _
+    ByVal Rows As Long, _
+    ByVal Columns As Long) As Variant
+'
+'------------------------------------------------------------------------------
+'                           A GRID OF DECIMAL ZEROS
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Returns a 1-based array of Decimal zeros: a vector when Columns is 0,
+'   else a grid
+'
+' WHY THIS EXISTS
+'   A Variant array starts Empty; amounts and stable funding start at a
+'   Decimal 0 so that every sum stays a Decimal and every cell is written
+'
+' INPUTS
+'   Rows
+'     The number of rows, 1 or more
+'
+'   Columns
+'     The number of columns; 0 for a vector
+'
+' RETURNS
+'   The array, in a Variant
+'
+' BEHAVIOR
+'   Sizes the array and sets every element to CDec(0)
+'
+' ERROR POLICY
+'   None
+'
+' DEPENDENCIES
+'   VBA library only
+'
+' NOTES
+'   None
+'
+' UPDATED
+'   2026-12-01
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Const PROC_NAME             As String = "NSFR_Core_Util.DecimalZeros"
+
+    Dim Grid()                  As Variant      'The array being built
+    Dim RowIndex                As Long         'Row
+    Dim ColumnIndex             As Long         'Column
+
+'------------------------------------------------------------------------------
+' BUILD THE ARRAY
+'------------------------------------------------------------------------------
+    'Size a vector or a grid and set every element to a Decimal zero
+        If Columns = 0 Then
+            ReDim Grid(1 To Rows)
+            For RowIndex = 1 To Rows
+                Grid(RowIndex) = CDec(0)
+            Next RowIndex
+        Else
+            ReDim Grid(1 To Rows, 1 To Columns)
+            For RowIndex = 1 To Rows
+                For ColumnIndex = 1 To Columns
+                    Grid(RowIndex, ColumnIndex) = CDec(0)
+                Next ColumnIndex
+            Next RowIndex
+        End If
+
+'------------------------------------------------------------------------------
+' RETURN VALUE
+'------------------------------------------------------------------------------
+    'Return the array
+        DecimalZeros = Grid
+
+End Function
+
+Public Function DecimalMax() As Variant
+
+'
+'------------------------------------------------------------------------------
+'                             THE LARGEST DECIMAL
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Returns the largest VBA Decimal, 79,228,162,514,264,337,593,543,950,335
+'
+' WHY THIS EXISTS
+'   The range checks compare sums with the Decimal range before they are
+'   formed, so that an input is rejected instead of overflowing
+'
+' INPUTS
+'   None
+'
+' RETURNS
+'   The largest Decimal
+'
+' BEHAVIOR
+'   Converts DECIMAL_MAX_TEXT, which holds digits only, with CDec
+'
+' ERROR POLICY
+'   None
+'
+' DEPENDENCIES
+'   NSFR_Core_Config: DECIMAL_MAX_TEXT
+'
+' NOTES
+'   A digits-only text converts the same in every locale
+'
+' UPDATED
+'   2026-12-01
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' RETURN VALUE
+'------------------------------------------------------------------------------
+    'Convert the digits
+        DecimalMax = CDec(DECIMAL_MAX_TEXT)
+
+End Function
+
+Public Function AmountLimit() As Variant
+
+'
+'------------------------------------------------------------------------------
+'                          THE LARGEST SUM OF AMOUNTS
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Returns the largest sum of absolute amounts that a run accepts: the
+'   largest Decimal divided by RANGE_HEADROOM
+'
+' WHY THIS EXISTS
+'   Below this sum no total, weighted amount or scaled ratio numerator of
+'   the run can exceed the Decimal range, so none is ever rounded
+'
+' INPUTS
+'   None
+'
+' RETURNS
+'   The limit, a Decimal
+'
+' BEHAVIOR
+'   Divides DecimalMax by RANGE_HEADROOM
+'
+' ERROR POLICY
+'   None
+'
+' DEPENDENCIES
+'   DecimalMax; NSFR_Core_Config: RANGE_HEADROOM
+'
+' NOTES
+'   Factors are at most 1, and every total adds each amount at most a few
+'   times, so the headroom of six digits leaves the totals and the ratio
+'   numerator, scaled by 10 ^ RATIO_PLACES, within the range
+'
+' UPDATED
+'   2026-12-01
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' RETURN VALUE
+'------------------------------------------------------------------------------
+    'Divide the largest Decimal by the headroom
+        AmountLimit = DecimalMax() / CDec(RANGE_HEADROOM)
+
+End Function
+
+Public Function AddWithin( _
+    ByRef Total As Variant, _
+    ByVal Addend As Variant, _
+    ByVal Limit As Variant) As Boolean
+'
+'------------------------------------------------------------------------------
+'                     ADD AN ABSOLUTE VALUE WITHIN A LIMIT
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Adds the absolute value of Addend to Total when the sum stays within
+'   Limit, and reports whether it did
+'
+' WHY THIS EXISTS
+'   The range check sums the absolute amounts of a run without ever
+'   forming a sum beyond the Decimal range
+'
+' INPUTS
+'   Total
+'     The running sum of absolute values, updated in place
+'
+'   Addend
+'     The value to add
+'
+'   Limit
+'     The largest sum allowed
+'
+' RETURNS
+'   True when the sum stays within Limit; False, with Total unchanged,
+'   when it would exceed it
+'
+' BEHAVIOR
+'   Compares |Addend| with Limit - Total before adding
+'
+' ERROR POLICY
+'   None
+'
+' DEPENDENCIES
+'   VBA library only
+'
+' NOTES
+'   None
+'
+' UPDATED
+'   2026-12-01
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' RETURN VALUE
+'------------------------------------------------------------------------------
+    'Add only when the sum stays within the limit
+        If Abs(Addend) <= Limit - Total Then
+            Total = Total + Abs(Addend)
+            AddWithin = True
+        End If
+
+End Function
+
+Public Function ExactRatio( _
+    ByVal Numerator As Variant, _
+    ByVal Denominator As Variant, _
+    ByRef InRange As Boolean) As Variant
+'
+'------------------------------------------------------------------------------
+'                  RATIO ROUNDED ONCE FROM THE EXACT QUOTIENT
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Returns Numerator / Denominator rounded half-even to RATIO_PLACES
+'   decimals, from the exact quotient
+'
+' WHY THIS EXISTS
+'   A Decimal division keeps 28 significant digits; rounding that quotient
+'   again could differ from rounding the exact one (double rounding). The
+'   validation rules require the exact quotient rounded once
+'
+' INPUTS
+'   Numerator
+'     The numerator, a Decimal of 0 or more
+'
+'   Denominator
+'     The denominator, a Decimal
+'
+'   InRange
+'     Output: False when the computation would exceed the Decimal range
+'
+' RETURNS
+'   The rounded ratio, a Decimal; Empty when a figure is Empty, the
+'   numerator is negative, the denominator is not above 0, the quotient
+'   is out of range, or it cannot be rounded exactly
+'
+' BEHAVIOR
+'   Steps:
+'     - scales both figures by the same power of ten until both are whole
+'       numbers, and the numerator by 10 ^ RATIO_PLACES more, checking
+'       the range before every multiplication
+'     - when they fit, takes the integer quotient and corrects it by the
+'       remainder, so that it is exact whatever the Decimal division
+'       rounded, then rounds half-even: up when twice the remainder
+'       exceeds the denominator, or equals it and the quotient is odd
+'     - when they do not fit (figures with many decimals), rounds the
+'       28-digit quotient with Round, half-even, which equals the
+'       rounding of the exact quotient unless the quotient lies within
+'       its own error of a tie; that case is reported out of range
+'
+' ERROR POLICY
+'   No On Error: the range is checked before each step
+'
+' DEPENDENCIES
+'   DecimalMax; NSFR_Core_Config: RATIO_PLACES
+'
+' NOTES
+'   Every product and remainder is a whole number below the largest
+'   Decimal, so Decimal holds it exactly
+'
+' UPDATED
+'   2026-12-01
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Const PROC_NAME             As String = "NSFR_Core_Util.ExactRatio"
+
+    Dim Largest                 As Variant      'The largest Decimal
+    Dim Top                     As Variant      'Numerator, scaled to a whole number
+    Dim Bottom                  As Variant      'Denominator, scaled to a whole number
+    Dim Quotient                As Variant      'Integer quotient
+    Dim Remainder               As Variant      'Remainder of the integer division
+    Dim ScaleStep               As Long         'Scaling step
+    Dim Exact                   As Boolean      'Both figures scale to whole numbers within the range
+    Dim Quick                   As Variant      'The 28-digit Decimal quotient
+    Dim Scaled                  As Variant      'Quick in units of 10 ^ -RATIO_PLACES
+    Dim Band                    As Variant      'Possible error of Scaled, near a tie
+
+'------------------------------------------------------------------------------
+' VALIDATE INPUTS
+'------------------------------------------------------------------------------
+    'Leave the result Empty when the ratio is not defined
+        InRange = True
+        If IsEmpty(Numerator) Or IsEmpty(Denominator) Then Exit Function
+        If Numerator < 0 Or Denominator <= 0 Then Exit Function
+
+'------------------------------------------------------------------------------
+' SCALE TO WHOLE NUMBERS
+'------------------------------------------------------------------------------
+    'Multiply both figures by ten until both are whole, while Decimal holds them
+        Largest = DecimalMax()
+        Top = CDec(Numerator)
+        Bottom = CDec(Denominator)
+        Exact = True
+        Do While Exact And (Top <> Fix(Top) Or Bottom <> Fix(Bottom))
+            If Top > Largest / CDec(10) Or Bottom > Largest / CDec(10) Then
+                Exact = False
+            Else
+                Top = Top * CDec(10)
+                Bottom = Bottom * CDec(10)
+            End If
+        Loop
+    'Scale the numerator by the decimals of the ratio, while Decimal holds it
+        For ScaleStep = 1 To RATIO_PLACES
+            If Exact Then
+                If Top > Largest / CDec(10) Then
+                    Exact = False
+                Else
+                    Top = Top * CDec(10)
+                End If
+            End If
+        Next ScaleStep
+    'Keep room for the remainder correction below
+        If Exact Then
+            If Top > Largest - Bottom Then Exact = False
+        End If
+
+'------------------------------------------------------------------------------
+' DIVIDE EXACTLY
+'------------------------------------------------------------------------------
+    'Take the integer quotient, correct it by the remainder and round half-even
+        If Exact Then
+            Quotient = Fix(Top / Bottom)
+            Remainder = Top - Quotient * Bottom
+            If Remainder < 0 Then
+                Quotient = Quotient - 1
+                Remainder = Remainder + Bottom
+            ElseIf Remainder >= Bottom Then
+                Quotient = Quotient + 1
+                Remainder = Remainder - Bottom
+            End If
+            If Remainder * 2 > Bottom Then
+                Quotient = Quotient + 1
+            ElseIf Remainder * 2 = Bottom And Quotient <> Fix(Quotient / 2) * 2 Then
+                Quotient = Quotient + 1
+            End If
+            ExactRatio = Quotient / CDec(10 ^ RATIO_PLACES)
+            Exit Function
+        End If
+
+'------------------------------------------------------------------------------
+' ROUND A QUOTIENT FAR FROM A TIE
+'------------------------------------------------------------------------------
+    'Reject a quotient that Decimal cannot hold
+        If Denominator < 1 Then
+            If Numerator > Largest * Denominator Then
+                InRange = False
+                Exit Function
+            End If
+        End If
+        Quick = CDec(Numerator) / CDec(Denominator)
+        If Quick > Largest / CDec(10 ^ RATIO_PLACES) Then
+            InRange = False
+            Exit Function
+        End If
+    'Round the 28-digit quotient, unless it lies so near a tie that its last
+    'digit could decide the rounding: that case is reported out of range
+        Scaled = Quick * CDec(10 ^ RATIO_PLACES)
+        Band = Scaled / CDec(10 ^ 12) / CDec(10 ^ 12) / CDec(10) + CDec(1) / CDec(10 ^ 12) / CDec(10 ^ 12)
+        If Abs(Scaled - Fix(Scaled) - CDec(0.5)) <= Band Then
+            InRange = False
+            Exit Function
+        End If
+        ExactRatio = Round(Quick, RATIO_PLACES)
+
+End Function
+
+'
+'------------------------------------------------------------------------------
+'
 '                                  COMPARISON
 '
 '------------------------------------------------------------------------------
 '
 
 Public Function ToleranceResult( _
-    ByVal Difference As Double, _
-    ByVal BaseValue As Double, _
-    ByVal AbsTolerance As Double, _
-    ByVal RelTolerance As Double) As String
+    ByVal Difference As Variant, _
+    ByVal BaseValue As Variant, _
+    ByVal AbsTolerance As Variant, _
+    ByVal RelTolerance As Variant) As String
 '
 '------------------------------------------------------------------------------
 '                   TEST A DIFFERENCE AGAINST THE TOLERANCES
@@ -1253,7 +1861,7 @@ Public Function ToleranceResult( _
 '
 ' WHY THIS EXISTS
 '   The reconciliation compares the bank's figures with the benchmark by
-'   one tolerance test
+'   one tolerance test; a zero tolerance makes the comparison exact
 '
 ' INPUTS
 '   Difference
@@ -1263,10 +1871,10 @@ Public Function ToleranceResult( _
 '     The figure the relative tolerance applies to
 '
 '   AbsTolerance
-'     The absolute tolerance
+'     The absolute tolerance; 0 for an exact comparison
 '
 '   RelTolerance
-'     The relative tolerance
+'     The relative tolerance; 0 for an exact comparison
 '
 ' RETURNS
 '   RESULT_MATCH when |Difference| <= AbsTolerance, or when BaseValue is
@@ -1274,7 +1882,136 @@ Public Function ToleranceResult( _
 '
 ' BEHAVIOR
 '   Tests the absolute tolerance first, then the relative one when
-'   BaseValue is not 0
+'   BaseValue is not 0; a relative difference beyond the Decimal range is
+'   a DIFF
+'
+' ERROR POLICY
+'   None
+'
+' DEPENDENCIES
+'   RelativeDifference; NSFR_Core_Config: RESULT_MATCH, RESULT_DIFF
+'
+' NOTES
+'   None
+'
+' UPDATED
+'   2026-12-01
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Const PROC_NAME             As String = "NSFR_Core_Util.ToleranceResult"
+
+    Dim Relative                As Variant      'Difference relative to the base value
+    Dim InRange                 As Boolean      'The relative difference is within the Decimal range
+
+'------------------------------------------------------------------------------
+' RETURN VALUE
+'------------------------------------------------------------------------------
+    'Match within the absolute tolerance, else within the relative one
+        If Abs(Difference) <= AbsTolerance Then
+            ToleranceResult = RESULT_MATCH
+        ElseIf BaseValue <> 0 Then
+            Relative = RelativeDifference(Difference, BaseValue, InRange)
+            If InRange And Abs(Relative) <= RelTolerance Then
+                ToleranceResult = RESULT_MATCH
+            Else
+                ToleranceResult = RESULT_DIFF
+            End If
+        Else
+            ToleranceResult = RESULT_DIFF
+        End If
+
+End Function
+
+Public Function RelativeDifference( _
+    ByVal Difference As Variant, _
+    ByVal BaseValue As Variant, _
+    ByRef InRange As Boolean) As Variant
+'
+'------------------------------------------------------------------------------
+'                     DIFFERENCE RELATIVE TO A BASE VALUE
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Returns Difference / |BaseValue| when the quotient is within the
+'   Decimal range
+'
+' WHY THIS EXISTS
+'   A tiny base value can make the quotient exceed the Decimal range; the
+'   range is tested before the division so that it never overflows
+'
+' INPUTS
+'   Difference
+'     The difference, a Decimal
+'
+'   BaseValue
+'     The base value, a Decimal other than 0
+'
+'   InRange
+'     Output: False when the quotient would exceed the Decimal range
+'
+' RETURNS
+'   The relative difference, a Decimal; Empty with InRange = False when it
+'   is out of range
+'
+' BEHAVIOR
+'   Divides when |BaseValue| is 1 or more, or when |Difference| is at most
+'   the largest Decimal times |BaseValue|
+'
+' ERROR POLICY
+'   No On Error: the range is tested before the division
+'
+' DEPENDENCIES
+'   DecimalMax
+'
+' NOTES
+'   The caller passes a non-zero BaseValue
+'
+' UPDATED
+'   2026-12-01
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' RETURN VALUE
+'------------------------------------------------------------------------------
+    'Divide only when the quotient stays within the range
+        If Abs(BaseValue) >= 1 Then
+            InRange = True
+        Else
+            InRange = (Abs(Difference) <= DecimalMax() * Abs(BaseValue))
+        End If
+        If InRange Then RelativeDifference = Difference / Abs(BaseValue)
+
+End Function
+
+Public Function FactorResult( _
+    ByVal Difference As Variant, _
+    ByVal FactorTolerance As Variant) As String
+'
+'------------------------------------------------------------------------------
+'                           TEST A FACTOR DIFFERENCE
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Returns MATCH when a difference between factors or ratios is within the
+'   factor tolerance, else DIFF
+'
+' WHY THIS EXISTS
+'   Factors and ratios are compared by an absolute tolerance only; a zero
+'   tolerance makes the comparison exact
+'
+' INPUTS
+'   Difference
+'     The difference between the two factors or ratios
+'
+'   FactorTolerance
+'     The absolute tolerance; 0 for an exact comparison
+'
+' RETURNS
+'   RESULT_MATCH when |Difference| <= FactorTolerance, else RESULT_DIFF
+'
+' BEHAVIOR
+'   Compares the absolute difference with the tolerance
 '
 ' ERROR POLICY
 '   None
@@ -1286,29 +2023,23 @@ Public Function ToleranceResult( _
 '   None
 '
 ' UPDATED
-'   2026-11-05
+'   2026-12-01
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
 ' RETURN VALUE
 '------------------------------------------------------------------------------
-    'Match within the absolute tolerance, else within the relative one
-        If Abs(Difference) <= AbsTolerance Then
-            ToleranceResult = RESULT_MATCH
-        ElseIf BaseValue <> 0 Then
-            If Abs(Difference) / Abs(BaseValue) <= RelTolerance Then
-                ToleranceResult = RESULT_MATCH
-            Else
-                ToleranceResult = RESULT_DIFF
-            End If
+    'Match within the factor tolerance
+        If Abs(Difference) <= FactorTolerance Then
+            FactorResult = RESULT_MATCH
         Else
-            ToleranceResult = RESULT_DIFF
+            FactorResult = RESULT_DIFF
         End If
 
 End Function
 
 Public Function FormatAmount( _
-    ByVal Amount As Double) As String
+    ByVal Amount As Variant) As String
 '
 '------------------------------------------------------------------------------
 '                        FORMAT AN AMOUNT FOR MESSAGES
@@ -1340,7 +2071,7 @@ Public Function FormatAmount( _
 '   None
 '
 ' UPDATED
-'   2026-11-05
+'   2026-12-01
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------

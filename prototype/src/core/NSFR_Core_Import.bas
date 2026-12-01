@@ -343,7 +343,7 @@ Public Function ParseCsvLine( _
     ByRef TemplateCode As String, _
     ByRef RowCode As String, _
     ByRef ColumnCode As String, _
-    ByRef Value As Double, _
+    ByRef Value As Variant, _
     ByRef Problem As String) As Boolean
 '
 '------------------------------------------------------------------------------
@@ -369,7 +369,7 @@ Public Function ParseCsvLine( _
 '     Output: the four-digit column code
 '
 '   Value
-'     Output: the amount
+'     Output: the amount, an exact Decimal
 '
 '   Problem
 '     Output: why a non-blank line is not a data line; "" otherwise
@@ -384,19 +384,20 @@ Public Function ParseCsvLine( _
 '   amount. In the index, with spaces collapsed:
 '     - cNNNN is the column code and rNNNN the row code
 '     - nn.nn or Cnn.nn is the template
-'   The amount may hold only digits and . - + E e, and is read with Val
+'   The amount is read exactly by DecimalOfText; a malformed amount, such
+'   as 1.2.3, 1-2 or E, rejects the line (#226)
 '
 ' ERROR POLICY
 '   No On Error; a malformed line returns False with its reason
 '
 ' DEPENDENCIES
-'   IsAllDigits
+'   IsAllDigits, DecimalOfText
 '
 ' NOTES
-'   The amount uses a decimal point
+'   The amount uses a decimal point, whatever the system locale
 '
 ' UPDATED
-'   2026-11-05
+'   2026-12-01
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -407,9 +408,10 @@ Public Function ParseCsvLine( _
     Dim Fields                  As Variant      'Comma-separated fields
     Dim Tokens                  As Variant      'Space-separated parts of the index
     Dim Token                   As String       'One part
-    Dim AmountText              As String       'Third field
+    Dim AmountText              As String       'Last field
     Dim Index                   As String       'First field, spaces collapsed
-    Dim LoopIndex               As Long         'Index into Tokens, then position in AmountText
+    Dim LoopIndex               As Long         'Index into Tokens
+    Dim Valid                   As Boolean      'The amount is a well-formed number
 
 '------------------------------------------------------------------------------
 ' RESET OUTPUTS
@@ -478,20 +480,17 @@ Public Function ParseCsvLine( _
             Problem = "empty amount"
             Exit Function
         End If
-    'Accept only the characters of a number with a decimal point
-        For LoopIndex = 1 To Len(AmountText)
-            If InStr(1, "0123456789.-+Ee", Mid$(AmountText, LoopIndex, 1), _
-                vbBinaryCompare) = 0 Then
-                Problem = "amount '" & AmountText & "' is not a number with a decimal point"
-                Exit Function
-            End If
-        Next LoopIndex
+    'Read the amount exactly, or reject it whole
+        Value = DecimalOfText(AmountText, Valid)
+        If Not Valid Then
+            Problem = "amount '" & AmountText & "' is not a number with a decimal point"
+            Exit Function
+        End If
 
 '------------------------------------------------------------------------------
 ' RETURN VALUE
 '------------------------------------------------------------------------------
-    'Read the amount and report a data line
-        Value = Val(AmountText)
+    'Report a data line
         ParseCsvLine = True
 
 End Function

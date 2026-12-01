@@ -1,6 +1,6 @@
 {
   "fixture_schema_version": 2,
-  "contract_version": "2.0.0",
+  "contract_version": "2.1.0",
   "file": "fixture.json",
   "required": ["fixture_schema_version", "fixture_id", "title", "kind", "contract_version",
                "inputs", "provenance", "derivation", "expected", "comparison", "review", "execution"],
@@ -48,6 +48,7 @@
     "NSFR-E020": {"record_id": "the position", "field": "category"},
     "NSFR-E021": {"record_id": "the position", "field": "maturity_date"},
     "NSFR-E022": {"record_id": "the position", "field": "category"},
+    "NSFR-E023": {"record_id": "positions, or run for the ratio", "field": "amount, or ratio"},
     "NSFR-W001": {"record_id": "run", "field": "required_stable_funding"}
   }
 }

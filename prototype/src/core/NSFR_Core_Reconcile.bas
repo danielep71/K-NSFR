@@ -63,7 +63,8 @@ Option Private Module
 '   another factor (Tier 2 at 6M-1Y, EBA Q&A 2021_6017)
 '
 ' PUBLIC SURFACE
-'   None outside this VBA project. ReconcileBank is Public for the API
+'   None outside this VBA project. ReconcileBank and BankCellScaling are
+'   Public for the API
 '
 ' STATE OWNERSHIP
 '   None: no module state, no workbook access
@@ -72,7 +73,7 @@ Option Private Module
 '   Excel VBA7, 64-bit; no references beyond the defaults
 '
 ' UPDATED
-'   2026-11-05
+'   2026-12-01
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -96,6 +97,74 @@ Option Private Module
 '------------------------------------------------------------------------------
 '
 
+Public Function BankCellScaling( _
+    ByVal TemplateCode As String, _
+    ByVal ColumnCode As String) As Long
+'
+'------------------------------------------------------------------------------
+'                          HOW A BANK CELL IS SCALED
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Returns whether the reconciliation reads a bank cell as an amount
+'   scaled by AmountScale, as a factor or ratio left unscaled, or not at all
+'
+' WHY THIS EXISTS
+'   The range check of NSFR_API_Run must scale exactly the cells that
+'   ReconcileBank scales, and skip the cells it never reads
+'
+' INPUTS
+'   TemplateCode
+'     The template of the cell
+'
+'   ColumnCode
+'     The four-digit column code
+'
+' RETURNS
+'   BANK_CELL_SCALED for an amount, stable-funding or C 84.00 amount cell;
+'   BANK_CELL_UNSCALED for an applicable factor or the C 84.00 ratio;
+'   BANK_CELL_UNUSED otherwise
+'
+' BEHAVIOR
+'   Maps the role of ColumnRole as ReconcileBank applies it
+'
+' ERROR POLICY
+'   None
+'
+' DEPENDENCIES
+'   ColumnRole; NSFR_Core_Config: BANK_CELL_*
+'
+' NOTES
+'   The row code is not looked up here: a cell of an unknown row is
+'   checked as its column says
+'
+' UPDATED
+'   2026-12-01
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Const PROC_NAME             As String = "NSFR_Core_Reconcile.BankCellScaling"
+
+    Dim Bucket                  As Long         'Bucket of the column
+
+'------------------------------------------------------------------------------
+' RETURN VALUE
+'------------------------------------------------------------------------------
+    'Map the role of the column to its scaling
+        Select Case ColumnRole(TemplateCode, ColumnCode, Bucket)
+            Case ROLE_AMOUNT, ROLE_STABLE
+                BankCellScaling = BANK_CELL_SCALED
+            Case ROLE_SUMMARY
+                BankCellScaling = IIf(Bucket = 4, BANK_CELL_UNSCALED, BANK_CELL_SCALED)
+            Case ROLE_FACTOR
+                BankCellScaling = BANK_CELL_UNSCALED
+            Case Else
+                BankCellScaling = BANK_CELL_UNUSED
+        End Select
+
+End Function
+
 Public Function ReconcileBank( _
     ByRef Factors() As Variant, _
     ByVal FactorRows As Long, _
@@ -103,15 +172,15 @@ Public Function ReconcileBank( _
     ByVal SummaryRows As Long, _
     ByRef BankCells() As Variant, _
     ByVal BankRows As Long, _
-    ByVal AmountScale As Double, _
-    ByVal AbsTolerance As Double, _
-    ByVal RelTolerance As Double, _
-    ByVal FactorTolerance As Double, _
+    ByVal AmountScale As Variant, _
+    ByVal AbsTolerance As Variant, _
+    ByVal RelTolerance As Variant, _
+    ByVal FactorTolerance As Variant, _
     ByVal HasBenchmark As Boolean, _
-    ByRef RowAmounts() As Double, _
-    ByRef RowStable() As Double, _
-    ByVal BenchmarkAsf As Double, _
-    ByVal BenchmarkRsf As Double, _
+    ByRef RowAmounts() As Variant, _
+    ByRef RowStable() As Variant, _
+    ByVal BenchmarkAsf As Variant, _
+    ByVal BenchmarkRsf As Variant, _
     ByRef Lines As Variant, _
     ByRef LineCount As Long, _
     ByRef Headline As Variant, _
@@ -202,7 +271,7 @@ Public Function ReconcileBank( _
 '   A bank ratio (C 84.00 column 0040) is not scaled by AmountScale
 '
 ' UPDATED
-'   2026-11-05
+'   2026-12-01
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -210,19 +279,19 @@ Public Function ReconcileBank( _
 '------------------------------------------------------------------------------
     Const PROC_NAME             As String = "NSFR_Core_Reconcile.ReconcileBank"
 
-    Dim BankAmount()            As Double       'Bank amount per row and bucket, scaled
+    Dim BankAmount()            As Variant      'Bank amount per row and bucket, scaled
     Dim AmountSeen()            As Boolean      'Amount cell present in the bank file
-    Dim BankFactor()            As Double       'Bank applicable factor per row and bucket
+    Dim BankFactor()            As Variant      'Bank applicable factor per row and bucket
     Dim FactorSeen()            As Boolean      'Factor cell present
-    Dim BankStable()            As Double       'Bank stable funding per row, scaled
+    Dim BankStable()            As Variant      'Bank stable funding per row, scaled
     Dim StableSeen()            As Boolean      'Stable-funding cell present
-    Dim Bank84()                As Double       'Bank C 84.00 per line and column
+    Dim Bank84()                As Variant      'Bank C 84.00 per line and column
     Dim Seen84()                As Boolean      'C 84.00 cell present
-    Dim Reperformed()           As Double       'Bank amounts x bank factors, per row
-    Dim Restated()              As Double       'Bank amounts x regulatory factors, per row
-    Dim DerivedAmt()            As Double       'Bank amount, or the children's where a parent has no cell
-    Dim RowTotalAmt()           As Double       'Bank amount over all buckets, per row
-    Dim RowTotalVal()           As Double       'Bank stable funding (reported, else re-performed)
+    Dim Reperformed()           As Variant      'Bank amounts x bank factors, per row
+    Dim Restated()              As Variant      'Bank amounts x regulatory factors, per row
+    Dim DerivedAmt()            As Variant      'Bank amount, or the children's where a parent has no cell
+    Dim RowTotalAmt()           As Variant      'Bank amount over all buckets, per row
+    Dim RowTotalVal()           As Variant      'Bank stable funding (reported, else re-performed)
     Dim Derived()               As Variant      'C 84.00 derived from the bank's rows
     Dim List()                  As Variant      'Reconciliation lines
     Dim Keys()                  As String       'Sort key per line
@@ -233,7 +302,7 @@ Public Function ReconcileBank( _
     Dim ColumnCode              As String       'Column code of a bank cell
     Dim Role                    As Long         'ROLE_* of the column
     Dim Bucket                  As Long         'Bucket of the column
-    Dim Value                   As Double       'Bank value
+    Dim Value                   As Variant      'Bank value
     Dim Valid                   As Boolean      'Conversion outcome
     Dim TargetRow               As Long         'Row of the factor table or summary map
     Dim Kind                    As String       'Kind of a factor-table row
@@ -241,23 +310,23 @@ Public Function ReconcileBank( _
     Dim Depth                   As Long         'Depth being processed
     Dim Children                As Variant      'Row codes of the children
     Dim ChildRow                As Long         'Row of a child
-    Dim Expected                As Double       'Expected figure of an arithmetic check
-    Dim Amount                  As Double       'Bank amount of a bucket
-    Dim Effective               As Double       'Bank factor as the template applies it
+    Dim Expected                As Variant      'Expected figure of an arithmetic check
+    Dim Amount                  As Variant      'Bank amount of a bucket
+    Dim Effective               As Variant      'Bank factor as the template applies it
     Dim HasFactor               As Boolean      'Effective factor known
-    Dim RegFactor               As Double       'Regulatory factor
+    Dim RegFactor               As Variant      'Regulatory factor
     Dim RegPresent              As Boolean      'Regulatory factor defined
-    Dim Total                   As Double       'Re-performed stable funding of a row
-    Dim RestTotal               As Double       'Restated stable funding of a row
-    Dim DerivedAsf              As Double       'C 84.00 ASF from the bank's rows
-    Dim DerivedRsf              As Double       'C 84.00 RSF from the bank's rows
+    Dim Total                   As Variant      'Re-performed stable funding of a row
+    Dim RestTotal               As Variant      'Restated stable funding of a row
+    Dim DerivedAsf              As Variant      'C 84.00 ASF from the bank's rows
+    Dim DerivedRsf              As Variant      'C 84.00 RSF from the bank's rows
     Dim DerivedOk               As Boolean      'Derived ratio defined
     Dim Rsf80                   As Long         'Factor-table row of C 80.00 ID 1
     Dim Asf81                   As Long         'Factor-table row of C 81.00 ID 2
     Dim Levels(1 To 8, 1 To 3)  As Variant      'Headline
     Dim BucketsOf               As Long         'Amount buckets of a template
-    Dim EngineStable            As Double       'Benchmark stable funding of a row
-    Dim BankRowStable           As Double       'Bank stable funding of a row, 0 if absent
+    Dim EngineStable            As Variant      'Benchmark stable funding of a row
+    Dim BankRowStable           As Variant      'Bank stable funding of a row, 0 if absent
     Dim Measure                 As String       'Summary measure
     Dim ValueColumn             As Long         'C 84.00 column of a summary value
     Dim RowIndex                As Long         'Bank-cell row, factor-table row
@@ -268,20 +337,20 @@ Public Function ReconcileBank( _
 '------------------------------------------------------------------------------
 ' INITIALIZE
 '------------------------------------------------------------------------------
-    'Size the grids of rows and buckets
-        ReDim BankAmount(1 To FactorRows, 1 To BUCKET_COUNT)
+    'Size the grids of rows and buckets, the figures at Decimal zeros
+        BankAmount = DecimalZeros(FactorRows, BUCKET_COUNT)
         ReDim AmountSeen(1 To FactorRows, 1 To BUCKET_COUNT)
-        ReDim BankFactor(1 To FactorRows, 1 To BUCKET_COUNT)
+        BankFactor = DecimalZeros(FactorRows, BUCKET_COUNT)
         ReDim FactorSeen(1 To FactorRows, 1 To BUCKET_COUNT)
-        ReDim BankStable(1 To FactorRows)
+        BankStable = DecimalZeros(FactorRows, 0)
         ReDim StableSeen(1 To FactorRows)
-        ReDim Reperformed(1 To FactorRows)
-        ReDim Restated(1 To FactorRows)
-        ReDim DerivedAmt(1 To FactorRows, 1 To BUCKET_COUNT)
-        ReDim RowTotalAmt(1 To FactorRows)
-        ReDim RowTotalVal(1 To FactorRows)
+        Reperformed = DecimalZeros(FactorRows, 0)
+        Restated = DecimalZeros(FactorRows, 0)
+        DerivedAmt = DecimalZeros(FactorRows, BUCKET_COUNT)
+        RowTotalAmt = DecimalZeros(FactorRows, 0)
+        RowTotalVal = DecimalZeros(FactorRows, 0)
     'Size the C 84.00 grid, at least one line
-        ReDim Bank84(1 To IIf(SummaryRows > 0, SummaryRows, 1), 1 To 4)
+        Bank84 = DecimalZeros(IIf(SummaryRows > 0, SummaryRows, 1), 4)
         ReDim Seen84(1 To IIf(SummaryRows > 0, SummaryRows, 1), 1 To 4)
     'Start with no line
         LineCount = 0
@@ -399,9 +468,9 @@ Public Function ReconcileBank( _
                     TemplateCode = TextOf(Factors(RowIndex, FC_TEMPLATE))
                     If Kind = KIND_AGG Then
                         Children = Split(TextOf(Factors(RowIndex, FC_CHILDREN)), ",")
-                        Total = 0
-                        RestTotal = 0
-                        Expected = 0
+                        Total = CDec(0)
+                        RestTotal = CDec(0)
+                        Expected = CDec(0)
                         For InnerIndex = LBound(Children) To UBound(Children)
                             ChildRow = FindRow2(Factors, FactorRows, FC_TEMPLATE, TemplateCode, FC_ROW, _
                                                 Trim$(Children(InnerIndex)))
@@ -420,7 +489,7 @@ Public Function ReconcileBank( _
                         For BucketIndex = 1 To BUCKET_COUNT
                             'A parent without a cell in a bucket carries its children's
                             'amounts upwards (C 80.00 row 1.7 has no HQLA cell, 1.7.3 has).
-                            Amount = 0
+                            Amount = CDec(0)
                             For InnerIndex = LBound(Children) To UBound(Children)
                                 ChildRow = FindRow2(Factors, FactorRows, FC_TEMPLATE, TemplateCode, FC_ROW, _
                                                     Trim$(Children(InnerIndex)))
@@ -439,8 +508,8 @@ Public Function ReconcileBank( _
                             End If
                         Next BucketIndex
                     Else
-                        Total = 0
-                        RestTotal = 0
+                        Total = CDec(0)
+                        RestTotal = CDec(0)
                         For BucketIndex = 1 To BUCKET_COUNT
                             DerivedAmt(RowIndex, BucketIndex) = BankAmount(RowIndex, BucketIndex)
                             Amount = BankAmount(RowIndex, BucketIndex)
@@ -451,14 +520,14 @@ Public Function ReconcileBank( _
                                 If Kind = KIND_MEMO Then
                                     If Not HasFactor Then
                                         'A memo row's factor feeds C 84.00 (2.3 and 2.4).
-                                        Effective = 0
+                                        Effective = CDec(0)
                                         AddLine List, LineCount, Keys, CHECK_FACTOR, Factors, RowIndex, _
                                                 FactorColumn(TemplateCode, BucketIndex), Empty, Empty, _
                                                 RESULT_MISSING, Empty
                                     End If
                                     RestTotal = RestTotal + Amount * Effective
                                 ElseIf Not HasFactor Then
-                                    Effective = 0
+                                    Effective = CDec(0)
                                     If RegPresent Then
                                         AddLine List, LineCount, Keys, CHECK_FACTOR, Factors, RowIndex, _
                                                 FactorColumn(TemplateCode, BucketIndex), Empty, RegFactor, _
@@ -482,8 +551,7 @@ Public Function ReconcileBank( _
                                     End If
                                     AddLine List, LineCount, Keys, CHECK_FACTOR, Factors, RowIndex, ColumnCode, _
                                             Effective, RegFactor, _
-                                            IIf(Abs(Effective - RegFactor) <= FactorTolerance, _
-                                                RESULT_MATCH, RESULT_DIFF), _
+                                            FactorResult(Effective - RegFactor, FactorTolerance), _
                                             Amount * (RegFactor - Effective)
                                     RestTotal = RestTotal + Amount * RegFactor
                                 End If
@@ -525,10 +593,20 @@ Public Function ReconcileBank( _
             Measure = TextOf(Summary(SummaryIndex, SC_MEASURE))
             If Measure = "NSFR" Then
                 If Seen84(SummaryIndex, 4) And DerivedOk Then
-                    AddSummaryLine List, LineCount, Keys, CHECK_ARITHMETIC, Summary, SummaryIndex, "0040", _
-                                   Bank84(SummaryIndex, 4), Derived(SummaryIndex, 4), _
-                                   IIf(Abs(Derived(SummaryIndex, 4) - Bank84(SummaryIndex, 4)) <= FactorTolerance, _
-                                       RESULT_MATCH, RESULT_DIFF)
+                    If IsEmpty(Derived(SummaryIndex, 4)) Then
+                        'A ratio beyond the numeric range is missing, never compared as zero
+                        AddSummaryLine List, LineCount, Keys, CHECK_ARITHMETIC, Summary, SummaryIndex, _
+                                       "0040", Bank84(SummaryIndex, 4), Empty, RESULT_MISSING
+                        AddDiagnostic Diag, DiagCount, SEV_WARNING, SHEET_BANK, 0, "C 84.00 r" & _
+                                      TextOf(Summary(SummaryIndex, SC_ROW)) & " c0040", _
+                                      "The ratio derived from the bank's figures would exceed the " & _
+                                      "Decimal range (NSFR-E023): it is not compared."
+                    Else
+                        AddSummaryLine List, LineCount, Keys, CHECK_ARITHMETIC, Summary, SummaryIndex, _
+                                       "0040", Bank84(SummaryIndex, 4), Derived(SummaryIndex, 4), _
+                                       FactorResult(Derived(SummaryIndex, 4) - Bank84(SummaryIndex, 4), _
+                                                    FactorTolerance)
+                    End If
                 End If
             Else
                 If Seen84(SummaryIndex, 1) Then
@@ -570,11 +648,11 @@ Public Function ReconcileBank( _
                         End If
                     End If
                 Next BucketIndex
-                EngineStable = 0
+                EngineStable = CDec(0)
                 For BucketIndex = 1 To BUCKET_COUNT
                     EngineStable = EngineStable + RowStable(RowIndex, BucketIndex)
                 Next BucketIndex
-                If StableSeen(RowIndex) Then BankRowStable = BankStable(RowIndex) Else BankRowStable = 0
+                If StableSeen(RowIndex) Then BankRowStable = BankStable(RowIndex) Else BankRowStable = CDec(0)
                 If BankRowStable <> 0 Or EngineStable <> 0 Then
                     AddLine List, LineCount, Keys, CHECK_STABLE, Factors, RowIndex, StableColumn(TemplateCode), _
                             BankRowStable, EngineStable, _
@@ -894,10 +972,10 @@ Private Function EffectiveFactor( _
     ByRef Factors() As Variant, _
     ByVal FactorRow As Long, _
     ByVal Bucket As Long, _
-    ByRef BankFactor() As Double, _
+    ByRef BankFactor() As Variant, _
     ByRef FactorSeen() As Boolean, _
     ByRef Known As Boolean) _
-    As Double
+    As Variant
 '
 '------------------------------------------------------------------------------
 '                    BANK FACTOR AS THE TEMPLATE APPLIES IT
@@ -912,7 +990,7 @@ Private Function EffectiveFactor( _
 '   bucket and the bank left it blank
 '
 ' UPDATED
-'   2026-11-05
+'   2026-12-01
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -924,7 +1002,7 @@ Private Function EffectiveFactor( _
             If Known Then EffectiveFactor = BankFactor(FactorRow, Bucket)
         Else
             Known = True
-            EffectiveFactor = 0
+            EffectiveFactor = CDec(0)
         End If
 
 End Function
@@ -938,25 +1016,33 @@ Private Function RatioOf( _
 '                         DIVIDE TWO OPTIONAL FIGURES
 '------------------------------------------------------------------------------
 ' PURPOSE
-'   Returns Numerator / Denominator, Empty when either is Empty or the
-'   denominator is not positive
+'   Returns Numerator / Denominator rounded half-even to RATIO_PLACES
+'   from the exact quotient (ExactRatio); Empty when either is Empty, the
+'   denominator is not positive or the ratio is out of the Decimal range
 '
 ' UPDATED
-'   2026-11-05
+'   2026-12-01
 '------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Const PROC_NAME             As String = "NSFR_Core_Reconcile.RatioOf"
+
+    Dim InRange                 As Boolean      'The ratio is within the Decimal range
 
 '------------------------------------------------------------------------------
 ' VALIDATE INPUTS
 '------------------------------------------------------------------------------
     'Leave the result Empty when the ratio is not defined
         If IsEmpty(Numerator) Or IsEmpty(Denominator) Then Exit Function
-        If CDbl(Denominator) <= 0 Then Exit Function
+        If Denominator <= 0 Then Exit Function
 
 '------------------------------------------------------------------------------
 ' RETURN VALUE
 '------------------------------------------------------------------------------
     'Divide
-        RatioOf = CDbl(Numerator) / CDbl(Denominator)
+        RatioOf = ExactRatio(Numerator, Denominator, InRange)
 
 End Function
 
@@ -972,7 +1058,7 @@ Private Function DifferenceOf( _
 '   Returns Minuend - Subtrahend, Empty when either is Empty
 '
 ' UPDATED
-'   2026-11-05
+'   2026-12-01
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -985,7 +1071,7 @@ Private Function DifferenceOf( _
 ' RETURN VALUE
 '------------------------------------------------------------------------------
     'Subtract
-        DifferenceOf = CDbl(Minuend) - CDbl(Subtrahend)
+        DifferenceOf = CDec(Minuend) - CDec(Subtrahend)
 
 End Function
 
@@ -1121,13 +1207,13 @@ Private Sub AppendLine( _
 '   None
 '
 ' DEPENDENCIES
-'   NSFR_Core_Util: NewRow, ListAdd
+'   NSFR_Core_Util: NewRow, ListAdd, RelativeDifference
 '
 ' NOTES
 '   None
 '
 ' UPDATED
-'   2026-11-05
+'   2026-12-01
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -1137,6 +1223,7 @@ Private Sub AppendLine( _
 
     Dim RowItem                 As Variant      'Line
     Dim Rank                    As String       'Check order
+    Dim InRange                 As Boolean      'The relative difference is within the Decimal range
 
 '------------------------------------------------------------------------------
 ' BUILD LINE
@@ -1153,8 +1240,10 @@ Private Sub AppendLine( _
         RowItem(RL_OTHER) = OtherValue
     'Set the difference and relative difference when both figures are present
         If Not IsEmpty(BankValue) And Not IsEmpty(OtherValue) Then
-            RowItem(RL_DIFFERENCE) = CDbl(OtherValue) - CDbl(BankValue)
-            If CDbl(BankValue) <> 0 Then RowItem(RL_RELATIVE) = RowItem(RL_DIFFERENCE) / Abs(CDbl(BankValue))
+            RowItem(RL_DIFFERENCE) = CDec(OtherValue) - CDec(BankValue)
+            If CDec(BankValue) <> 0 Then
+                RowItem(RL_RELATIVE) = RelativeDifference(RowItem(RL_DIFFERENCE), CDec(BankValue), InRange)
+            End If
         End If
         RowItem(RL_RESULT) = Outcome
         RowItem(RL_IMPACT) = Impact

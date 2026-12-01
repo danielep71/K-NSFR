@@ -223,8 +223,8 @@ Public Function RunNSFR_Silent() As String
     Dim SummaryRows             As Long         'Rows of Summary
     Dim PositionRows            As Long         'Rows of Positions
     Dim BankRows                As Long         'Rows of BankCells
-    Dim RowAmounts()            As Double       'Benchmark amount per row and bucket
-    Dim RowStable()             As Double       'Benchmark stable funding per row and bucket
+    Dim RowAmounts()            As Variant      'Benchmark amount per row and bucket
+    Dim RowStable()             As Variant      'Benchmark stable funding per row and bucket
     Dim PositionOut()           As Variant      'PositionCalc rows
     Dim SummaryOut()            As Variant      'C 84.00 values
     Dim Totals()                As Variant      'ASF, RSF, NSFR
@@ -849,7 +849,7 @@ Public Function ImportBankCsvFrom( _
 '   Called by tools/lo_regression.py as NSFR_Host_Main.ImportBankCsvFrom
 '
 ' UPDATED
-'   2026-11-05
+'   2026-12-01
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -866,7 +866,7 @@ Public Function ImportBankCsvFrom( _
     Dim TemplateCode            As String       'Template of the line
     Dim RowCode                 As String       'Row code of the line
     Dim ColumnCode              As String       'Column code of the line
-    Dim Value                   As Double       'Amount of the line
+    Dim Value                   As Variant      'Amount of the line
     Dim Problem                 As String       'Why the line was rejected
     Dim Bad                     As Long         'Malformed lines
     Dim BadText                 As String       'First malformed lines
@@ -1528,8 +1528,8 @@ End Sub
 Private Sub WriteTemplates( _
     ByRef Factors() As Variant, _
     ByVal FactorRows As Long, _
-    ByRef RowAmounts() As Double, _
-    ByRef RowStable() As Double, _
+    ByRef RowAmounts() As Variant, _
+    ByRef RowStable() As Variant, _
     ByVal WithFigures As Boolean)
 '
 '------------------------------------------------------------------------------
@@ -1574,7 +1574,7 @@ Private Sub WriteTemplates( _
 '   The row codes sit three columns left of the values block
 '
 ' UPDATED
-'   2026-11-05
+'   2026-12-01
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -1589,9 +1589,9 @@ Private Sub WriteTemplates( _
     Dim TemplateCode            As String       'Template of the replica
     Dim Buckets                 As Long         'Amount buckets of the template
     Dim FactorRow               As Long         'Row of the factor table
-    Dim Stable                  As Double       'Row stable funding
+    Dim Stable                  As Variant      'Row stable funding
     Dim Present                 As Boolean      'Factor present for the bucket
-    Dim Factor                  As Double       'One factor
+    Dim Factor                  As Variant      'One factor
     Dim TemplateIndex           As Long         '1 for C80, 2 for C81
     Dim RowIndex                As Long         'Row of the replica
     Dim BucketIndex             As Long         'Amount bucket
@@ -1618,7 +1618,7 @@ Private Sub WriteTemplates( _
                 FactorRow = FindRow2(Factors, FactorRows, FC_TEMPLATE, TemplateCode, FC_ROW, _
                                      TextOf(Codes(RowIndex, 1)))
                 If FactorRow > 0 Then
-                    Stable = 0
+                    Stable = CDec(0)
                     For BucketIndex = 1 To Buckets
                         Factor = FactorValue(Factors, FactorRow, FC_REG, BucketIndex, Present)
                         If Present Then Block(RowIndex, Buckets + BucketIndex) = Factor

@@ -82,7 +82,7 @@ Public Function FactorValue( _
     ByVal FactorRow As Long, _
     ByVal FirstColumn As Long, _
     ByVal Bucket As Long, _
-    ByRef Present As Boolean) As Double
+    ByRef Present As Boolean) As Variant
 '
 '------------------------------------------------------------------------------
 '                               READ ONE FACTOR
@@ -128,7 +128,7 @@ Public Function FactorValue( _
 '   ValidateFactorTable reports a factor that is not a number
 '
 ' UPDATED
-'   2026-11-05
+'   2026-12-01
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -212,7 +212,7 @@ Public Function ValidateFactorTable( _
 '   Diagnostics name the 1-based row of the factor table
 '
 ' UPDATED
-'   2026-11-05
+'   2026-12-01
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -222,8 +222,8 @@ Public Function ValidateFactorTable( _
 
     Dim Kind                    As String       'Row kind
     Dim Reference               As String       'Template and ID, for messages
-    Dim RegValue                As Double       'Regulatory factor
-    Dim AppValue                As Double       'Applied factor
+    Dim RegValue                As Variant      'Regulatory factor
+    Dim AppValue                As Variant      'Applied factor
     Dim RegPresent              As Boolean      'Regulatory factor entered
     Dim AppPresent              As Boolean      'Applied factor entered
     Dim Column                  As Long         'Factor column under test
@@ -278,7 +278,7 @@ Public Function ValidateFactorTable( _
                 RegValue = FactorValue(Factors, RowIndex, FC_REG, BucketIndex, RegPresent)
                 AppValue = FactorValue(Factors, RowIndex, FC_APPLIED, BucketIndex, AppPresent)
                 If RegPresent And AppPresent Then
-                    If Abs(RegValue - AppValue) > 0.000000000001 Then
+                    If RegValue <> AppValue Then
                         WhatIfCount = WhatIfCount + 1
                         AddDiagnostic Diag, DiagCount, SEV_INFO, SHEET_PARAMS, RowIndex, Reference, _
                             "WHAT-IF: applied factor " & AppValue & " differs from the regulatory " & _
@@ -314,8 +314,8 @@ Public Function CalculateBenchmark( _
     ByRef Positions() As Variant, _
     ByVal PositionRows As Long, _
     ByVal ReportingDate As Date, _
-    ByRef RowAmounts() As Double, _
-    ByRef RowStable() As Double, _
+    ByRef RowAmounts() As Variant, _
+    ByRef RowStable() As Variant, _
     ByRef PositionOut() As Variant, _
     ByRef Diag() As Variant, _
     ByRef DiagCount As Long, _
@@ -389,7 +389,7 @@ Public Function CalculateBenchmark( _
 '   428k(3)(a) for derivatives
 '
 ' UPDATED
-'   2026-11-05
+'   2026-12-01
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -402,8 +402,8 @@ Public Function CalculateBenchmark( _
     Dim CategoryRow             As Long         'Row of the category table
     Dim Rule                    As String       'Bucket rule of the category
     Dim TemplateCode            As String       'Template of the category
-    Dim Amount                  As Double       'Carrying amount
-    Dim Factor                  As Double       'Applied factor
+    Dim Amount                  As Variant      'Carrying amount
+    Dim Factor                  As Variant      'Applied factor
     Dim FactorPresent           As Boolean      'Applied factor found
     Dim Bucket                  As Long         'Bucket of the amount
     Dim EncBucket               As Long         'Encumbrance bucket, 1-3
@@ -416,12 +416,12 @@ Public Function CalculateBenchmark( _
     Dim Problem                 As String       'Rejection reason; "" when accepted
     Dim Note                    As String       'Remark kept with an accepted position
     Dim Override                As Long         'Bucket override
-    Dim FvAssets                As Double       'Derivatives with positive fair value
-    Dim FvLiabilities           As Double       'Derivatives with negative fair value (absolute)
-    Dim VmReceived              As Double       'Eligible variation margin received
-    Dim VmPosted                As Double       'Variation margin posted
-    Dim NetAssets               As Double       'NSFR derivative assets
-    Dim NetLiabilities          As Double       'NSFR derivative liabilities
+    Dim FvAssets                As Variant      'Derivatives with positive fair value
+    Dim FvLiabilities           As Variant      'Derivatives with negative fair value (absolute)
+    Dim VmReceived              As Variant      'Eligible variation margin received
+    Dim VmPosted                As Variant      'Variation margin posted
+    Dim NetAssets               As Variant      'NSFR derivative assets
+    Dim NetLiabilities          As Variant      'NSFR derivative liabilities
     Dim OutRow                  As Variant      'One PositionCalc row
     Dim Netted                  As Boolean      'Derivative input, booked in the netting below
     Dim PositionIndex           As Long         'Row of the position table
@@ -430,9 +430,9 @@ Public Function CalculateBenchmark( _
 '------------------------------------------------------------------------------
 ' INITIALIZE
 '------------------------------------------------------------------------------
-    'Size the outputs, keeping at least one PositionCalc row
-        ReDim RowAmounts(1 To FactorRows, 1 To BUCKET_COUNT)
-        ReDim RowStable(1 To FactorRows, 1 To BUCKET_COUNT)
+    'Size the outputs at Decimal zeros, keeping at least one PositionCalc row
+        RowAmounts = DecimalZeros(FactorRows, BUCKET_COUNT)
+        RowStable = DecimalZeros(FactorRows, BUCKET_COUNT)
         If PositionRows > 0 Then
             ReDim PositionOut(1 To PositionRows, 1 To PO_COLUMNS)
         Else
@@ -442,6 +442,11 @@ Public Function CalculateBenchmark( _
         Accepted = 0
         Rejected = 0
         OverrideCount = 0
+    'Start the derivative sums at Decimal zero
+        FvAssets = CDec(0)
+        FvLiabilities = CDec(0)
+        VmReceived = CDec(0)
+        VmPosted = CDec(0)
 
 '------------------------------------------------------------------------------
 ' CLASSIFY THE POSITIONS
@@ -708,9 +713,9 @@ Private Function AddDerivativeRow( _
     ByVal FactorRows As Long, _
     ByVal TemplateCode As String, _
     ByVal RowId As String, _
-    ByVal Amount As Double, _
-    ByRef RowAmounts() As Double, _
-    ByRef RowStable() As Double, _
+    ByVal Amount As Variant, _
+    ByRef RowAmounts() As Variant, _
+    ByRef RowStable() As Variant, _
     ByRef Diag() As Variant, _
     ByRef DiagCount As Long) As Boolean
 '
@@ -759,7 +764,7 @@ Private Function AddDerivativeRow( _
 '   The diagnostics name the sheet with the literal "Params"
 '
 ' UPDATED
-'   2026-11-05
+'   2026-12-01
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -768,7 +773,7 @@ Private Function AddDerivativeRow( _
     Const PROC_NAME             As String = "NSFR_Core_Engine.AddDerivativeRow"
 
     Dim TargetRow               As Long         'Row of the factor table
-    Dim Factor                  As Double       'Applied factor
+    Dim Factor                  As Variant      'Applied factor
     Dim Present                 As Boolean      'Factor found
 
 '------------------------------------------------------------------------------
@@ -810,8 +815,8 @@ End Function
 Public Sub AggregateRows( _
     ByRef Factors() As Variant, _
     ByVal FactorRows As Long, _
-    ByRef RowAmounts() As Double, _
-    ByRef RowStable() As Double)
+    ByRef RowAmounts() As Variant, _
+    ByRef RowStable() As Variant)
 '
 '------------------------------------------------------------------------------
 '                         AGGREGATE THE TEMPLATE ROWS
@@ -850,7 +855,7 @@ Public Sub AggregateRows( _
 '   Children are matched by row code (FC_ROW) within the parent's template
 '
 ' UPDATED
-'   2026-11-05
+'   2026-12-01
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -885,8 +890,8 @@ Public Sub AggregateRows( _
                     IdDepth(TextOf(Factors(RowIndex, FC_ID))) = Depth Then
                     'Reset the row, then add each child found in the same template
                     For BucketIndex = 1 To BUCKET_COUNT
-                        RowAmounts(RowIndex, BucketIndex) = 0
-                        RowStable(RowIndex, BucketIndex) = 0
+                        RowAmounts(RowIndex, BucketIndex) = CDec(0)
+                        RowStable(RowIndex, BucketIndex) = CDec(0)
                     Next BucketIndex
                     Children = Split(TextOf(Factors(RowIndex, FC_CHILDREN)), ",")
                     For ChildIndex = LBound(Children) To UBound(Children)
@@ -921,11 +926,11 @@ Public Function ComputeSummary( _
     ByVal FactorRows As Long, _
     ByRef Summary() As Variant, _
     ByVal SummaryRows As Long, _
-    ByRef RowTotalAmount() As Double, _
-    ByRef RowTotalValue() As Double, _
+    ByRef RowTotalAmount() As Variant, _
+    ByRef RowTotalValue() As Variant, _
     ByRef SummaryOut() As Variant, _
-    ByRef TotalAsf As Double, _
-    ByRef TotalRsf As Double) As Boolean
+    ByRef TotalAsf As Variant, _
+    ByRef TotalRsf As Variant) As Boolean
 '
 '------------------------------------------------------------------------------
 '                         COMPUTE THE C 84.00 SUMMARY
@@ -980,7 +985,7 @@ Public Function ComputeSummary( _
 '   C 84.00 of Annex XII, Implementing Regulation (EU) 2021/451
 '
 ' UPDATED
-'   2026-11-05
+'   2026-12-01
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -989,9 +994,10 @@ Public Function ComputeSummary( _
     Const PROC_NAME             As String = "NSFR_Core_Engine.ComputeSummary"
 
     Dim Measure                 As String       'RSF, ASF or NSFR
-    Dim Amount                  As Double       'Line amount
-    Dim Value                   As Double       'Line stable funding
+    Dim Amount                  As Variant      'Line amount
+    Dim Value                   As Variant      'Line stable funding
     Dim RatioLine               As Long         'Line of the NSFR
+    Dim InRange                 As Boolean      'The ratio is within the Decimal range
     Dim LineIndex               As Long         'Line of the summary map
 
 '------------------------------------------------------------------------------
@@ -999,8 +1005,8 @@ Public Function ComputeSummary( _
 '------------------------------------------------------------------------------
     'Size the output and reset the totals
         ReDim SummaryOut(1 To IIf(SummaryRows > 0, SummaryRows, 1), 1 To 4)
-        TotalAsf = 0
-        TotalRsf = 0
+        TotalAsf = CDec(0)
+        TotalRsf = CDec(0)
 
 '------------------------------------------------------------------------------
 ' SUM THE LINES
@@ -1033,7 +1039,7 @@ Public Function ComputeSummary( _
 '------------------------------------------------------------------------------
     'Set the ratio and succeed only when the RSF is above zero
         If TotalRsf > 0 Then
-            If RatioLine > 0 Then SummaryOut(RatioLine, 4) = TotalAsf / TotalRsf
+            If RatioLine > 0 Then SummaryOut(RatioLine, 4) = ExactRatio(TotalAsf, TotalRsf, InRange)
             ComputeSummary = True
         End If
 
@@ -1043,7 +1049,7 @@ Private Function SumRowList( _
     ByRef Factors() As Variant, _
     ByVal FactorRows As Long, _
     ByVal ListText As String, _
-    ByRef Totals() As Double) As Double
+    ByRef Totals() As Variant) As Variant
 '
 '------------------------------------------------------------------------------
 '                              SUM A LIST OF ROWS
@@ -1052,11 +1058,39 @@ Private Function SumRowList( _
 '   Sum of Totals over a list "C 81.00|2.3;C 81.00|2.7" of
 '   template-qualified row IDs; an unknown entry adds nothing
 '
+' WHY THIS EXISTS
+'   The summary map names its lines as lists of template rows
+'
+' INPUTS
+'   Factors
+'     The factor table
+'
+'   FactorRows
+'     Its number of rows
+'
+'   ListText
+'     The list of "template|ID" entries, separated by ";"
+'
+'   Totals
+'     A Decimal total per factor-table row
+'
 ' RETURNS
-'   The sum; 0 for an empty list
+'   The sum, a Decimal; 0 for an empty list
+'
+' BEHAVIOR
+'   Looks up each entry in the factor table and adds its total
+'
+' ERROR POLICY
+'   None
+'
+' DEPENDENCIES
+'   FindRow2, TextOf
+'
+' NOTES
+'   None
 '
 ' UPDATED
-'   2026-11-05
+'   2026-12-01
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -1072,7 +1106,8 @@ Private Function SumRowList( _
 '------------------------------------------------------------------------------
 ' SUM THE ENTRIES
 '------------------------------------------------------------------------------
-    'Return 0 for an empty list
+    'Return a Decimal 0 for an empty list
+        SumRowList = CDec(0)
         If Len(ListText) = 0 Then Exit Function
     'Add the total of each "template|ID" entry found in the factor table
         Entries = Split(ListText, ";")

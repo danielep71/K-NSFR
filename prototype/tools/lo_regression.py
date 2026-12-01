@@ -12,19 +12,26 @@ modules of src/ into the document's Basic library and runs these cases:
 2. invalid   the demo with one position given an unknown category: the run
              must be INVALID, its totals withheld, and the bank checks run;
 3. csv       ImportBankCsvFrom on a CSV written from the demo bank cells in
-             the export format, then a run: the same headline as case 1;
+             the export format, plus three lines with malformed amounts
+             that must be skipped and named, then a run: the same
+             headline as case 1;
 4. defect    the demo bank figures with a memo-row factor removed and a
              non-numeric C 84.00 NSFR: a FACTOR MISSING line, an ERROR and
              a WARNING;
 5. stopped   the demo with an unsupported profile: the run must stop, and
-             Checks must name the profile.
+             Checks must name the profile;
+6. range     the demo with an amount of 1E+23, beyond the sums the Decimal
+             range allows: the run must stop with NSFR-E023 on Checks.
 A separate unit case (scan) checks that the import keeps a worksheet error
 value as "ERROR".
 
 Harness-only shims, applied to an in-memory copy of the source, never to the
 files: a class module loses its `VERSION`/`BEGIN`/`END` export block, gains
-`Option ClassModule` and is registered as a class; `Attribute VB_*` lines
-are dropped, `vbObjectError + n` constants are
+`Option ClassModule` and is registered as a class; LibreOffice Basic has no
+Decimal, so `CDec` becomes `CDbl` and the exact comparisons of
+`ToleranceResult` and `FactorResult` allow a Double's rounding (1E-12
+relative): this regression checks the logic, Excel checks the exact
+arithmetic; `Attribute VB_*` lines are dropped, `vbObjectError + n` constants are
 replaced by their value, `Option Private Module` is removed and
 `Debug.Print` is dropped.
 
@@ -78,6 +85,12 @@ def shim(source: str) -> str:
     source = re.sub(r"vbObjectError \+ (\d+)", lambda m: str(-2147221504 + int(m.group(1))), source)
     source = source.replace("Option Private Module", "")
     source = re.sub(r"^\s*Debug\.Print .*$", "", source, flags=re.M)
+    # LibreOffice Basic has no Decimal: CDec becomes CDbl, and an exact comparison allows the
+    # rounding of a Double (1E-12 relative), which Decimal in Excel does not need.
+    source = source.replace("CDec(", "CDbl(")
+    for tolerance, base in (("AbsTolerance", " * (Abs(BaseValue) + 1)"), ("FactorTolerance", "")):
+        source = source.replace(f"If Abs(Difference) <= {tolerance} Then",
+                                f"If Abs(Difference) <= {tolerance} + 0.000000000001{base} Then")
     return "Option VBASupport 1\n" + source
 
 
@@ -144,6 +157,10 @@ End Function
 Public Function BreakPosition() As String
     ThisComponent.Sheets.getByName("Positions").getCellRangeByName("E8").setString("NOT_A_CATEGORY")
     BreakPosition = "ok"
+End Function
+Public Function BreakRange() As String
+    ThisComponent.Sheets.getByName("Positions").getCellRangeByName("F8").setValue(1E+23)
+    BreakRange = "ok"
 End Function
 Public Function BreakProfile() As String
     ThisComponent.NamedRanges.getByName("ProfileID").getReferredCells().setString("other-profile")
@@ -262,11 +279,25 @@ def check_defect(out: Path) -> list[str]:
     return problems
 
 
+MALFORMED = ("1.2.3", "1-2", "E")  # amounts the import must reject whole (#226)
+
+
 def write_csv(path: Path) -> None:
     lines = ["RowColumn_Index,Suffix,Amount"]
     for tpl, row, col, val in BANK["cells"]:
         lines.append(f"{tpl} c{col} r{row},a,{val!r}")
+    lines += [f"C 80.00 c0010 r999{n},a,{amount}" for n, amount in enumerate(MALFORMED)]
     path.write_text("\r\n".join(lines) + "\r\n")
+
+
+def check_import(text: str) -> list[str]:
+    """The malformed amounts are skipped and named, never read in part."""
+    problems = [] if f"{len(MALFORMED)} line(s) skipped" in text else [f"import: {text!r}"]
+    first = len(BANK["cells"]) + 2
+    for n, amount in enumerate(MALFORMED):
+        if f"line {first + n}: amount '{amount}' is not a number" not in text:
+            problems.append(f"import: line {first + n} ({amount}) not reported")
+    return problems
 
 
 def check_csv(out: Path) -> list[str]:
@@ -293,6 +324,13 @@ def check_stopped(out: Path) -> list[str]:
     return []
 
 
+def check_range(out: Path) -> list[str]:
+    """An amount beyond the Decimal range stops the run with NSFR-E023 on Checks."""
+    wb = openpyxl.load_workbook(out, data_only=True)
+    found = [str(c.value) for row in wb["Checks"].iter_rows() for c in row if c.value is not None]
+    return [] if any("NSFR-E023" in text for text in found) else ["Checks does not report NSFR-E023"]
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--keep", type=Path, help="directory to keep the calculated workbooks in")
@@ -315,10 +353,10 @@ def main() -> int:
         else:
             print("[scan] PASS")
         cases = [("demo", None), ("invalid", "BreakPosition"), ("csv", "csv"), ("defect", "InjectBankDefect"),
-                 ("stopped", "BreakProfile")]
+                 ("stopped", "BreakProfile"), ("range", "BreakRange")]
         for case, step in cases:
             doc = office.open(template, DRIVER)
-            if step in ("BreakPosition", "InjectBankDefect", "BreakProfile"):
+            if step in ("BreakPosition", "InjectBankDefect", "BreakProfile", "BreakRange"):
                 print(f"[{case}] {step}:", office.call(doc, step))
             if step == "csv":
                 csv = work / "bank-export.csv"
@@ -330,8 +368,10 @@ def main() -> int:
             out = work / f"{case}.xlsx"
             office.save(doc, out)
             problems = {"demo": check_demo, "invalid": check_invalid, "csv": check_csv,
-                        "defect": check_defect, "stopped": check_stopped}[case](out)
-            if not outcome.startswith("OK") or (case == "stopped") != (": STOPPED" in outcome):
+                        "defect": check_defect, "stopped": check_stopped, "range": check_range}[case](out)
+            if step == "csv":
+                problems += check_import(imported)
+            if not outcome.startswith("OK") or (case in ("stopped", "range")) != (": STOPPED" in outcome):
                 problems.insert(0, outcome)
             print(f"[{case}]", "PASS" if not problems else f"FAIL ({len(problems)})")
             for p in problems[:25]:
