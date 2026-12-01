@@ -167,7 +167,7 @@ README = [
      "amounts x bank factors) and amounts / classification (benchmark minus restated)."),
     ("How to use", None),
     ("1. Enable macros", "This file is the macro-free template. Save it as an Excel Macro-Enabled Workbook "
-     "(.xlsm), import the .bas modules of src/core, src/api and src/host (Alt+F11, File > Import File), "
+     "(.xlsm), import the .bas modules and the .cls classes of src/core, src/api and src/host (Alt+F11, File > Import File), "
      "save, reopen and click Enable Content."),
     ("2. Params", "Reporting date, currency, perimeter and profile (eu-crr-standard). The factor table lists every "
      "row of C 80.00 and C 81.00 with its regulatory factors (grey, transcribed from the CRR) and the applied "

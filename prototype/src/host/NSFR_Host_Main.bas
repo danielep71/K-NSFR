@@ -35,9 +35,10 @@ Option Explicit
 '   returned text of a silent variant)
 '
 ' DEPENDENCIES
-'   NSFR_API_Functions; NSFR_Core_Config for the layout; NSFR_Core_Util and
-'   NSFR_Core_Import for conversion and parsing. Workbook names created by
-'   tools/build_template.py locate every table (hdr*) and setting
+'   NSFR_API_Functions with CRunRequest and CRunResult; NSFR_Core_Config
+'   for the layout; NSFR_Core_Util and NSFR_Core_Import for conversion and
+'   parsing. Workbook names created by tools/build_template.py locate every
+'   table (hdr*) and setting
 '
 ' NOTES
 '   Workbook buttons and tools/lo_regression.py call the public procedures
@@ -57,7 +58,7 @@ Option Explicit
 '   Excel VBA7, 64-bit, Windows. No references beyond the defaults
 '
 ' UPDATED
-'   2026-11-05
+'   2026-12-01
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -195,7 +196,8 @@ Public Function RunNSFR_Silent() As String
 '   restored, and the error is returned as "FAIL: <description> (<number>)"
 '
 ' DEPENDENCIES
-'   BeginOperation, EndOperation, ReadTable, NamedCell, NSFR_API_Run,
+'   BeginOperation, EndOperation, ReadTable, NamedCell, CRunRequest,
+'   NSFR_API_Run, CRunResult,
 '   ClearOutputSheets, WriteResults, WriteTemplates, WriteBlock,
 '   WriteReconciliation, ListToMatrix, CountSeverity, TextOf
 '
@@ -203,7 +205,7 @@ Public Function RunNSFR_Silent() As String
 '   Called by tools/lo_regression.py as NSFR_Host_Main.RunNSFR_Silent
 '
 ' UPDATED
-'   2026-11-05
+'   2026-12-01
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -216,7 +218,6 @@ Public Function RunNSFR_Silent() As String
     Dim Summary()               As Variant      'Params summary map
     Dim Positions()             As Variant      'Positions
     Dim BankCells()             As Variant      'Bank figures
-    Dim BankSettings(1 To 4)    As Variant      'AmountScale and tolerances
     Dim FactorRows              As Long         'Rows of Factors
     Dim CategoryRows            As Long         'Rows of Categories
     Dim SummaryRows             As Long         'Rows of Summary
@@ -236,6 +237,8 @@ Public Function RunNSFR_Silent() As String
     Dim Diag()                  As Variant      'Diagnostics list
     Dim DiagCount               As Long         'Number of diagnostics
     Dim Status                  As String       'Run status
+    Dim Request                 As CRunRequest  'Typed request of NSFR_API_Run
+    Dim Result                  As CRunResult   'Typed result of NSFR_API_Run
     Dim ErrorNumber             As Long         'Captured error number
     Dim ErrorDescription        As String       'Captured error description
 
@@ -257,21 +260,61 @@ Public Function RunNSFR_Silent() As String
     'Read the positions and the bank figures
         PositionRows = ReadTable("hdrPositions", PC_COLUMNS, Positions, False)
         BankRows = ReadTable("hdrBankCells", BC_COLUMNS, BankCells, False)
-    'Read the amount scale and the tolerances
-        BankSettings(1) = NamedCell("AmountScale").Value
-        BankSettings(2) = NamedCell("AbsTolerance").Value
-        BankSettings(3) = NamedCell("RelTolerance").Value
-        BankSettings(4) = NamedCell("FactorTolerance").Value
+
+'------------------------------------------------------------------------------
+' BUILD THE REQUEST
+'------------------------------------------------------------------------------
+    'Create the request with the profile and the reporting date
+        Set Request = New CRunRequest
+        Request.ProfileId = TextOf(NamedCell("ProfileID").Value)
+        Request.AsOfDate = NamedCell("ReportingDate").Value
+    'Add the Params tables
+        Request.FactorTable = Factors
+        Request.FactorRows = FactorRows
+        Request.CategoryTable = Categories
+        Request.CategoryRows = CategoryRows
+        Request.SummaryMap = Summary
+        Request.SummaryRows = SummaryRows
+    'Add the positions and the bank figures
+        Request.Positions = Positions
+        Request.PositionRows = PositionRows
+        Request.BankCells = BankCells
+        Request.BankCellRows = BankRows
+    'Add the amount scale and the tolerances
+        Request.BankAmountScale = NamedCell("AmountScale").Value
+        Request.BankAbsTolerance = NamedCell("AbsTolerance").Value
+        Request.BankRelTolerance = NamedCell("RelTolerance").Value
+        Request.BankFactorTolerance = NamedCell("FactorTolerance").Value
 
 '------------------------------------------------------------------------------
 ' RUN THE ENGINE
 '------------------------------------------------------------------------------
     'Validate, calculate and reconcile
-        Status = NSFR_API_Run(TextOf(NamedCell("ProfileID").Value), NamedCell("ReportingDate").Value, _
-                              Factors, FactorRows, Categories, CategoryRows, Summary, SummaryRows, _
-                              Positions, PositionRows, BankCells, BankRows, BankSettings, _
-                              RowAmounts, RowStable, PositionOut, SummaryOut, Totals, RunClass, Counts, _
-                              Lines, LineCount, Headline, HasBank, Diag, DiagCount)
+        Set Result = NSFR_API_Run(Request)
+    'Take the status, the class and the counts
+        Status = Result.Status
+        RunClass = Result.RunClass
+        ReDim Counts(1 To 3)
+        Counts(1) = Result.AcceptedCount
+        Counts(2) = Result.RejectedCount
+        Counts(3) = Result.OverrideCount
+    'Take the benchmark totals
+        ReDim Totals(1 To 3)
+        Totals(1) = Result.AvailableStableFunding
+        Totals(2) = Result.RequiredStableFunding
+        Totals(3) = Result.Ratio
+    'Take the outputs per row, position and summary row
+        RowAmounts = Result.RowAmounts
+        RowStable = Result.RowStable
+        PositionOut = Result.PositionLines
+        SummaryOut = Result.SummaryValues
+    'Take the bank reconciliation and the diagnostics
+        HasBank = Result.HasBankReconciliation
+        Lines = Result.BankLines
+        LineCount = Result.BankLineCount
+        Headline = Result.BankHeadline
+        Diag = Result.Diagnostics
+        DiagCount = Result.DiagnosticCount
 
 '------------------------------------------------------------------------------
 ' WRITE THE OUTPUTS
@@ -305,6 +348,9 @@ Public Function RunNSFR_Silent() As String
 CleanUp:
     'Restore the application settings
         EndOperation
+    'Release the request and the result
+        Set Request = Nothing
+        Set Result = Nothing
     'Return a captured error instead of the summary
         If ErrorNumber <> 0 Then RunNSFR_Silent = "FAIL: " & ErrorDescription & " (" & ErrorNumber & ")"
     'Exit before the error handler

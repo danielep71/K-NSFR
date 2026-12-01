@@ -3,7 +3,7 @@
 Not a substitute for Excel: LibreOffice runs the exported VBA with
 `Option VBASupport 1`, which is close to, but not, the VBE. It is the check
 that runs without Excel: it loads templates/NSFR_Template.xlsx, inserts the
-modules of src/ into the document's Basic library and runs three cases:
+modules of src/ into the document's Basic library and runs these cases:
 
 1. demo      NSFR_Host_Main.RunNSFR_Silent on the demo; Results, C80, C81,
              PositionCalc and Reconciliation against
@@ -15,11 +15,16 @@ modules of src/ into the document's Basic library and runs three cases:
              the export format, then a run: the same headline as case 1;
 4. defect    the demo bank figures with a memo-row factor removed and a
              non-numeric C 84.00 NSFR: a FACTOR MISSING line, an ERROR and
-             a WARNING. A separate unit case (scan) checks that the import
-             keeps a worksheet error value as "ERROR".
+             a WARNING;
+5. stopped   the demo with an unsupported profile: the run must stop, and
+             Checks must name the profile.
+A separate unit case (scan) checks that the import keeps a worksheet error
+value as "ERROR".
 
 Harness-only shims, applied to an in-memory copy of the source, never to the
-files: `Attribute VB_*` lines are dropped, `vbObjectError + n` constants are
+files: a class module loses its `VERSION`/`BEGIN`/`END` export block, gains
+`Option ClassModule` and is registered as a class; `Attribute VB_*` lines
+are dropped, `vbObjectError + n` constants are
 replaced by their value, `Option Private Module` is removed and
 `Debug.Print` is dropped.
 
@@ -46,11 +51,12 @@ from typing import Any
 import openpyxl  # type: ignore[import-untyped,import-not-found,unused-ignore]
 import uno  # type: ignore[import-not-found,unused-ignore]
 from com.sun.star.beans import PropertyValue  # type: ignore[import-not-found,unused-ignore]
+from com.sun.star.script import ModuleInfo  # type: ignore[import-not-found,unused-ignore]
 
 ROOT = Path(__file__).resolve().parents[1]
 MODULES = ["src/core/NSFR_Core_Config.bas", "src/core/NSFR_Core_Util.bas", "src/core/NSFR_Core_Engine.bas",
-           "src/core/NSFR_Core_Reconcile.bas", "src/core/NSFR_Core_Import.bas", "src/api/NSFR_API_Functions.bas",
-           "src/host/NSFR_Host_Main.bas"]
+           "src/core/NSFR_Core_Reconcile.bas", "src/core/NSFR_Core_Import.bas", "src/api/CRunRequest.cls",
+           "src/api/CRunResult.cls", "src/api/NSFR_API_Functions.bas", "src/host/NSFR_Host_Main.bas"]
 DER = ROOT / "tests/derivations/prototype"
 EXPECTED = json.loads((DER / "demo.expected.json").read_text())
 BANK = json.loads((DER / "demo-bank-cells.json").read_text())
@@ -64,7 +70,11 @@ def prop(name: str, value: Any) -> Any:
 
 def shim(source: str) -> str:
     lines = source.replace("\r\n", "\n").split("\n")
-    source = "\n".join(line for line in lines if not line.startswith("Attribute VB_"))
+    header = ""
+    if lines and lines[0] == "VERSION 1.0 CLASS":
+        lines = lines[lines.index("END") + 1:]
+        header = "Option ClassModule\n"
+    source = header + "\n".join(line for line in lines if not line.startswith("Attribute VB_"))
     source = re.sub(r"vbObjectError \+ (\d+)", lambda m: str(-2147221504 + int(m.group(1))), source)
     source = source.replace("Option Private Module", "")
     source = re.sub(r"^\s*Debug\.Print .*$", "", source, flags=re.M)
@@ -101,6 +111,10 @@ class Office:
             source = (ROOT / module).read_text(encoding="ascii")
             name = re.search(r'Attribute VB_Name = "([^"]+)"', source)
             assert name is not None, module
+            if module.endswith(".cls"):
+                info = ModuleInfo()
+                info.ModuleType = uno.getConstantByName("com.sun.star.script.ModuleType.CLASS")
+                lib.insertModuleInfo(name.group(1), info)
             lib.insertByName(name.group(1), shim(source))
         lib.insertByName("TEST_LO", "Option VBASupport 1\n" + extra_module)
         return doc
@@ -130,6 +144,10 @@ End Function
 Public Function BreakPosition() As String
     ThisComponent.Sheets.getByName("Positions").getCellRangeByName("E8").setString("NOT_A_CATEGORY")
     BreakPosition = "ok"
+End Function
+Public Function BreakProfile() As String
+    ThisComponent.NamedRanges.getByName("ProfileID").getReferredCells().setString("other-profile")
+    BreakProfile = "ok"
 End Function
 Public Function ImportCsv(ByVal Path As String) As String
     ImportCsv = NSFR_Host_Main.ImportBankCsvFrom(Path)
@@ -266,6 +284,15 @@ def check_csv(out: Path) -> list[str]:
     return problems
 
 
+def check_stopped(out: Path) -> list[str]:
+    """An unsupported profile stops the run: no benchmark, no replicas, one error on Checks."""
+    wb = openpyxl.load_workbook(out, data_only=True)
+    found = [str(c.value) for row in wb["Checks"].iter_rows() for c in row if c.value is not None]
+    if not any("other-profile" in text for text in found):
+        return ["Checks does not report the unsupported profile"]
+    return []
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--keep", type=Path, help="directory to keep the calculated workbooks in")
@@ -287,10 +314,11 @@ def main() -> int:
             failed = True
         else:
             print("[scan] PASS")
-        cases = [("demo", None), ("invalid", "BreakPosition"), ("csv", "csv"), ("defect", "InjectBankDefect")]
+        cases = [("demo", None), ("invalid", "BreakPosition"), ("csv", "csv"), ("defect", "InjectBankDefect"),
+                 ("stopped", "BreakProfile")]
         for case, step in cases:
             doc = office.open(template, DRIVER)
-            if step in ("BreakPosition", "InjectBankDefect"):
+            if step in ("BreakPosition", "InjectBankDefect", "BreakProfile"):
                 print(f"[{case}] {step}:", office.call(doc, step))
             if step == "csv":
                 csv = work / "bank-export.csv"
@@ -302,8 +330,8 @@ def main() -> int:
             out = work / f"{case}.xlsx"
             office.save(doc, out)
             problems = {"demo": check_demo, "invalid": check_invalid, "csv": check_csv,
-                        "defect": check_defect}[case](out)
-            if not outcome.startswith("OK"):
+                        "defect": check_defect, "stopped": check_stopped}[case](out)
+            if not outcome.startswith("OK") or (case == "stopped") != (": STOPPED" in outcome):
                 problems.insert(0, outcome)
             print(f"[{case}]", "PASS" if not problems else f"FAIL ({len(problems)})")
             for p in problems[:25]:

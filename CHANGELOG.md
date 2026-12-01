@@ -73,6 +73,9 @@ compliance.
   derivatives enter per netting set, and the bank's figures enter as
   optional bank cells with their unit and tolerances; no override of a
   factor or a bucket. Fixture rules version 2 and `FX-0001` follow (#135).
+- The prototype's `NSFR_API_Run` takes the typed request `CRunRequest` and
+  returns the typed result `CRunResult`; its calculation is unchanged, and the
+  LibreOffice regression gains a stopped-run case (#135).
 
 <a id="v010"></a>
 
