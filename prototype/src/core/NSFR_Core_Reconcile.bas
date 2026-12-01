@@ -593,10 +593,20 @@ Public Function ReconcileBank( _
             Measure = TextOf(Summary(SummaryIndex, SC_MEASURE))
             If Measure = "NSFR" Then
                 If Seen84(SummaryIndex, 4) And DerivedOk Then
-                    AddSummaryLine List, LineCount, Keys, CHECK_ARITHMETIC, Summary, SummaryIndex, "0040", _
-                                   Bank84(SummaryIndex, 4), Derived(SummaryIndex, 4), _
-                                   FactorResult(Derived(SummaryIndex, 4) - Bank84(SummaryIndex, 4), _
-                                                FactorTolerance)
+                    If IsEmpty(Derived(SummaryIndex, 4)) Then
+                        'A ratio beyond the numeric range is missing, never compared as zero
+                        AddSummaryLine List, LineCount, Keys, CHECK_ARITHMETIC, Summary, SummaryIndex, _
+                                       "0040", Bank84(SummaryIndex, 4), Empty, RESULT_MISSING
+                        AddDiagnostic Diag, DiagCount, SEV_WARNING, SHEET_BANK, 0, "C 84.00 r" & _
+                                      TextOf(Summary(SummaryIndex, SC_ROW)) & " c0040", _
+                                      "The ratio derived from the bank's figures would exceed the " & _
+                                      "Decimal range (NSFR-E023): it is not compared."
+                    Else
+                        AddSummaryLine List, LineCount, Keys, CHECK_ARITHMETIC, Summary, SummaryIndex, _
+                                       "0040", Bank84(SummaryIndex, 4), Derived(SummaryIndex, 4), _
+                                       FactorResult(Derived(SummaryIndex, 4) - Bank84(SummaryIndex, 4), _
+                                                    FactorTolerance)
+                    End If
                 End If
             Else
                 If Seen84(SummaryIndex, 1) Then
