@@ -35,6 +35,7 @@ CURRENCY = re.compile(r"^[A-Z]{3}$")
 TIMESTAMP = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$")
 POSITIVE_INTEGER = re.compile(r"^[1-9][0-9]{0,8}$")
 SCALE = Decimal("0.0001")
+PLACES = {"amount": 4, "fraction": 6, "bank_value": 10}  # canonical decimals of each numeric type
 LIMIT = Decimal(10) ** 15  # an amount has at most 15 integer digits
 PRECISION = 60  # exact for any sum of contract amounts
 WIDTH = "#cells"  # marks a row whose cell count differs from its header
@@ -263,6 +264,14 @@ def money(value: Decimal) -> str:
     return str(value.quantize(SCALE))
 
 
+def canonical_value(kind: str, value: str, schema: Mapping[str, Any]) -> str:
+    """A numeric value with its type's fixed decimals and no negative zero; any other value as is."""
+    if kind not in PLACES or not value or (kind == "bank_value" and value == schema["bank_value"]["error"]):
+        return value
+    number = Decimal(value) + 0  # adding zero turns -0 into 0
+    return str(number.quantize(Decimal(1).scaleb(-PLACES[kind])))
+
+
 def reconciliation(tables: Mapping[str, Table]) -> dict[str, Any]:
     """Counts and amount totals of every table; no factor applied."""
     with localcontext() as context:
@@ -297,7 +306,7 @@ def exact_reconciliation(tables: Mapping[str, Table]) -> dict[str, Any]:
 
 
 def canonical(schema: Mapping[str, Any], tables: Mapping[str, Table]) -> str:
-    """The canonical text of a valid input: schema column order, rows by key, amounts with 4 decimals."""
+    """The canonical text of a valid input: schema column order, rows by key, fixed decimals per type."""
     buffer = io.StringIO()
     writer = csv.writer(buffer, lineterminator="\n")
     for table in ORDER:
@@ -305,13 +314,14 @@ def canonical(schema: Mapping[str, Any], tables: Mapping[str, Table]) -> str:
             continue
         spec = schema["tables"][table]
         names = [field["name"] for field in spec["fields"]]
-        amounts = {field["name"] for field in spec["fields"] if field["type"] == "amount"}
-        rows = sorted(tables[table][1], key=lambda r: tuple(r[k] for k in spec.get("key", [])))
+        kinds = {field["name"]: field["type"] for field in spec["fields"]}
+        rows = [[canonical_value(kinds[name], row.get(name, ""), schema) for name in names]
+                for row in tables[table][1]]
+        key = [names.index(name) for name in spec.get("key", [])]
+        rows.sort(key=lambda values: tuple(values[index] for index in key))
         buffer.write(f"[{table}]\n")
         writer.writerow(names)
-        for row in rows:
-            writer.writerow([money(Decimal(row[name])) if name in amounts and row.get(name) else row.get(name, "")
-                             for name in names])
+        writer.writerows(rows)
     return buffer.getvalue()
 
 

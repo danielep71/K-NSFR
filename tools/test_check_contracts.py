@@ -184,6 +184,17 @@ class ReconciliationTests(unittest.TestCase):
         changed = [position(record_id="a", amount="1.6"), position(record_id="b")]
         self.assertNotEqual(cc.fingerprint(SCHEMA, tables(first)), cc.fingerprint(SCHEMA, tables(changed)))
 
+    def test_fingerprint_ignores_trailing_zeros_of_every_numeric_type(self) -> None:
+        run = {**BANK_RUN, "bank_abs_tolerance": "1", "bank_rel_tolerance": "0.0001"}
+        cells = [CELL, {**CELL, "row": "0050", "value": "ERROR"}, {**CELL, "row": "0060", "value": "0"}]
+        same_run = {**run, "bank_abs_tolerance": "1.00", "bank_rel_tolerance": "0.000100"}
+        same_cells = [{**CELL, "value": "12.50"}, cells[1], {**cells[2], "value": "-0.0"}]
+        self.assertEqual(cc.fingerprint(SCHEMA, tables([POSITION], run, bank=cells)),
+                         cc.fingerprint(SCHEMA, tables([POSITION], same_run, bank=same_cells)))
+        changed = [{**CELL, "value": "12.51"}, cells[1], cells[2]]
+        self.assertNotEqual(cc.fingerprint(SCHEMA, tables([POSITION], run, bank=cells)),
+                            cc.fingerprint(SCHEMA, tables([POSITION], run, bank=changed)))
+
     def test_fingerprint_covers_the_optional_tables(self) -> None:
         plain = cc.fingerprint(SCHEMA, tables([POSITION]))
         with_bank = cc.fingerprint(SCHEMA, tables([POSITION], BANK_RUN, bank=[CELL]))

@@ -315,8 +315,9 @@ no partial result is produced.
 - The input fingerprint is the SHA-256 of the canonical input: for each
   supplied table, in the order run, positions, derivatives and bank cells,
   a `[table]` line, the header and the rows sorted by the table's key,
-  columns in contract order, amounts with exactly four decimals, CSV with LF
-  line ends. Row order and trailing zeros therefore do not change it.
+  columns in contract order, amounts with exactly four decimals, fractions
+  with six and numeric bank values with ten, without a negative zero, CSV
+  with LF line ends. Row order and trailing zeros therefore do not change it.
 - The configuration fingerprint is the SHA-256 of the parameter set in its
   canonical form, defined with the parameter-set format under PROD-01; the
   result also names the source commit of the engine.
