@@ -27,7 +27,7 @@ each piece under its own issue.
 
 | Path | Holds |
 | --- | --- |
-| `src/core/`, `src/api/`, `src/host/` | The seven VBA modules of the prototype |
+| `src/core/`, `src/api/`, `src/host/` | The seven VBA modules and the two class modules of the prototype |
 | `tools/build_template.py` | Generates the macro-free workbook `prototype/templates/NSFR_Template.xlsx`, which is ignored and never committed |
 | `templates/README.md` | Keeps the output directory, which the generator does not create |
 | `tools/lo_regression.py` | Headless regression of the VBA in LibreOffice |
@@ -61,9 +61,16 @@ commands from here, for example `python tools/build_template.py`.
   string literals and logic did not, and no error handler was added. The
   library calls keep no `VBA.` qualifier, which LibreOffice Basic rejects, so
   that `tools/lo_regression.py` still runs; it passes on the reformatted
-  modules. Every
-  other file is byte for byte as delivered, apart from Git's line-end
-  normalization of the `.bas` files.
+  modules. On 2026-12-01 (#135, ADR-014) `NSFR_API_Run` came to take the
+  typed request `CRunRequest` and return the typed result `CRunResult`, two
+  class modules added in `src/api/`, instead of 2-D arrays and `ByRef`
+  arguments; `NSFR_Host_Main` builds the request and reads the result, the
+  calculation and its outputs did not change, and no error handler was
+  added. `tools/lo_regression.py` loads the class modules and gained a
+  stopped-run case, and passes; `tools/build_template.py` tells the user to
+  import the classes too; the specification lists them. Every other file is
+  byte for byte as delivered, apart from Git's line-end normalization of the
+  `.bas` files.
 
 <a id="known-defects"></a>
 

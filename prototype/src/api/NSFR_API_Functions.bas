@@ -12,8 +12,8 @@ Option Explicit
 '   the benchmark on the positions and reconciles the bank's figures
 '
 ' WHY THIS EXISTS
-'   The host calls one function for a whole run; the core modules work on
-'   arrays only
+'   The host calls one function for a whole run, with a typed request and a
+'   typed result; the core modules work on arrays only
 '
 ' INPUTS
 '   None at module level
@@ -33,22 +33,23 @@ Option Explicit
 '   Unexpected runtime errors propagate to the host
 '
 ' DEPENDENCIES
-'   NSFR_Core_Config, NSFR_Core_Util, NSFR_Core_Engine, NSFR_Core_Reconcile
+'   CRunRequest, CRunResult, NSFR_Core_Config, NSFR_Core_Util,
+'   NSFR_Core_Engine, NSFR_Core_Reconcile
 '
 ' NOTES
 '   Excel VBA7, 64-bit; no references beyond the defaults
 '
 ' PUBLIC SURFACE
-'   NSFR_API_Run. Prototype contract: tables are passed as 1-based 2-D
-'   arrays in the column order of NSFR_Core_Config; results come back in
-'   ByRef arguments. The typed request and result of IMPLEMENTATION.md are
-'   not implemented yet (PROTOTYPE.md, Departures)
+'   NSFR_API_Run takes a CRunRequest and returns a CRunResult (#135,
+'   ADR-014). The tables in the request are 1-based 2-D arrays in the
+'   column order of NSFR_Core_Config
 '
 ' STATE OWNERSHIP
-'   None: no module state, no workbook access. Inputs are read only
+'   None: no module state, no workbook access. The request is read only:
+'   its arrays are copied into a run-local snapshot
 '
 ' UPDATED
-'   2026-11-05
+'   2026-12-01
 '------------------------------------------------------------------------------
 
 
@@ -60,33 +61,8 @@ Option Explicit
 '------------------------------------------------------------------------------
 '
 
-Public Function NSFR_API_Run( _
-    ByVal ProfileId As String, _
-    ByVal ReportingDateValue As Variant, _
-    ByRef Factors() As Variant, _
-    ByVal FactorRows As Long, _
-    ByRef Categories() As Variant, _
-    ByVal CategoryRows As Long, _
-    ByRef Summary() As Variant, _
-    ByVal SummaryRows As Long, _
-    ByRef Positions() As Variant, _
-    ByVal PositionRows As Long, _
-    ByRef BankCells() As Variant, _
-    ByVal BankRows As Long, _
-    ByRef BankSettings() As Variant, _
-    ByRef RowAmounts() As Double, _
-    ByRef RowStable() As Double, _
-    ByRef PositionOut() As Variant, _
-    ByRef SummaryOut() As Variant, _
-    ByRef Totals() As Variant, _
-    ByRef RunClass As String, _
-    ByRef Counts() As Long, _
-    ByRef Lines As Variant, _
-    ByRef LineCount As Long, _
-    ByRef Headline As Variant, _
-    ByRef HasBankFigures As Boolean, _
-    ByRef Diag() As Variant, _
-    ByRef DiagCount As Long) As String
+Public Function NSFR_API_Run(ByVal Request As CRunRequest) As CRunResult
+
 '
 '------------------------------------------------------------------------------
 '                VALIDATE, CALCULATE AND RECONCILE ONE REQUEST
@@ -98,58 +74,25 @@ Public Function NSFR_API_Run( _
 '   The host and the regression run call one entry point for a whole run
 '
 ' INPUTS
-'   ProfileId
-'     Must be PROFILE_ID (eu-crr-standard)
-'
-'   ReportingDateValue
-'     An Excel date or yyyy-mm-dd text
-'
-'   Factors, FactorRows
-'     The factor table of Params and its number of rows
-'
-'   Categories, CategoryRows
-'     The category table of Params and its number of rows
-'
-'   Summary, SummaryRows
-'     The summary map of Params and its number of rows
-'
-'   Positions, PositionRows
-'     The positions (may be empty) and their number
-'
-'   BankCells, BankRows
-'     The bank's figures (may be empty) and their number
-'
-'   BankSettings
-'     (1 To 4): amount scale (> 0), absolute, relative and factor
-'     tolerances (>= 0)
-'
-'   RowAmounts, RowStable, PositionOut, SummaryOut
-'     Output: the outputs of CalculateBenchmark and ComputeSummary
-'
-'   Totals
-'     Output (1 To 3): ASF, RSF, NSFR of the benchmark (Empty unless VALID)
-'
-'   RunClass
-'     Output: REFERENCE or WHAT-IF
-'
-'   Counts
-'     Output (1 To 3): positions accepted, rejected, with a factor override
-'
-'   Lines, LineCount, Headline
-'     Output: the reconciliation of ReconcileBank; left Empty when no bank
-'     figure is usable
-'
-'   HasBankFigures
-'     Output: True when a bank figure is usable
-'
-'   Diag, DiagCount
-'     The diagnostic list, appended to here
+'   Request
+'     The run: ProfileId (must be PROFILE_ID, eu-crr-standard), AsOfDate
+'     (an Excel date or yyyy-mm-dd text), the factor table, the category
+'     table and the summary map of Params, the positions and the bank's
+'     figures (each may hold no rows), with their row counts, and the bank
+'     settings: an amount scale above 0 and tolerances of 0 or more
 '
 ' RETURNS
-'   Status: VALID, NO POSITIONS, INVALID: ... or STOPPED: ...
+'   A CRunResult. Status is VALID, NO POSITIONS, INVALID: ... or
+'   STOPPED: ...; the totals are Empty unless VALID; WhatIf and RunClass
+'   say whether an applied factor differs from the regulatory one or a
+'   position overrides its factor; the row, position and summary outputs
+'   are those of CalculateBenchmark and ComputeSummary; the bank lines and
+'   headline are those of ReconcileBank, left Empty when no bank figure is
+'   usable; Diagnostics lists every diagnostic of the run
 '
 ' BEHAVIOR
 '   Steps:
+'     - copies the request's arrays into a run-local snapshot
 '     - validates the profile, the reporting date, the Params tables and
 '       the bank settings; any error stops the run (STOPPED)
 '     - without positions, returns NO POSITIONS with empty outputs
@@ -158,23 +101,25 @@ Public Function NSFR_API_Run( _
 '     - sets the counts, and WHAT-IF when an applied factor differs from
 '       the regulatory one or a position overrides its factor
 '     - reconciles the bank's figures when there are any
+'     - returns every output in a new CRunResult
 '
 ' ERROR POLICY
 '   No On Error. Request and position problems are reported as
 '   diagnostics and in the status; unexpected runtime errors propagate
 '
 ' DEPENDENCIES
-'   NSFR_Core_Util: AddDiagnostic, DateOf, NumberOf.
-'   NSFR_Core_Engine: ValidateFactorTable, CalculateBenchmark,
+'   CRunRequest, CRunResult. NSFR_Core_Util: AddDiagnostic, DateOf,
+'   NumberOf. NSFR_Core_Engine: ValidateFactorTable, CalculateBenchmark,
 '   ComputeSummary. NSFR_Core_Reconcile: ReconcileBank.
-'   ValidateCategories
+'   ValidateCategories, NewResult
 '
 ' NOTES
 '   The outputs of the calculation are those of CalculateBenchmark and
-'   ReconcileBank
+'   ReconcileBank. Before #135 the request and the outputs were 2-D arrays
+'   and ByRef arguments; the calculation is unchanged
 '
 ' UPDATED
-'   2026-11-05
+'   2026-12-01
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -182,6 +127,30 @@ Public Function NSFR_API_Run( _
 '------------------------------------------------------------------------------
     Const PROC_NAME             As String = "NSFR_API_Functions.NSFR_API_Run"
 
+    Dim Factors()               As Variant      'Snapshot: factor table
+    Dim FactorRows              As Long         'Rows of Factors
+    Dim Categories()            As Variant      'Snapshot: category table
+    Dim CategoryRows            As Long         'Rows of Categories
+    Dim Summary()               As Variant      'Snapshot: summary map
+    Dim SummaryRows             As Long         'Rows of Summary
+    Dim Positions()             As Variant      'Snapshot: positions
+    Dim PositionRows            As Long         'Rows of Positions
+    Dim BankCells()             As Variant      'Snapshot: bank figures
+    Dim BankRows                As Long         'Rows of BankCells
+    Dim BankSettings(1 To 4)    As Variant      'Snapshot: amount scale and tolerances
+    Dim RowAmounts()            As Double       'Benchmark amount per row and bucket
+    Dim RowStable()             As Double       'Benchmark stable funding per row and bucket
+    Dim PositionOut()           As Variant      'PositionCalc rows
+    Dim SummaryOut()            As Variant      'C 84.00 values
+    Dim Totals()                As Variant      'ASF, RSF, NSFR of the benchmark
+    Dim Counts()                As Long         'Accepted, rejected, overrides
+    Dim RunClass                As String       'REFERENCE or WHAT-IF
+    Dim Lines                   As Variant      'Reconciliation lines
+    Dim LineCount               As Long         'Number of reconciliation lines
+    Dim Headline                As Variant      'Attribution
+    Dim HasBankFigures          As Boolean      'A bank figure is usable
+    Dim Diag()                  As Variant      'Diagnostics list
+    Dim DiagCount               As Long         'Number of diagnostics
     Dim ReportingDate           As Date         'As-of date
     Dim Valid                   As Boolean      'Conversion outcome
     Dim Errors                  As Long         'Request errors
@@ -200,6 +169,27 @@ Public Function NSFR_API_Run( _
     Dim BucketIndex             As Long         'Maturity bucket
 
 '------------------------------------------------------------------------------
+' COPY THE REQUEST
+'------------------------------------------------------------------------------
+    'Copy the Params tables into the run-local snapshot
+        Factors = Request.FactorTable
+        FactorRows = Request.FactorRows
+        Categories = Request.CategoryTable
+        CategoryRows = Request.CategoryRows
+        Summary = Request.SummaryMap
+        SummaryRows = Request.SummaryRows
+    'Copy the positions and the bank figures
+        Positions = Request.Positions
+        PositionRows = Request.PositionRows
+        BankCells = Request.BankCells
+        BankRows = Request.BankCellRows
+    'Copy the amount scale and the tolerances
+        BankSettings(1) = Request.BankAmountScale
+        BankSettings(2) = Request.BankAbsTolerance
+        BankSettings(3) = Request.BankRelTolerance
+        BankSettings(4) = Request.BankFactorTolerance
+
+'------------------------------------------------------------------------------
 ' RESET OUTPUTS
 '------------------------------------------------------------------------------
     'Start from empty totals and counts, a reference run and no bank figures
@@ -213,13 +203,13 @@ Public Function NSFR_API_Run( _
 ' VALIDATE THE REQUEST
 '------------------------------------------------------------------------------
     'Require the supported profile
-        If ProfileId <> PROFILE_ID Then
+        If Request.ProfileId <> PROFILE_ID Then
             AddDiagnostic Diag, DiagCount, SEV_ERROR, "Params", 0, "ProfileID", _
-                "Profile '" & ProfileId & "' is not supported: the prototype runs " & PROFILE_ID & " only."
+                "Profile '" & Request.ProfileId & "' is not supported: the prototype runs " & PROFILE_ID & " only."
             Errors = Errors + 1
         End If
     'Require a reporting date
-        ReportingDate = DateOf(ReportingDateValue, Valid)
+        ReportingDate = DateOf(Request.AsOfDate, Valid)
         If Not Valid Then
             AddDiagnostic Diag, DiagCount, SEV_ERROR, "Params", 0, "ReportingDate", _
                 "Reporting date is blank or not a date."
@@ -249,7 +239,9 @@ Public Function NSFR_API_Run( _
         Next LoopIndex
     'Stop the run on any request error
         If Errors > 0 Then
-            NSFR_API_Run = STATUS_STOPPED & ": " & Errors & " input error(s) on Params or BankCells"
+            Set NSFR_API_Run = NewResult(STATUS_STOPPED & ": " & Errors & _
+                " input error(s) on Params or BankCells", RunClass, Totals, Counts, RowAmounts, _
+                RowStable, PositionOut, SummaryOut, False, Lines, LineCount, Headline, Diag, DiagCount)
             Exit Function
         End If
 
@@ -327,8 +319,9 @@ Public Function NSFR_API_Run( _
 '------------------------------------------------------------------------------
 ' RETURN VALUE
 '------------------------------------------------------------------------------
-    'Return the run status
-        NSFR_API_Run = Status
+    'Return the status and every output of the run
+        Set NSFR_API_Run = NewResult(Status, RunClass, Totals, Counts, RowAmounts, RowStable, _
+            PositionOut, SummaryOut, HasBankFigures, Lines, LineCount, Headline, Diag, DiagCount)
 
 End Function
 
@@ -444,5 +437,140 @@ Private Function ValidateCategories( _
                     ValidateCategories = ValidateCategories + 1
             End Select
         Next CategoryIndex
+
+End Function
+
+Private Function NewResult( _
+    ByVal Status As String, _
+    ByVal RunClass As String, _
+    ByRef Totals() As Variant, _
+    ByRef Counts() As Long, _
+    ByRef RowAmounts() As Double, _
+    ByRef RowStable() As Double, _
+    ByRef PositionOut() As Variant, _
+    ByRef SummaryOut() As Variant, _
+    ByVal HasBankFigures As Boolean, _
+    ByVal Lines As Variant, _
+    ByVal LineCount As Long, _
+    ByVal Headline As Variant, _
+    ByRef Diag() As Variant, _
+    ByVal DiagCount As Long) As CRunResult
+'
+'------------------------------------------------------------------------------
+'                          BUILD THE RESULT OF A RUN
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Returns a new CRunResult that holds the outputs of one run
+'
+' WHY THIS EXISTS
+'   NSFR_API_Run returns its result on two paths: a stopped request and a
+'   completed run
+'
+' INPUTS
+'   Status
+'     The run status
+'
+'   RunClass
+'     REFERENCE or WHAT-IF
+'
+'   Totals
+'     (1 To 3): ASF, RSF and NSFR of the benchmark, Empty unless VALID
+'
+'   Counts
+'     (1 To 3): positions accepted, rejected, with a factor override
+'
+'   RowAmounts
+'     The benchmark amount per factor row and bucket
+'
+'   RowStable
+'     The benchmark stable funding per factor row and bucket
+'
+'   PositionOut
+'     The PositionCalc rows
+'
+'   SummaryOut
+'     The C 84.00 values
+'
+'   HasBankFigures
+'     True when a bank figure is usable
+'
+'   Lines
+'     The reconciliation lines
+'
+'   LineCount
+'     The number of reconciliation lines
+'
+'   Headline
+'     The attribution
+'
+'   Diag
+'     The diagnostic list
+'
+'   DiagCount
+'     The number of diagnostics
+'
+' RETURNS
+'   The new CRunResult
+'
+' BEHAVIOR
+'   Copies every input into the member of the same meaning; WhatIf is True
+'   when RunClass is CLASS_WHATIF
+'
+' ERROR POLICY
+'   No On Error; it copies values only
+'
+' DEPENDENCIES
+'   CRunResult, NSFR_Core_Config
+'
+' NOTES
+'   None
+'
+' UPDATED
+'   2026-12-01
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Const PROC_NAME             As String = "NSFR_API_Functions.NewResult"
+
+    Dim Result                  As CRunResult   'The result being built
+
+'------------------------------------------------------------------------------
+' BUILD THE RESULT
+'------------------------------------------------------------------------------
+    'Create the result
+        Set Result = New CRunResult
+    'Copy the status and the class of the run
+        Result.Status = Status
+        Result.RunClass = RunClass
+        Result.WhatIf = (RunClass = CLASS_WHATIF)
+    'Copy the benchmark totals
+        Result.AvailableStableFunding = Totals(1)
+        Result.RequiredStableFunding = Totals(2)
+        Result.Ratio = Totals(3)
+    'Copy the position counts
+        Result.AcceptedCount = Counts(1)
+        Result.RejectedCount = Counts(2)
+        Result.OverrideCount = Counts(3)
+    'Copy the outputs per row, position and summary row
+        Result.RowAmounts = RowAmounts
+        Result.RowStable = RowStable
+        Result.PositionLines = PositionOut
+        Result.SummaryValues = SummaryOut
+    'Copy the bank reconciliation
+        Result.HasBankReconciliation = HasBankFigures
+        Result.BankLines = Lines
+        Result.BankLineCount = LineCount
+        Result.BankHeadline = Headline
+    'Copy the diagnostics
+        Result.Diagnostics = Diag
+        Result.DiagnosticCount = DiagCount
+
+'------------------------------------------------------------------------------
+' RETURN VALUE
+'------------------------------------------------------------------------------
+    'Return the result
+        Set NewResult = Result
 
 End Function

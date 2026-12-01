@@ -11,9 +11,9 @@ class modules (`.cls`) and the code part of forms (`.frm`). I adopted them on
 2026-11-23 ([ADR-012](DECISIONS.md#recorded-decisions), #222); where they
 differ from an earlier rule, they prevail. The admitted modules are the
 [neutral test harness](../tests/README.md) and its self-test (#12) and the
-source synchronization `NSFR_Host_Sync` (#13). The seven modules of the
-non-admitted `prototype/` (ADR-011) follow the same layout (#223) but are not
-checked by the gate until they are admitted.
+source synchronization `NSFR_Host_Sync` (#13). The seven modules and two
+classes of the non-admitted `prototype/` (ADR-011) follow the same layout
+(#223, #135) but are not checked by the gate until they are admitted.
 
 The `vba-static` gate enforces the mechanical rules
 ([VBA static checks](../tools/README.md#vba-static-checks)). Portable CI reads
