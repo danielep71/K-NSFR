@@ -68,7 +68,17 @@ commands from here, for example `python tools/build_template.py`.
   calculation and its outputs did not change, and no error handler was
   added. `tools/lo_regression.py` loads the class modules and gained a
   stopped-run case, and passes; `tools/build_template.py` tells the user to
-  import the classes too; the specification lists them. Every other file is
+  import the classes too; the specification lists them. On 2026-12-01
+  (#134, ADR-010) the calculation and the reconciliation moved from `Double`
+  to `Decimal`: exact weighted amounts, totals with eight decimals, ratios
+  rounded half-even once from the exact quotient, a range check with
+  `NSFR-E023`, exact comparisons unless a tolerance is entered (the demo's
+  are blank), and an exact, locale-free conversion of the CSV amounts
+  (#226). `nsfr_reference.py` computes in `Decimal` too; the demo's bank
+  NSFR is reported with six decimals, and two of its stable-funding cells
+  lost a floating-point residue. The regression replaces `CDec` by `CDbl`,
+  because LibreOffice Basic has no `Decimal`, and gained the malformed-CSV
+  and range cases. Every other file is
   byte for byte as delivered, apart from Git's line-end normalization of the
   `.bas` files.
 
@@ -76,10 +86,7 @@ commands from here, for example `python tools/build_template.py`.
 
 ## 🐞 Known defects
 
-These defects were found while the prototype was incorporated. They are left
-in place, because the prototype's behavior stays as delivered, and are fixed
-when v0.2.0 admits the piece concerned.
-
-| Where | Defect | Effect |
-| --- | --- | --- |
-| `src/core/NSFR_Core_Import.bas`, `ParseCsvLine` | An amount is checked only for its characters (`0-9 . - + E e`) before `Val`, not for its syntax | A malformed amount such as `-` or `123-45` is imported as `0` or `123` instead of being reported as a malformed line, so the reconciliation uses an altered bank figure |
+The defects found while the prototype was incorporated are tracked as issues
+(#226 to #229) and fixed in the piece that admits or changes the code
+concerned. The CSV import's malformed amounts (#226) were fixed in #134,
+with the exact conversion of the bank's figures.

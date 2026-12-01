@@ -6,9 +6,9 @@
 
 [![Stage](https://img.shields.io/badge/Stage-Prototype_setup-BF8700?style=flat-square)](../../README.md#status)
 
-Contract version **2.0.0** for profile `eu-crr-standard` version 1 and
+Contract version **2.1.0** for profile `eu-crr-standard` version 1 and
 [source register](../methodology/SOURCE_REGISTER.md) version 1. Tracking: #9;
-version 2.0.0: #135 (ADR-014).
+version 2.0.0: #135 (ADR-014); version 2.1.0: #134.
 
 This document defines what the planned engine accepts and returns. The
 machine-readable form is [nsfr-contract-v2.json](nsfr-contract-v2.json);
@@ -46,7 +46,8 @@ a category of the parameter set instead of an article key; the run gains the
 bank settings; the derivatives and bank-cell tables are new; the overrides
 of a factor or a bucket do not exist, and a what-if run uses its own
 parameter set. `NSFR-E010` (an article of the other side) is withdrawn with
-the article key; its number is not reused.
+the article key; its number is not reused. Version 2.1.0 adds `NSFR-E023`,
+the rejection of an input beyond the engine's numeric range (#134).
 
 <a id="input-tables"></a>
 
@@ -65,7 +66,7 @@ position, netting set or bank cell.
 
 | Field | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| `contract_version` | enum `2.0.0` | Yes | The contract the input follows |
+| `contract_version` | enum `2.0.0`, `2.1.0` | Yes | The contract the input follows; 2.1.0 only adds a diagnostic, so an input of 2.0.0 stays valid |
 | `profile_id` | enum `eu-crr-standard` | Yes | The regulatory profile |
 | `profile_version` | enum `1` | Yes | The profile version (ADR-009) |
 | `register_version` | enum `1` | Yes | The source register version the parameter set cites |
@@ -303,6 +304,7 @@ no partial result is produced.
 | `NSFR-E020` | Engine | The position's category belongs to the other side |
 | `NSFR-E021` | Engine | The position has no maturity date and its category has no undated bucket |
 | `NSFR-E022` | Engine | The parameter set has no factor for the position's row and bucket |
+| `NSFR-E023` | Engine | A total or the ratio would exceed the engine's numeric range: the input is rejected, never rounded ([numeric range](../validation/VALIDATION.md#numeric-range)) |
 | `NSFR-W001` | Engine | Required stable funding is zero, so the ratio is not reported |
 | `NSFR-W002` | Engine | The input has no position and no netting set, so only the bank's figures are reconciled |
 

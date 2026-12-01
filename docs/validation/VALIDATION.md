@@ -7,7 +7,7 @@
 [![Stage](https://img.shields.io/badge/Stage-Prototype_setup-BF8700?style=flat-square)](../../README.md#status)
 
 Fixture rules version **2**, for [contract](../contracts/CONTRACTS.md) version
-2.0.0. Tracking: #10; version 2: #135 (ADR-014).
+2.1.0. Tracking: #10; version 2: #135 (ADR-014).
 
 This document defines how a numerical fixture is recorded, how its expected
 result is derived and how an engine result is compared with it. The
@@ -183,8 +183,15 @@ These rules settle what the contract leaves to #10 (ADR-010).
 `Decimal` (a `Variant` built with `CDec`) for amounts, weighted amounts,
 totals and the ratio; `Double` is never authoritative (ADR-010). An input
 whose totals or ratio would exceed `Decimal` must be rejected with a
-diagnostic, never rounded or truncated. That diagnostic is a contract
-change, made with the aggregation work (PROD-03).
+diagnostic, never rounded or truncated: `NSFR-E023`, added in contract 2.1.0
+(#134). The prototype applies it before it calculates: the absolute amounts
+of a run, and the bank's amounts in units, must sum to at most the largest
+`Decimal` divided by 10<sup>6</sup>, so that no total and no ratio numerator
+scaled by 10<sup>6</sup> can leave the range; a ratio whose quotient would
+leave it is rejected too. The ratio is the exact quotient rounded once: the
+prototype scales both totals to whole numbers and corrects the integer
+quotient by its remainder, so a 28-digit `Decimal` division never rounds it
+twice.
 
 <a id="comparison"></a>
 
@@ -226,6 +233,7 @@ it, in a fixture:
 | `NSFR-E020` | The position | `category` | The category belongs to the other side |
 | `NSFR-E021` | The position | `maturity_date` | The position has `no_stated_maturity` and its category no undated bucket |
 | `NSFR-E022` | The position | `category` | The category's row for the encumbrance band is not defined, or has no factor for the bucket |
+| `NSFR-E023` | `positions`, or `run` for the ratio | `amount`, or `ratio` | A total or the ratio would exceed the engine's numeric range |
 | `NSFR-W001` | `run` | `required_stable_funding` | Required stable funding is zero |
 
 An engine-stage error rejects the run with the input fingerprint and no total.
@@ -252,7 +260,7 @@ already cover contract-stage validation.
 | Encumbrance boundary | End date equal to the as-of date, on each band boundary and one day either side | The band of each side | Planned: PROD-02 |
 | Classification | Each bucket rule; an encumbered position in each band; an encumbered ASF position | The row and bucket of each case; `NSFR-E017` | `NSFR-E017` covered by the contract examples; rows and buckets planned: PROD-02 |
 | Currency and entity | Another currency; the consolidated basis | `NSFR-E007`; `NSFR-E012` | Covered by the contract examples. A second entity cannot occur: the run has one row (`NSFR-E013`) |
-| Range | Amounts at the contract maximum with factor 1; totals and a ratio beyond `Decimal` | Exact totals; a rejection | Planned: PROD-03, with its diagnostic |
+| Range | Amounts at the contract maximum with factor 1; totals and a ratio beyond `Decimal` | Exact totals; `NSFR-E023` | Planned: PROD-03; the prototype's LibreOffice regression rejects an amount of 10<sup>23</sup> (#134) |
 | Rounding | Quotients exactly on a half at the seventh decimal, with an odd and an even sixth digit; quotients one unit either side | Half-even; no double rounding | Planned: PROD-03 |
 | Order | The same positions in two orders | Identical results | Planned: PROD-03; `FX-0001` lists its rows out of order |
 | Round trip | Trailing zeros and the reported scales written and read back | Unchanged values and fingerprint | Planned: PROD-03 |

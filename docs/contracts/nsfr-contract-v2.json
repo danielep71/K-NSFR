@@ -1,5 +1,5 @@
 {
-  "contract_version": "2.0.0",
+  "contract_version": "2.1.0",
   "profile": {
     "id": "eu-crr-standard",
     "version": 1,
@@ -26,7 +26,7 @@
       "section": "run-table",
       "rows": "one",
       "fields": [
-        {"name": "contract_version", "type": "enum", "values": ["2.0.0"], "required": true},
+        {"name": "contract_version", "type": "enum", "values": ["2.0.0", "2.1.0"], "required": true},
         {"name": "profile_id", "type": "enum", "values": ["eu-crr-standard"], "required": true},
         {"name": "profile_version", "type": "enum", "values": ["1"], "required": true},
         {"name": "register_version", "type": "enum", "values": ["1"], "required": true},
@@ -145,6 +145,7 @@
     "NSFR-E020": {"severity": "error", "stage": "engine", "meaning": "The position's category belongs to the other side"},
     "NSFR-E021": {"severity": "error", "stage": "engine", "meaning": "The position has no maturity date and its category has no undated bucket"},
     "NSFR-E022": {"severity": "error", "stage": "engine", "meaning": "The parameter set has no factor for the position's row and bucket"},
+    "NSFR-E023": {"severity": "error", "stage": "engine", "meaning": "A total or the ratio would exceed the engine's numeric range"},
     "NSFR-W001": {"severity": "warning", "stage": "engine", "meaning": "Required stable funding is zero, so the ratio is not reported"},
     "NSFR-W002": {"severity": "warning", "stage": "engine", "meaning": "The input has no position and no netting set, so only the bank's figures are reconciled"}
   }

@@ -8,7 +8,7 @@ file, You can obtain one at https://mozilla.org/MPL/2.0/.
 Writes templates/NSFR_Template.xlsx with the layout of the non-admitted
 prototype (prototype/tools/build_template.py): its sheets, formats, output
 regions and validations, every table located through the name of its first
-header cell (hdr*). The inputs follow contract 2.0.0 instead: the run
+header cell (hdr*). The inputs follow contract 2.1.0 instead: the run
 settings on Params, the Positions, Derivatives and BankCells sheets and the
 bank settings carry the contract's field names. The workbook names differ
 where docs/SOURCE_CONTROL.md (gaps against the contract and the prototype)
@@ -46,9 +46,9 @@ TEMPLATE = ROOT / "templates" / "NSFR_Template.xlsx"
 CREATED = dt.datetime(2026, 11, 10)
 SHEETS = ("README", "Params", "Positions", "Derivatives", "BankCells", "Results", "C80", "C81",
           "PositionCalc", "Reconciliation", "Checks", "TestCatalogue")
-# The run settings of contract 2.0.0 (docs/contracts/CONTRACTS.md): name, meaning, style, allowed values.
+# The run settings of contract 2.1.0 (docs/contracts/CONTRACTS.md): name, meaning, style, allowed values.
 RUN_SETTINGS = (
-    ("contract_version", "The contract the input follows", "in_ctr", ["2.0.0"]),
+    ("contract_version", "The contract the input follows", "in_ctr", ["2.0.0", "2.1.0"]),
     ("profile_id", "The regulatory profile", "in_ctr", ["eu-crr-standard"]),
     ("profile_version", "The profile version", "in_ctr", ["1"]),
     ("register_version", "The source register version the parameter set cites", "in_ctr", ["1"]),
@@ -234,7 +234,7 @@ class Builder:
             ("What it leaves out", "Regulatory factors and template rows, demo data, bank figures, expected "
              "results and macro buttons. The verified parameter set and the admitted VBA modules bring them."),
             ("Inputs", "The run settings on Params, and the Positions, Derivatives and BankCells sheets, use the "
-             "field names of contract 2.0.0 (docs/contracts/CONTRACTS.md); one row per position, per netting "
+             "field names of contract 2.1.0 (docs/contracts/CONTRACTS.md); one row per position, per netting "
              "set and per bank cell."),
             ("How to use", None),
             ("Build a workbook", "Save a copy as an Excel Macro-Enabled Workbook (.xlsm) outside the "
@@ -266,7 +266,7 @@ class Builder:
         ws.set_column(9, 16, 8.5)
         ws.set_column(17, 17, 40)
         ws.set_column(18, 18, 24)
-        ws.write(3, 2, "Run settings (contract 2.0.0)", self.f["section"])
+        ws.write(3, 2, "Run settings (contract 2.1.0)", self.f["section"])
         for i, (code, desc, style, values) in enumerate(RUN_SETTINGS):
             rr = 4 + i
             ws.write(rr, 2, code, self.f["code"])
