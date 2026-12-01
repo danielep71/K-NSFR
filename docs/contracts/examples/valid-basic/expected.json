@@ -1,39 +1,47 @@
 {
   "diagnostics": [],
-  "input_fingerprint": "241d0e48db1550810dc1b5f8911f55f6d33faa659d18110e9cc6e3cff1bb2e07",
+  "input_fingerprint": "253f2b2bed587c51b0d8cc78a1b57025dca51328f82e8cc7815f9703694e0d61",
   "reconciliation": {
-    "classifications": [
+    "bank_cells": {},
+    "categories": [
       {
-        "amount": "250000.5000",
-        "classification": "428l",
+        "amount": "1000000.0000",
+        "category": "SYN-OWN",
         "count": 1,
         "side": "asf"
       },
       {
-        "amount": "1000000.0000",
-        "classification": "428o",
+        "amount": "250000.5000",
+        "category": "SYN-TERM",
         "count": 1,
         "side": "asf"
       },
       {
         "amount": "400000.0000",
-        "classification": "428ah",
+        "category": "SYN-ENC",
         "count": 1,
         "side": "rsf"
       },
       {
         "amount": "50000.0000",
-        "classification": "428r",
+        "category": "SYN-OFF",
         "count": 1,
         "side": "rsf"
       },
       {
         "amount": "75000.1234",
-        "classification": "428s",
+        "category": "SYN-SFT",
         "count": 1,
         "side": "rsf"
       }
     ],
+    "netting_sets": {
+      "count": 0,
+      "negative_fair_value": "0.0000",
+      "positive_fair_value": "0.0000",
+      "variation_margin_posted": "0.0000",
+      "variation_margin_received": "0.0000"
+    },
     "record_count": 5,
     "sides": {
       "asf": {

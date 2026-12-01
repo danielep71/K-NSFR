@@ -124,8 +124,8 @@ decision above.
 | --- | --- | --- | --- | --- |
 | Stable funding requirement and the ratio | S-01 Articles 413, 428b | Result fields for available stable funding, required stable funding and the ratio, with diagnostics (#9) | None | Ratio and zero-denominator cases (#10) |
 | General calculation rules | S-01 Article 428c | Input validation and gross-basis treatment rules in the contracts (#9) | None | Invalid-input cases (#10) |
-| Derivative contracts | S-01 Article 428d | Out of contract v1: rejected with `NSFR-E012` (#9); admission needs its own issue | — | — |
-| Netting of secured lending and capital market-driven transactions | S-01 Article 428e | Out of contract v1: rejected with `NSFR-E012` (#9); admission needs its own issue | — | — |
+| Derivative contracts | S-01 Article 428d | One record per netting set in the derivatives table of contract 2.0.0 (#135, ADR-014); a derivative entered as a position is rejected with `NSFR-E012` | The weighting of the netting sets and the eligible variation margin, cited | Contract examples `valid-derivatives-bank` and `invalid-derivatives-bank`; cases planned under PROD-02 and PROD-03 |
+| Netting of secured lending and capital market-driven transactions | S-01 Article 428e | Out of contract 2.0.0: rejected with `NSFR-E012` (#9, #135); admission needs its own issue | — | — |
 | Interdependent assets and liabilities | S-01 Article 428f | Out of v1: the treatment depends on a supervisory decision under that Article (to verify on EUR-Lex) | — | — |
 | Institutional protection schemes, cooperative networks, group treatment | S-01 Articles 428g, 428h | Out of v1 (entity scope) | — | — |
 | Available stable funding and residual maturity of liabilities | S-01 Articles 428i, 428j | Liability classification and residual-maturity inputs (#9) | ASF factors, cited per Articles 428k–428o | ASF classification and maturity boundary cases (#10) |
@@ -160,9 +160,9 @@ citation; this register states none.
 
 | Item | Status and owner |
 | --- | --- |
-| Supervisory decision under Article 428f, and the exact provisions of Chapter 4 Section 1 on the residual maturity and encumbrance of assets | To verify on EUR-Lex before PROD-01 sets the parameter set; contract 1.0.0 (#9) carries only the dates. |
+| Supervisory decision under Article 428f, and the exact provisions of Chapter 4 Section 1 on the residual maturity and encumbrance of assets | To verify on EUR-Lex before PROD-01 sets the parameter set; the contract (#9, #135) carries only the dates. |
 | Indirect effects of S-04's other CRR amendments on the NSFR inputs | Reviewed under PROD-01, for the inputs that Article 428(1)(k) and the RSF provisions refer to. |
-| Inclusion of derivative contracts (Article 428d) and netting (Article 428e) | Deferred from contract version 1 by my decision in #9: such inputs are rejected with `NSFR-E012`; admitting them needs its own issue. |
+| Inclusion of netting (Article 428e) | Deferred by my decision in #9 and kept out of contract 2.0.0 in #135: such inputs are rejected with `NSFR-E012`; admitting them needs its own issue. Derivative contracts (Article 428d) entered contract 2.0.0 per netting set (#135). |
 | Factor values for ASF and RSF | Captured with citations in the parameter set of [PROD-01](../BACKLOG.md#later-calculation-work), never in this register. |
 | Consolidated basis, group and scheme treatments, simplified calculation | Out of v1; each needs its own scope decision and follow-on issue before admission. |
 

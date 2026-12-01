@@ -69,6 +69,10 @@ compliance.
 - The reconciliation with a bank's C 80.00, C 81.00 and C 84.00 figures, with
   its four attribution levels, is in scope; ADR-013 records its exclusions,
   and the scope lists the inputs that the contract decision settles (#133).
+- Contract 2.0.0 (ADR-014): positions name a category of the parameter set,
+  derivatives enter per netting set, and the bank's figures enter as
+  optional bank cells with their unit and tolerances; no override of a
+  factor or a bucket. Fixture rules version 2 and `FX-0001` follow (#135).
 
 <a id="v010"></a>
 

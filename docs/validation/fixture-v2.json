@@ -1,6 +1,6 @@
 {
-  "fixture_schema_version": 1,
-  "contract_version": "1.0.0",
+  "fixture_schema_version": 2,
+  "contract_version": "2.0.0",
   "file": "fixture.json",
   "required": ["fixture_schema_version", "fixture_id", "title", "kind", "contract_version",
                "inputs", "provenance", "derivation", "expected", "comparison", "review", "execution"],
@@ -32,14 +32,22 @@
   "execution_run": ["engine_commit", "host", "date", "result", "evidence"],
   "parameters": {
     "fields": ["parameter_set_id", "parameter_set_version", "profile_id", "register_version",
-               "effective_from", "review_status", "factors"],
-    "factor_fields": ["classification", "factor", "source_id", "locator"],
+               "effective_from", "review_status", "bands", "categories", "rows"],
+    "band_fields": ["months", "source_id", "locator"],
+    "category_fields": ["category", "side", "description", "template", "bucket_rule", "undated_bucket",
+                        "rows", "source_id", "locator"],
+    "row_fields": ["template", "row_id", "factors", "source_id", "locator"],
+    "bucket_rules": {"HQLA": "hqla", "FIXED1": "lt_6m", "FIXED3": "ge_1y", "MATURITY": null},
+    "buckets": ["lt_6m", "6m_1y", "ge_1y", "hqla"],
     "factor_pattern": "^(0(\\.[0-9]{1,4})?|1(\\.0{1,4})?)$",
     "synthetic": {"review_status": "synthetic", "source_id": "synthetic", "locator": "none"}
   },
   "engine_diagnostics": {
     "NSFR-E014": {"record_id": "run", "field": "the mismatching run field"},
-    "NSFR-E015": {"record_id": "the position", "field": "classification"},
+    "NSFR-E015": {"record_id": "the position", "field": "category"},
+    "NSFR-E020": {"record_id": "the position", "field": "category"},
+    "NSFR-E021": {"record_id": "the position", "field": "maturity_date"},
+    "NSFR-E022": {"record_id": "the position", "field": "category"},
     "NSFR-W001": {"record_id": "run", "field": "required_stable_funding"}
   }
 }

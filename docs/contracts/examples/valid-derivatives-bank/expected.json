@@ -1,0 +1,43 @@
+{
+  "diagnostics": [],
+  "input_fingerprint": "3655703ccd25d4d3fd146ce2a8aa5fc5879f46a9e80d22d7c1ff613d8cfd7d4d",
+  "reconciliation": {
+    "bank_cells": {
+      "C 80.00": 3,
+      "C 81.00": 1,
+      "C 84.00": 1
+    },
+    "categories": [
+      {
+        "amount": "1000000.0000",
+        "category": "SYN-OWN",
+        "count": 1,
+        "side": "asf"
+      },
+      {
+        "amount": "20000.5000",
+        "category": "SYN-IM",
+        "count": 1,
+        "side": "rsf"
+      }
+    ],
+    "netting_sets": {
+      "count": 2,
+      "negative_fair_value": "30000.0000",
+      "positive_fair_value": "45000.7500",
+      "variation_margin_posted": "12000.2500",
+      "variation_margin_received": "10000.0000"
+    },
+    "record_count": 2,
+    "sides": {
+      "asf": {
+        "amount": "1000000.0000",
+        "count": 1
+      },
+      "rsf": {
+        "amount": "20000.5000",
+        "count": 1
+      }
+    }
+  }
+}

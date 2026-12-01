@@ -10,7 +10,7 @@ non-admitted prototype (prototype/tools/build_template.py): the same sheets,
 headers, formats, input regions and validations, located through the names of
 their first header cells (hdr*). The workbook names differ where
 docs/SOURCE_CONTROL.md (gaps against the contract and the prototype) says,
-and the layout is not yet contract v1. It leaves out what is
+and the layout does not yet follow the contract. It leaves out what is
 not admitted: the regulatory factors and template rows, the demo data and
 bank figures, the expected results, and the macro buttons. The parameter set
 (PROD-01) and the admitted modules (#137) bring them.

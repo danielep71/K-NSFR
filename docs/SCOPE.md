@@ -89,18 +89,18 @@ It excludes:
 
 ### 📥 Inputs for the contract decision
 
-The workbook template keeps its `BankCells` sheet. The contract decision of
-#135 settles these inputs:
+The workbook template keeps its `BankCells` sheet. Contract 2.0.0 (#135,
+ADR-014) settles these inputs:
 
-| Input | The prototype's form | To settle in #135 |
+| Input | The prototype's form | Contract 2.0.0 |
 | --- | --- | --- |
-| Bank cells | One row per cell: template, row code, column code, value, source | The table's fields and types; a cell whose value is a worksheet error, which the prototype imports as `ERROR` |
-| Manual entry | Typed or pasted into `BankCells` | The validation of a hand-entered cell |
-| CSV import | The export format `RowColumn_Index,Suffix,Amount`, for example `C 80.00 c0010 r0040,a,123.45` | The format's specification, and the rejection of a malformed amount (the prototype's defect #226 is one case) |
-| Workbook import | Every visible sheet titled `C 80.00`, `C 81.00` or `C 84.00`, with one header row of column codes and one column of row codes | A host adapter (ADR-004) that turns the workbook into the same bank cells as the other two formats, without touching a workbook the user has open (#227) |
-| Amount scale | `AmountScale`: units of the reporting currency per bank amount (1, 1000...) | How it fits the contract's `amount_unit`, which admits units only; factors and the ratio are never scaled |
-| Tolerances | `AbsTolerance`, `RelTolerance` and `FactorTolerance` for the comparison with the bank | Whether they stay, given that the engine's own results are exact (ADR-010) |
-| Template rows and factor cells | The factor table maps each template row and column to its factor cell | Their source in the parameter set, including the cells the templates lack, such as the 6M-1Y factor cell of C 81.00 rows 0040-0060 |
+| Bank cells | One row per cell: template, row code, column code, value, source | The [bank cells](contracts/CONTRACTS.md#bank-cells-table) table, keyed by template, row and column; a worksheet error is the value `ERROR`, never zero |
+| Manual entry | Typed or pasted into `BankCells` | The same table; every hand-entered cell is validated like an imported one |
+| CSV import | The export format `RowColumn_Index,Suffix,Amount`, for example `C 80.00 c0010 r0040,a,123.45` | Converted into bank cells by the import; a malformed amount is rejected by the value type, never read in part (the prototype's defect #226); the import itself is admitted with the prototype (#137) |
+| Workbook import | Every visible sheet titled `C 80.00`, `C 81.00` or `C 84.00`, with one header row of column codes and one column of row codes | A host adapter (ADR-004) that produces the same bank cells, without touching a workbook the user has open (#227); admitted with the prototype (#137) |
+| Amount scale | `AmountScale`: units of the reporting currency per bank amount (1, 1000...) | `bank_amount_unit` in the run (`units`, `thousands`, `millions`); positions and netting sets stay in units; factors and the ratio are never scaled |
+| Tolerances | `AbsTolerance`, `RelTolerance` and `FactorTolerance` for the comparison with the bank | Optional run fields `bank_abs_tolerance`, `bank_rel_tolerance` and `bank_factor_tolerance`, used only against the bank's figures; empty means exact, and the engine's own results stay exact (ADR-010) |
+| Template rows and factor cells | The factor table maps each template row and column to its factor cell | The parameter set's template layout under PROD-01, including the cells the templates lack, such as the 6M-1Y factor cell of C 81.00 rows 0040-0060 |
 
 <a id="reference-use-and-production-admission"></a>
 
