@@ -1128,7 +1128,7 @@ Private Sub AppendLine( _
 '   None
 '
 ' DEPENDENCIES
-'   NSFR_Core_Util: NewRow, ListAdd
+'   NSFR_Core_Util: NewRow, ListAdd, RelativeDifference
 '
 ' NOTES
 '   None
@@ -1144,6 +1144,7 @@ Private Sub AppendLine( _
 
     Dim RowItem                 As Variant      'Line
     Dim Rank                    As String       'Check order
+    Dim InRange                 As Boolean      'The relative difference is within the Decimal range
 
 '------------------------------------------------------------------------------
 ' BUILD LINE
@@ -1161,7 +1162,9 @@ Private Sub AppendLine( _
     'Set the difference and relative difference when both figures are present
         If Not IsEmpty(BankValue) And Not IsEmpty(OtherValue) Then
             RowItem(RL_DIFFERENCE) = CDec(OtherValue) - CDec(BankValue)
-            If CDec(BankValue) <> 0 Then RowItem(RL_RELATIVE) = RowItem(RL_DIFFERENCE) / Abs(CDec(BankValue))
+            If CDec(BankValue) <> 0 Then
+                RowItem(RL_RELATIVE) = RelativeDifference(RowItem(RL_DIFFERENCE), CDec(BankValue), InRange)
+            End If
         End If
         RowItem(RL_RESULT) = Outcome
         RowItem(RL_IMPACT) = Impact

@@ -32,7 +32,8 @@ Option Private Module
 '     - lists: ListAdd, ListToMatrix, NewRow, AddDiagnostic, CountSeverity
 '     - Decimal arithmetic: DecimalZeros, DecimalMax, AmountLimit,
 '       AddWithin, ExactRatio
-'     - comparison: ToleranceResult, FactorResult, FormatAmount
+'     - comparison: RelativeDifference, ToleranceResult, FactorResult,
+'       FormatAmount
 '
 ' ERROR POLICY
 '   No On Error. A value that cannot be converted is reported through the
@@ -1849,13 +1850,14 @@ Public Function ToleranceResult( _
 '
 ' BEHAVIOR
 '   Tests the absolute tolerance first, then the relative one when
-'   BaseValue is not 0
+'   BaseValue is not 0; a relative difference beyond the Decimal range is
+'   a DIFF
 '
 ' ERROR POLICY
 '   None
 '
 ' DEPENDENCIES
-'   NSFR_Core_Config: RESULT_MATCH, RESULT_DIFF
+'   RelativeDifference; NSFR_Core_Config: RESULT_MATCH, RESULT_DIFF
 '
 ' NOTES
 '   None
@@ -1865,13 +1867,22 @@ Public Function ToleranceResult( _
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Const PROC_NAME             As String = "NSFR_Core_Util.ToleranceResult"
+
+    Dim Relative                As Variant      'Difference relative to the base value
+    Dim InRange                 As Boolean      'The relative difference is within the Decimal range
+
+'------------------------------------------------------------------------------
 ' RETURN VALUE
 '------------------------------------------------------------------------------
     'Match within the absolute tolerance, else within the relative one
         If Abs(Difference) <= AbsTolerance Then
             ToleranceResult = RESULT_MATCH
         ElseIf BaseValue <> 0 Then
-            If Abs(Difference) / Abs(BaseValue) <= RelTolerance Then
+            Relative = RelativeDifference(Difference, BaseValue, InRange)
+            If InRange And Abs(Relative) <= RelTolerance Then
                 ToleranceResult = RESULT_MATCH
             Else
                 ToleranceResult = RESULT_DIFF
@@ -1879,6 +1890,66 @@ Public Function ToleranceResult( _
         Else
             ToleranceResult = RESULT_DIFF
         End If
+
+End Function
+
+Public Function RelativeDifference( _
+    ByVal Difference As Variant, _
+    ByVal BaseValue As Variant, _
+    ByRef InRange As Boolean) As Variant
+'
+'------------------------------------------------------------------------------
+'                     DIFFERENCE RELATIVE TO A BASE VALUE
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Returns Difference / |BaseValue| when the quotient is within the
+'   Decimal range
+'
+' WHY THIS EXISTS
+'   A tiny base value can make the quotient exceed the Decimal range; the
+'   range is tested before the division so that it never overflows
+'
+' INPUTS
+'   Difference
+'     The difference, a Decimal
+'
+'   BaseValue
+'     The base value, a Decimal other than 0
+'
+'   InRange
+'     Output: False when the quotient would exceed the Decimal range
+'
+' RETURNS
+'   The relative difference, a Decimal; Empty with InRange = False when it
+'   is out of range
+'
+' BEHAVIOR
+'   Divides when |BaseValue| is 1 or more, or when |Difference| is at most
+'   the largest Decimal times |BaseValue|
+'
+' ERROR POLICY
+'   No On Error: the range is tested before the division
+'
+' DEPENDENCIES
+'   DecimalMax
+'
+' NOTES
+'   The caller passes a non-zero BaseValue
+'
+' UPDATED
+'   2026-12-01
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' RETURN VALUE
+'------------------------------------------------------------------------------
+    'Divide only when the quotient stays within the range
+        If Abs(BaseValue) >= 1 Then
+            InRange = True
+        Else
+            InRange = (Abs(Difference) <= DecimalMax() * Abs(BaseValue))
+        End If
+        If InRange Then RelativeDifference = Difference / Abs(BaseValue)
 
 End Function
 
