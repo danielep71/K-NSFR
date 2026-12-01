@@ -11,6 +11,7 @@ import shutil
 import tempfile
 import unittest
 from collections.abc import Callable
+from datetime import date
 from fractions import Fraction
 from pathlib import Path
 from typing import Any
@@ -24,6 +25,7 @@ SCHEMA = cc.load_schema(ROOT)
 SPEC = cf.load(ROOT / cf.SCHEMA)
 FIXTURE = cf.load(NEUTRAL / cf.FIXTURE_FILE)
 VERIFIED = cf.verified_sources((ROOT / cf.REGISTER).read_text(encoding="utf-8"))
+RULES = SPEC["parameters"]["bucket_rules"]
 
 
 class Copy:
@@ -53,7 +55,7 @@ class Copy:
             writer.writerows(change(rows))
 
     def result(self) -> dict[str, Any]:
-        return cf.evaluate(SCHEMA, self.path, FIXTURE["inputs"])
+        return cf.evaluate(SCHEMA, self.path, FIXTURE["inputs"], RULES)
 
     def problems(self) -> list[str]:
         return cf.check_fixture(SCHEMA, SPEC, VERIFIED, self.path, "copy")
@@ -68,7 +70,7 @@ class RepositoryTests(unittest.TestCase):
         self.assertEqual(cf.check(ROOT), [])
 
     def test_the_neutral_example_matches_its_hand_derivation(self) -> None:
-        result = cf.evaluate(SCHEMA, NEUTRAL, FIXTURE["inputs"])
+        result = cf.evaluate(SCHEMA, NEUTRAL, FIXTURE["inputs"], RULES)
         self.assertEqual(result["ratio"], "6.766915")
         self.assertEqual(result, FIXTURE["expected"])
 
@@ -109,17 +111,64 @@ class EvaluationTests(unittest.TestCase):
         self.assertIn("input_fingerprint", result)
         self.assertNotIn("ratio", result)
 
-    def test_a_classification_without_a_factor_is_rejected(self) -> None:
+    def test_an_undefined_category_is_rejected(self) -> None:
         with Copy() as fixture:
-            fixture.edit("parameters.json", lambda p: p["factors"].pop())
+            fixture.edit("parameters.json", lambda p: p["categories"].pop(4))
             result = fixture.result()
-        self.assertEqual(codes(result), [("NSFR-E015", "r-002", "classification")])
+        self.assertEqual(codes(result), [("NSFR-E015", "r-002", "category")])
+
+    def test_a_category_of_the_other_side_is_rejected(self) -> None:
+        with Copy() as fixture:
+            fixture.edit("parameters.json", lambda p: p["categories"][4].update(side="asf"))
+            self.assertEqual(codes(fixture.result()), [("NSFR-E020", "r-002", "category")])
+
+    def test_an_undated_position_needs_an_undated_bucket(self) -> None:
+        with Copy() as fixture:
+            fixture.edit("parameters.json", lambda p: p["categories"][5].update(undated_bucket=""))
+            self.assertEqual(codes(fixture.result()), [("NSFR-E021", "r-003", "maturity_date")])
+
+    def test_a_missing_row_or_bucket_factor_is_rejected(self) -> None:
+        with Copy() as fixture:
+            fixture.edit("parameters.json", lambda p: p["rows"][3]["factors"].pop("ge_1y"))
+            self.assertEqual(codes(fixture.result()), [("NSFR-E022", "r-001", "category")])
+        with Copy() as fixture:
+            fixture.edit("parameters.json", lambda p: p["categories"][3].update(rows=["SYN-R1", "SYN-X", "SYN-R3"]))
+            self.assertEqual(codes(fixture.result()), [("NSFR-E022", "r-001", "category")])
+
+    def test_the_encumbrance_band_selects_the_row(self) -> None:
+        cases = {"2026-12-29": "0.15", "2026-12-30": "0.25", "2027-06-29": "0.25", "2027-06-30": "1"}
+        for end, factor in cases.items():
+            def change(rows: list[dict[str, str]], end: str = end) -> list[dict[str, str]]:
+                return [{**row, "encumbrance_end_date": end} if row["record_id"] == "r-001" else row
+                        for row in rows]
+            with self.subTest(end=end), Copy() as fixture:
+                fixture.rows(change)
+                rows = cc.read_table(fixture.path / "positions.csv")[1]
+                row = next(r for r in rows if r["record_id"] == "r-001")
+                run = cc.read_table(fixture.path / "run.csv")[1][0]
+                parameters = cf.load(fixture.path / "parameters.json")
+                self.assertEqual(cf.factor_of(row, run, parameters, RULES), cf.exact(factor))
+
+    def test_maturity_bands_use_calendar_months_clamped_to_the_month_end(self) -> None:
+        as_of = date(2026, 8, 31)
+        self.assertEqual(cf.add_months(as_of, 6), date(2027, 2, 28))
+        self.assertEqual(cf.band(as_of, date(2027, 2, 27), [6, 12]), 0)
+        self.assertEqual(cf.band(as_of, date(2027, 2, 28), [6, 12]), 1)
+        self.assertEqual(cf.band(as_of, date(2027, 8, 31), [6, 12]), 2)
+
+    def test_fixed_and_hqla_rules_ignore_the_maturity(self) -> None:
+        with Copy() as fixture:
+            def hqla(parameters: dict[str, Any]) -> None:
+                parameters["categories"][4]["bucket_rule"] = "HQLA"
+                parameters["rows"][5]["factors"]["hqla"] = "0.05"
+            fixture.edit("parameters.json", hqla)
+            self.assertEqual(fixture.result()["required_stable_funding"], "113750.00617000")
 
     def test_zero_required_funding_gives_no_ratio_and_a_warning(self) -> None:
         def zero(parameters: dict[str, Any]) -> None:
-            for entry in parameters["factors"]:
-                if entry["classification"] in ("428ah", "428r", "428s"):
-                    entry["factor"] = "0"
+            for entry in parameters["rows"]:
+                if entry["template"] == "C 80.00":
+                    entry["factors"] = {bucket: "0" for bucket in entry["factors"]}
         with Copy() as fixture:
             fixture.edit("parameters.json", zero)
             result = fixture.result()
@@ -197,7 +246,7 @@ class ProvenanceTests(unittest.TestCase):
     def validation_copy(self, fixture: Copy, source: str = "S-01") -> None:
         def cite(parameters: dict[str, Any]) -> None:
             parameters["review_status"] = "reviewed"
-            for entry in parameters["factors"]:
+            for entry in [parameters["bands"], *parameters["categories"], *parameters["rows"]]:
                 entry.update(source_id=source, locator="Article 428 (synthetic test)")
         fixture.edit(cf.FIXTURE_FILE, lambda f: (f.update(kind="validation"),
                                                  f["provenance"].update(sources=[f"{source} Article 428"])))
@@ -207,16 +256,16 @@ class ProvenanceTests(unittest.TestCase):
         with Copy() as fixture:
             self.validation_copy(fixture)
             self.assertEqual(fixture.problems(), [])
-            fixture.edit("parameters.json", lambda p: p["factors"][0].update(source_id="R-01"))
+            fixture.edit("parameters.json", lambda p: p["rows"][0].update(source_id="R-01"))
             fixture.edit(cf.FIXTURE_FILE, lambda f: f["provenance"].update(sources=[]))
-            self.assertEqual(fixture.problems(), ["copy: factor of 428k must cite a register entry",
+            self.assertEqual(fixture.problems(), ["copy: row C 81.00 SYN-A1 must cite a register entry",
                                                   "copy: a validation fixture lists its register sources"])
 
     def test_citations_must_exist_in_the_register(self) -> None:
         with Copy() as fixture:
             self.validation_copy(fixture, "S-99")
             problems = fixture.problems()
-        self.assertIn("copy: factor of 428k cites S-99, which is not a verified entry of the source register",
+        self.assertIn("copy: category SYN-OWN cites S-99, which is not a verified entry of the source register",
                       problems)
         self.assertIn("copy: provenance source `S-99 Article 428` does not start with a verified normative "
                       "register entry", problems)
@@ -232,15 +281,37 @@ class ProvenanceTests(unittest.TestCase):
     def test_factors_are_decimals_from_zero_to_one(self) -> None:
         for value in ("1.5", "0.12345", "-0.1", "1.0001"):
             def change(parameters: dict[str, Any], factor: str = value) -> None:
-                parameters["factors"][0]["factor"] = factor
+                parameters["rows"][1]["factors"]["6m_1y"] = factor
             with self.subTest(value=value), Copy() as fixture:
                 fixture.edit("parameters.json", change)
                 self.assertTrue(any("must be 0 to 1" in p for p in fixture.problems()))
 
-    def test_a_classification_has_one_factor(self) -> None:
+    def test_categories_and_rows_are_defined_once(self) -> None:
         with Copy() as fixture:
-            fixture.edit("parameters.json", lambda p: p["factors"].append(copy.deepcopy(p["factors"][0])))
-            self.assertIn("copy: a classification has more than one factor", fixture.problems())
+            def twice(parameters: dict[str, Any]) -> None:
+                parameters["categories"].append(copy.deepcopy(parameters["categories"][0]))
+                parameters["rows"].append(copy.deepcopy(parameters["rows"][0]))
+            fixture.edit("parameters.json", twice)
+            problems = fixture.problems()
+        self.assertIn("copy: a category is defined more than once", problems)
+        self.assertIn("copy: a row is defined more than once", problems)
+
+    def test_the_parameter_structure_is_checked(self) -> None:
+        with Copy() as fixture:
+            def damage(parameters: dict[str, Any]) -> None:
+                parameters["bands"]["months"] = [12, 6]
+                parameters["categories"][0].update(bucket_rule="WEEKLY", undated_bucket="later", rows=["SYN-A1"])
+                parameters["rows"][0]["factors"]["overnight"] = "1"
+            fixture.edit("parameters.json", damage)
+            problems = fixture.problems()
+        self.assertEqual(problems, ["copy: bands.months holds two increasing whole numbers of months",
+                                    "copy: category SYN-OWN has an unknown bucket rule",
+                                    "copy: category SYN-OWN has an unknown undated bucket",
+                                    "copy: category SYN-OWN names three rows, one per encumbrance band",
+                                    "copy: row C 81.00 SYN-A1 has an unknown bucket overnight"])
+        with Copy() as fixture:
+            fixture.edit("parameters.json", lambda p: p.pop("rows"))
+            self.assertEqual(fixture.problems(), ["copy parameters: missing `rows`"])
 
 
 class DerivationTests(unittest.TestCase):

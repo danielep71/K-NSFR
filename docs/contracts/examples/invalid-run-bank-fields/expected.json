@@ -1,0 +1,19 @@
+{
+  "diagnostics": [
+    {
+      "code": "NSFR-E011",
+      "field": "bank_abs_tolerance",
+      "record_id": "run"
+    },
+    {
+      "code": "NSFR-E011",
+      "field": "bank_amount_unit",
+      "record_id": "run"
+    },
+    {
+      "code": "NSFR-E011",
+      "field": "bank_rel_tolerance",
+      "record_id": "run"
+    }
+  ]
+}
