@@ -87,7 +87,7 @@ that the alignment belongs to the issues that admit the prototype:
 | --- | --- | --- | --- |
 | Positions columns | `PositionID`, `Description`, `Category`, `Amount`, `Currency`, `MaturityDate`, `EncumberedUntil`, `BucketOverride`, `FactorOverride`, `Comment` | The contract's [positions](contracts/CONTRACTS.md#positions-table) also need `side`, `item_type`, `maturity_kind`, `classification` (instead of the prototype's category), `encumbered`, `counterparty_type`, `transaction_type` and `source_record`. `FactorOverride` contradicts the rule that a factor comes only from the parameter set | #135 |
 | Run settings | `ReportingDate`, `ReportingCurrency`, `Perimeter`, `ProfileID`, and an unnamed `Version` label at Params!C9 | The contract's [run](contracts/CONTRACTS.md#run-table) has 13 fields; `Perimeter` has no counterpart (the contract uses `basis` and `reporting_entity_id`) | #135 |
-| Bank figures | The `BankCells` sheet | No contract counterpart; the scope of the reconciliation is #133's | #133, #135 |
+| Bank figures | The `BankCells` sheet, kept: the reconciliation is in scope (ADR-013, #133) | No contract counterpart; [scope](SCOPE.md#reconciliation-inputs) lists the inputs to settle | #135 |
 | Workbook names | Adds `hdrTests` | Leaves out the prototype's `resSummaryValues`, `c80Values` and `c81Values`, which its host module reads | #137 |
 
 Until then, a workbook built from the template holds the layout only: no

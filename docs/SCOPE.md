@@ -48,6 +48,60 @@ being admitted. The [source register](methodology/SOURCE_REGISTER.md) (#8) owns
 source verification and the applicability of version 1; this document specifies
 no legal thresholds, weightings, reporting obligations, or effective legal text.
 
+<a id="bank-figure-reconciliation"></a>
+
+## ⚖️ Reconciliation with a bank's figures
+
+I decided on 2026-12-01 (#133, ADR-013) that the reference engine reconciles
+its benchmark with a bank's own figures in the stable-funding templates
+C 80.00, C 81.00 and C 84.00 (R-02 Article 17 and Annex I, section 7), as my
+[prototype](../prototype/docs/methodology/PROTOTYPE.md#reconciliation) does.
+It is a different control from the input totals of the
+[contract](contracts/CONTRACTS.md#reconciliation), which tie the input to its
+source system.
+
+The engine attributes the difference between the bank's figures and its own
+across four levels of ASF, RSF and the ratio:
+
+| Level | Figures |
+| --- | --- |
+| Reported | The bank's C 84.00, else its C 80.00 and C 81.00 totals |
+| Re-performed | The bank's amounts times the bank's factors, summed bottom-up |
+| Restated | The bank's amounts times the parameter set's factors |
+| Benchmark | The engine's run on the positions |
+
+The effects between the levels are the bank's arithmetic (re-performed minus
+reported), its factors (restated minus re-performed), and its amounts and
+classification (benchmark minus restated). A bank's figures can also be
+reconciled without positions; then only the first three levels exist.
+
+It excludes:
+
+- any regulatory submission: the engine neither produces nor validates a
+  reporting file, and a reconciliation is no statement that the bank's report
+  is correct;
+- real bank data in this repository: the bank figures of fixtures, examples
+  and evidence are synthetic, under the [data policy](DATA_POLICY.md);
+- the templates C 82.00 and C 83.00 of the simplified methodology, and every
+  template outside the stable-funding section.
+
+<a id="reconciliation-inputs"></a>
+
+### 📥 Inputs for the contract decision
+
+The workbook template keeps its `BankCells` sheet. The contract decision of
+#135 settles these inputs:
+
+| Input | The prototype's form | To settle in #135 |
+| --- | --- | --- |
+| Bank cells | One row per cell: template, row code, column code, value, source | The table's fields and types; a cell whose value is a worksheet error, which the prototype imports as `ERROR` |
+| Manual entry | Typed or pasted into `BankCells` | The validation of a hand-entered cell |
+| CSV import | The export format `RowColumn_Index,Suffix,Amount`, for example `C 80.00 c0010 r0040,a,123.45` | The format's specification, and the rejection of a malformed amount (the prototype's defect #226 is one case) |
+| Workbook import | Every visible sheet titled `C 80.00`, `C 81.00` or `C 84.00`, with one header row of column codes and one column of row codes | A host adapter (ADR-004) that turns the workbook into the same bank cells as the other two formats, without touching a workbook the user has open (#227) |
+| Amount scale | `AmountScale`: units of the reporting currency per bank amount (1, 1000...) | How it fits the contract's `amount_unit`, which admits units only; factors and the ratio are never scaled |
+| Tolerances | `AbsTolerance`, `RelTolerance` and `FactorTolerance` for the comparison with the bank | Whether they stay, given that the engine's own results are exact (ADR-010) |
+| Template rows and factor cells | The factor table maps each template row and column to its factor cell | Their source in the parameter set, including the cells the templates lack, such as the 6M-1Y factor cell of C 81.00 rows 0040-0060 |
+
 <a id="reference-use-and-production-admission"></a>
 
 ## 🛡️ Reference use and production admission

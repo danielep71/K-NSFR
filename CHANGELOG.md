@@ -66,6 +66,9 @@ compliance.
   stays as delivered (#223).
 - `actions/create-github-app-token` 3.4.0 in the traffic workflow (#220).
 - Ruff 0.17.4, mypy-extensions 1.2.0 and types-PyYAML 6.0.12.20261103 (#221).
+- The reconciliation with a bank's C 80.00, C 81.00 and C 84.00 figures, with
+  its four attribution levels, is in scope; ADR-013 records its exclusions,
+  and the scope lists the inputs that the contract decision settles (#133).
 
 <a id="v010"></a>
 
