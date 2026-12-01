@@ -185,13 +185,17 @@ totals and the ratio; `Double` is never authoritative (ADR-010). An input
 whose totals or ratio would exceed `Decimal` must be rejected with a
 diagnostic, never rounded or truncated: `NSFR-E023`, added in contract 2.1.0
 (#134). The prototype applies it before it calculates: the absolute amounts
-of a run, and the bank's amounts in units, must sum to at most the largest
-`Decimal` divided by 10<sup>6</sup>, so that no total and no ratio numerator
-scaled by 10<sup>6</sup> can leave the range; a ratio whose quotient would
-leave it is rejected too. The ratio is the exact quotient rounded once: the
-prototype scales both totals to whole numbers and corrects the integer
-quotient by its remainder, so a 28-digit `Decimal` division never rounds it
-twice.
+of a run, and the bank's amount cells in units, must sum to at most the
+largest `Decimal` divided by 10<sup>6</sup>, and the bank's factors and ratio
+must stay within 10<sup>6</sup>, so that no total, product or ratio numerator
+scaled by 10<sup>6</sup> can leave the range; a value `CDec` cannot hold, and
+a ratio whose quotient would leave the range, are rejected too. The ratio is
+the exact quotient rounded once: the prototype scales both totals to whole
+numbers and corrects the integer quotient by its remainder, so a 28-digit
+`Decimal` division never rounds it twice. When the totals carry too many
+decimals for that, it rounds the 28-digit quotient, which gives the same
+result unless the quotient lies within its own error of a tie; such a ratio
+is rejected with `NSFR-E023` rather than guessed.
 
 <a id="comparison"></a>
 

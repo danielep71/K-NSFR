@@ -169,6 +169,7 @@ Public Function NSFR_API_Run(ByVal Request As CRunRequest) As CRunResult
     Dim BucketIndex             As Long         'Maturity bucket
     Dim AmountSum               As Variant      'Sum of the absolute amounts, for the range check
     Dim Value                   As Variant      'One amount or bank figure
+    Dim Scaling                 As Long         'BANK_CELL_* of a bank cell
     Dim InRange                 As Boolean      'The ratio is within the Decimal range
 
 '------------------------------------------------------------------------------
@@ -260,18 +261,25 @@ Public Function NSFR_API_Run(ByVal Request As CRunRequest) As CRunResult
         Next LoopIndex
         If InRange And Settings(1) > 0 Then
             For LoopIndex = 1 To BankRows
-                If IsBeyondDecimal(BankCells(LoopIndex, BC_VALUE)) Then
+                Scaling = BankCellScaling(TextOf(BankCells(LoopIndex, BC_TEMPLATE)), _
+                    TextOf(BankCells(LoopIndex, BC_COLUMN)))
+                If Scaling = BANK_CELL_UNUSED Then
+                    'A cell the reconciliation does not read does not count
+                ElseIf IsBeyondDecimal(BankCells(LoopIndex, BC_VALUE)) Then
                     InRange = False
                 Else
                     Value = NumberOf(BankCells(LoopIndex, BC_VALUE), Valid)
-                    If Valid Then
+                    If Not Valid Then
+                        'A value that is not a number is reported by the reconciliation
+                    ElseIf Scaling = BANK_CELL_UNSCALED Then
+                        'A factor or ratio multiplies amounts: keep it within the headroom
+                        InRange = (Abs(Value) <= CDec(RANGE_HEADROOM))
+                    ElseIf Settings(1) > 1 And Abs(Value) > AmountLimit() / Settings(1) Then
                         'Scale only a product that cannot leave the range: a scale of
                         'less than 1 never enlarges a figure
-                        If Settings(1) > 1 And Abs(Value) > AmountLimit() / Settings(1) Then
-                            InRange = False
-                        Else
-                            InRange = AddWithin(AmountSum, Value * Settings(1), AmountLimit())
-                        End If
+                        InRange = False
+                    Else
+                        InRange = AddWithin(AmountSum, Value * Settings(1), AmountLimit())
                     End If
                 End If
                 If Not InRange Then Exit For

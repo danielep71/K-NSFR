@@ -183,6 +183,11 @@ Option Private Module
 '------------------------------------------------------------------------------
 ' BANK CELLS (INPUT) AND RECONCILIATION (OUTPUT)
 '------------------------------------------------------------------------------
+    'How a bank cell enters the range check (BankCellScaling)
+    Public Const BANK_CELL_UNUSED       As Long = 0     'Not read by the reconciliation
+    Public Const BANK_CELL_SCALED       As Long = 1     'An amount, scaled by AmountScale
+    Public Const BANK_CELL_UNSCALED     As Long = 2     'A factor or the ratio, never scaled
+
     'Columns of BankCells
     Public Const BC_TEMPLATE            As Long = 1     'Template code
     Public Const BC_ROW                 As Long = 2     'Row code

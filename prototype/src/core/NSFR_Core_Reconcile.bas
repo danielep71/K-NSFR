@@ -63,7 +63,8 @@ Option Private Module
 '   another factor (Tier 2 at 6M-1Y, EBA Q&A 2021_6017)
 '
 ' PUBLIC SURFACE
-'   None outside this VBA project. ReconcileBank is Public for the API
+'   None outside this VBA project. ReconcileBank and BankCellScaling are
+'   Public for the API
 '
 ' STATE OWNERSHIP
 '   None: no module state, no workbook access
@@ -72,7 +73,7 @@ Option Private Module
 '   Excel VBA7, 64-bit; no references beyond the defaults
 '
 ' UPDATED
-'   2026-11-05
+'   2026-12-01
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -95,6 +96,74 @@ Option Private Module
 '
 '------------------------------------------------------------------------------
 '
+
+Public Function BankCellScaling( _
+    ByVal TemplateCode As String, _
+    ByVal ColumnCode As String) As Long
+'
+'------------------------------------------------------------------------------
+'                          HOW A BANK CELL IS SCALED
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Returns whether the reconciliation reads a bank cell as an amount
+'   scaled by AmountScale, as a factor or ratio left unscaled, or not at all
+'
+' WHY THIS EXISTS
+'   The range check of NSFR_API_Run must scale exactly the cells that
+'   ReconcileBank scales, and skip the cells it never reads
+'
+' INPUTS
+'   TemplateCode
+'     The template of the cell
+'
+'   ColumnCode
+'     The four-digit column code
+'
+' RETURNS
+'   BANK_CELL_SCALED for an amount, stable-funding or C 84.00 amount cell;
+'   BANK_CELL_UNSCALED for an applicable factor or the C 84.00 ratio;
+'   BANK_CELL_UNUSED otherwise
+'
+' BEHAVIOR
+'   Maps the role of ColumnRole as ReconcileBank applies it
+'
+' ERROR POLICY
+'   None
+'
+' DEPENDENCIES
+'   ColumnRole; NSFR_Core_Config: BANK_CELL_*
+'
+' NOTES
+'   The row code is not looked up here: a cell of an unknown row is
+'   checked as its column says
+'
+' UPDATED
+'   2026-12-01
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Const PROC_NAME             As String = "NSFR_Core_Reconcile.BankCellScaling"
+
+    Dim Bucket                  As Long         'Bucket of the column
+
+'------------------------------------------------------------------------------
+' RETURN VALUE
+'------------------------------------------------------------------------------
+    'Map the role of the column to its scaling
+        Select Case ColumnRole(TemplateCode, ColumnCode, Bucket)
+            Case ROLE_AMOUNT, ROLE_STABLE
+                BankCellScaling = BANK_CELL_SCALED
+            Case ROLE_SUMMARY
+                BankCellScaling = IIf(Bucket = 4, BANK_CELL_UNSCALED, BANK_CELL_SCALED)
+            Case ROLE_FACTOR
+                BankCellScaling = BANK_CELL_UNSCALED
+            Case Else
+                BankCellScaling = BANK_CELL_UNUSED
+        End Select
+
+End Function
 
 Public Function ReconcileBank( _
     ByRef Factors() As Variant, _

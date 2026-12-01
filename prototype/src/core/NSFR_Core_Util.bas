@@ -1702,18 +1702,22 @@ Public Function ExactRatio( _
 '
 ' RETURNS
 '   The rounded ratio, a Decimal; Empty when a figure is Empty, the
-'   numerator is negative, the denominator is not above 0, or the
-'   computation is out of range
+'   numerator is negative, the denominator is not above 0, the quotient
+'   is out of range, or it cannot be rounded exactly
 '
 ' BEHAVIOR
 '   Steps:
 '     - scales both figures by the same power of ten until both are whole
 '       numbers, and the numerator by 10 ^ RATIO_PLACES more, checking
 '       the range before every multiplication
-'     - takes the integer quotient and corrects it by the remainder, so
-'       that it is exact whatever the Decimal division rounded
-'     - rounds half-even: up when twice the remainder exceeds the
-'       denominator, or equals it and the quotient is odd
+'     - when they fit, takes the integer quotient and corrects it by the
+'       remainder, so that it is exact whatever the Decimal division
+'       rounded, then rounds half-even: up when twice the remainder
+'       exceeds the denominator, or equals it and the quotient is odd
+'     - when they do not fit (figures with many decimals), rounds the
+'       28-digit quotient with Round, half-even, which equals the
+'       rounding of the exact quotient unless the quotient lies within
+'       its own error of a tie; that case is reported out of range
 '
 ' ERROR POLICY
 '   No On Error: the range is checked before each step
@@ -1740,6 +1744,10 @@ Public Function ExactRatio( _
     Dim Quotient                As Variant      'Integer quotient
     Dim Remainder               As Variant      'Remainder of the integer division
     Dim ScaleStep               As Long         'Scaling step
+    Dim Exact                   As Boolean      'Both figures scale to whole numbers within the range
+    Dim Quick                   As Variant      'The 28-digit Decimal quotient
+    Dim Scaled                  As Variant      'Quick in units of 10 ^ -RATIO_PLACES
+    Dim Band                    As Variant      'Possible error of Scaled, near a tie
 
 '------------------------------------------------------------------------------
 ' VALIDATE INPUTS
@@ -1752,57 +1760,81 @@ Public Function ExactRatio( _
 '------------------------------------------------------------------------------
 ' SCALE TO WHOLE NUMBERS
 '------------------------------------------------------------------------------
-    'Multiply both figures by ten until both are whole, within the range
+    'Multiply both figures by ten until both are whole, while Decimal holds them
         Largest = DecimalMax()
         Top = CDec(Numerator)
         Bottom = CDec(Denominator)
-        Do While Top <> Fix(Top) Or Bottom <> Fix(Bottom)
+        Exact = True
+        Do While Exact And (Top <> Fix(Top) Or Bottom <> Fix(Bottom))
             If Top > Largest / CDec(10) Or Bottom > Largest / CDec(10) Then
-                InRange = False
-                Exit Function
+                Exact = False
+            Else
+                Top = Top * CDec(10)
+                Bottom = Bottom * CDec(10)
             End If
-            Top = Top * CDec(10)
-            Bottom = Bottom * CDec(10)
         Loop
-    'Scale the numerator by the decimals of the ratio, within the range
+    'Scale the numerator by the decimals of the ratio, while Decimal holds it
         For ScaleStep = 1 To RATIO_PLACES
-            If Top > Largest / CDec(10) Then
-                InRange = False
-                Exit Function
+            If Exact Then
+                If Top > Largest / CDec(10) Then
+                    Exact = False
+                Else
+                    Top = Top * CDec(10)
+                End If
             End If
-            Top = Top * CDec(10)
         Next ScaleStep
     'Keep room for the remainder correction below
-        If Top > Largest - Bottom Then
-            InRange = False
-            Exit Function
+        If Exact Then
+            If Top > Largest - Bottom Then Exact = False
         End If
 
 '------------------------------------------------------------------------------
 ' DIVIDE EXACTLY
 '------------------------------------------------------------------------------
-    'Take the integer quotient and correct it by the remainder
-        Quotient = Fix(Top / Bottom)
-        Remainder = Top - Quotient * Bottom
-        If Remainder < 0 Then
-            Quotient = Quotient - 1
-            Remainder = Remainder + Bottom
-        ElseIf Remainder >= Bottom Then
-            Quotient = Quotient + 1
-            Remainder = Remainder - Bottom
-        End If
-    'Round half-even on the remainder
-        If Remainder * 2 > Bottom Then
-            Quotient = Quotient + 1
-        ElseIf Remainder * 2 = Bottom And Quotient <> Fix(Quotient / 2) * 2 Then
-            Quotient = Quotient + 1
+    'Take the integer quotient, correct it by the remainder and round half-even
+        If Exact Then
+            Quotient = Fix(Top / Bottom)
+            Remainder = Top - Quotient * Bottom
+            If Remainder < 0 Then
+                Quotient = Quotient - 1
+                Remainder = Remainder + Bottom
+            ElseIf Remainder >= Bottom Then
+                Quotient = Quotient + 1
+                Remainder = Remainder - Bottom
+            End If
+            If Remainder * 2 > Bottom Then
+                Quotient = Quotient + 1
+            ElseIf Remainder * 2 = Bottom And Quotient <> Fix(Quotient / 2) * 2 Then
+                Quotient = Quotient + 1
+            End If
+            ExactRatio = Quotient / CDec(10 ^ RATIO_PLACES)
+            Exit Function
         End If
 
 '------------------------------------------------------------------------------
-' RETURN VALUE
+' ROUND A QUOTIENT FAR FROM A TIE
 '------------------------------------------------------------------------------
-    'Return the quotient in units of 10 ^ -RATIO_PLACES
-        ExactRatio = Quotient / CDec(10 ^ RATIO_PLACES)
+    'Reject a quotient that Decimal cannot hold
+        If Denominator < 1 Then
+            If Numerator > Largest * Denominator Then
+                InRange = False
+                Exit Function
+            End If
+        End If
+        Quick = CDec(Numerator) / CDec(Denominator)
+        If Quick > Largest / CDec(10 ^ RATIO_PLACES) Then
+            InRange = False
+            Exit Function
+        End If
+    'Round the 28-digit quotient, unless it lies so near a tie that its last
+    'digit could decide the rounding: that case is reported out of range
+        Scaled = Quick * CDec(10 ^ RATIO_PLACES)
+        Band = Scaled / CDec(10 ^ 12) / CDec(10 ^ 12) / CDec(10) + CDec(1) / CDec(10 ^ 12) / CDec(10 ^ 12)
+        If Abs(Scaled - Fix(Scaled) - CDec(0.5)) <= Band Then
+            InRange = False
+            Exit Function
+        End If
+        ExactRatio = Round(Quick, RATIO_PLACES)
 
 End Function
 

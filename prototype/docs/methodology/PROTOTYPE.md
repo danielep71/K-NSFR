@@ -94,8 +94,9 @@ NSFR                     = ASF (C 81.00, row 2) / RSF (C 80.00, row 1)
 system locale. Weighted amounts are exact; the ASF and RSF of Results are
 reported with eight decimals, and every ratio is rounded half-even once,
 from the exact quotient, to six decimals. A run whose absolute amounts sum
-beyond the largest `Decimal` divided by 10<sup>6</sup>, or whose ratio would
-leave the `Decimal` range, stops or is invalid with `NSFR-E023`, never
+beyond the largest `Decimal` divided by 10<sup>6</sup>, whose bank factors or
+ratio exceed 10<sup>6</sup>, or whose ratio would leave the `Decimal` range or
+cannot be rounded exactly, stops or is invalid with `NSFR-E023`, never
 rounded (#134).
 
 **Classification.** A position's category gives its template, its bucket
