@@ -24,8 +24,8 @@ Option Private Module
 '
 ' BEHAVIOR
 '   Provides:
-'     - value conversion: TextOf, IsBlankValue, NumberOf, DecimalOfText,
-'       DateOf, IsAllDigits, IsCode4
+'     - value conversion: TextOf, IsBlankValue, NumberOf, IsBeyondDecimal,
+'       DecimalOfText, DateOf, IsAllDigits, IsCode4
 '     - buckets: MaturityBucket, BucketCode, BucketFromCode, HasBucket,
 '       IdDepth
 '     - look-ups: FindRow2, FindRow1
@@ -193,19 +193,20 @@ Public Function NumberOf( _
 '
 ' RETURNS
 '   The number as a Decimal; a Decimal 0 with Valid = False when Value is
-'   not numeric
+'   not numeric or beyond the Decimal range (IsBeyondDecimal)
 '
 ' BEHAVIOR
 '   Resets the outputs, rejects an error value or an array, then converts
 '   the numeric variant types (Double, Single, Integer, Long, Currency,
 '   Decimal, Byte) with CDec, which keeps the 15 significant digits of a
-'   worksheet Double and never reads the locale
+'   worksheet Double and never reads the locale; a value beyond the
+'   Decimal range is rejected before CDec could overflow
 '
 ' ERROR POLICY
 '   No On Error; an unusable value is reported through Valid
 '
 ' DEPENDENCIES
-'   VBA library only
+'   IsBeyondDecimal
 '
 ' NOTES
 '   None
@@ -233,10 +234,63 @@ Public Function NumberOf( _
     'Accept the numeric types only
         Select Case VarType(Value)
             Case vbDouble, vbSingle, vbInteger, vbLong, vbCurrency, vbDecimal, vbByte
-                NumberOf = CDec(Value)
-                Valid = True
+                If Not IsBeyondDecimal(Value) Then
+                    NumberOf = CDec(Value)
+                    Valid = True
+                End If
             Case Else
                 'No action for other values
+        End Select
+
+End Function
+
+Public Function IsBeyondDecimal( _
+    ByVal Value As Variant) As Boolean
+'
+'------------------------------------------------------------------------------
+'                      A NUMBER BEYOND THE DECIMAL RANGE
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Returns True when Value is a number whose magnitude CDec cannot hold
+'
+' WHY THIS EXISTS
+'   A worksheet Double such as 1E+30 makes CDec raise Overflow; the range
+'   is tested first so that such a value is reported, never raised
+'
+' INPUTS
+'   Value
+'     A cell value
+'
+' RETURNS
+'   True for a numeric value whose absolute value reaches the largest
+'   Decimal; False otherwise, also for a non-numeric value
+'
+' BEHAVIOR
+'   Compares the absolute value, as a Double, with DECIMAL_MAX_TEXT
+'
+' ERROR POLICY
+'   None
+'
+' DEPENDENCIES
+'   NSFR_Core_Config: DECIMAL_MAX_TEXT
+'
+' NOTES
+'   A Double cannot hold the largest Decimal exactly; a value at that
+'   magnitude is treated as beyond the range
+'
+' UPDATED
+'   2026-12-01
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' RETURN VALUE
+'------------------------------------------------------------------------------
+    'Test the magnitude of a numeric value only
+        Select Case VarType(Value)
+            Case vbDouble, vbSingle, vbCurrency, vbDecimal
+                IsBeyondDecimal = (Abs(CDbl(Value)) >= CDbl(DECIMAL_MAX_TEXT))
+            Case Else
+                IsBeyondDecimal = False
         End Select
 
 End Function

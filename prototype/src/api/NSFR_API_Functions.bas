@@ -250,18 +250,28 @@ Public Function NSFR_API_Run(ByVal Request As CRunRequest) As CRunResult
         AmountSum = CDec(0)
         InRange = True
         For LoopIndex = 1 To PositionRows
-            Value = NumberOf(Positions(LoopIndex, PC_AMOUNT), Valid)
-            If Valid Then InRange = AddWithin(AmountSum, Value, AmountLimit())
+            If IsBeyondDecimal(Positions(LoopIndex, PC_AMOUNT)) Then
+                InRange = False
+            Else
+                Value = NumberOf(Positions(LoopIndex, PC_AMOUNT), Valid)
+                If Valid Then InRange = AddWithin(AmountSum, Value, AmountLimit())
+            End If
             If Not InRange Then Exit For
         Next LoopIndex
         If InRange And Settings(1) > 0 Then
             For LoopIndex = 1 To BankRows
-                Value = NumberOf(BankCells(LoopIndex, BC_VALUE), Valid)
-                If Valid Then
-                    If Abs(Value) > AmountLimit() / Settings(1) Then
-                        InRange = False
-                    Else
-                        InRange = AddWithin(AmountSum, Value * Settings(1), AmountLimit())
+                If IsBeyondDecimal(BankCells(LoopIndex, BC_VALUE)) Then
+                    InRange = False
+                Else
+                    Value = NumberOf(BankCells(LoopIndex, BC_VALUE), Valid)
+                    If Valid Then
+                        'Scale only a product that cannot leave the range: a scale of
+                        'less than 1 never enlarges a figure
+                        If Settings(1) > 1 And Abs(Value) > AmountLimit() / Settings(1) Then
+                            InRange = False
+                        Else
+                            InRange = AddWithin(AmountSum, Value * Settings(1), AmountLimit())
+                        End If
                     End If
                 End If
                 If Not InRange Then Exit For
