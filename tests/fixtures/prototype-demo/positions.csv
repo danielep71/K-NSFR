@@ -1,0 +1,54 @@
+record_id,side,item_type,description,amount,currency,maturity_kind,maturity_date,category,encumbered,encumbrance_end_date,counterparty_type,transaction_type,source_record
+A001,rsf,asset,Cash and central bank reserves,420000000,EUR,no_stated_maturity,,CB_HQLA,false,,other,none,demo-positions.json:A001
+A002,rsf,asset,"Government bonds, unencumbered",1150000000,EUR,dated,2031-06-15,HQLA_L1_0,false,,other,none,demo-positions.json:A002
+A003,rsf,asset,Government bonds pledged in repo to 2027-06-30,200000000,EUR,dated,2030-03-01,HQLA_L1_0,true,2027-06-30,other,none,demo-positions.json:A003
+A004,rsf,asset,Government bonds pledged to central bank funding,300000000,EUR,dated,2032-10-01,HQLA_L1_0,true,2028-03-31,other,none,demo-positions.json:A004
+A005,rsf,asset,Extremely high quality covered bonds,80000000,EUR,dated,2029-04-20,HQLA_L1_CB7,false,,other,none,demo-positions.json:A005
+A006,rsf,asset,Level 2A corporate bonds,60000000,EUR,dated,2030-07-01,HQLA_L2A_15,false,,other,none,demo-positions.json:A006
+A007,rsf,asset,"Level 2B equities, main index",25000000,EUR,no_stated_maturity,,HQLA_L2B_50,false,,other,none,demo-positions.json:A007
+A008,rsf,asset,Non-HQLA bonds maturing within 6 months,15000000,EUR,dated,2027-01-15,SEC_NONHQLA,false,,other,none,demo-positions.json:A008
+A009,rsf,asset,Non-HQLA bonds,45000000,EUR,dated,2030-05-20,SEC_NONHQLA,false,,other,none,demo-positions.json:A009
+A010,rsf,asset,Unlisted equity participations,12000000,EUR,no_stated_maturity,,EQ_NONTRADED,false,,other,none,demo-positions.json:A010
+A011,rsf,asset,Operational deposits at correspondent banks,14000000,EUR,no_stated_maturity,,DEP_OPERATIONAL,false,,other,none,demo-positions.json:A011
+A012,rsf,asset,"Reverse repo with banks, Level 1 collateral",90000000,EUR,dated,2026-10-15,SFT_FC_L1,false,,financial_customer,secured_lending,demo-positions.json:A012
+A013,rsf,asset,"Reverse repo with banks, other collateral",40000000,EUR,dated,2026-11-30,SFT_FC_OTHER,false,,financial_customer,secured_lending,demo-positions.json:A013
+A014,rsf,asset,Interbank loans within 6 months,35000000,EUR,dated,2027-02-26,LOAN_FC_OTHER,false,,financial_customer,none,demo-positions.json:A014
+A015,rsf,asset,"Interbank loan, 6 months to 1 year",10000000,EUR,dated,2027-06-30,LOAN_FC_OTHER,false,,financial_customer,none,demo-positions.json:A015
+A016,rsf,asset,"Residential mortgages, RW 35% or less",950000000,EUR,dated,2045-12-31,MORTGAGE_RW35,false,,other,none,demo-positions.json:A016
+A017,rsf,asset,"Residential mortgages, instalments within 6 months",40000000,EUR,dated,2027-03-15,MORTGAGE_RW35,false,,other,none,demo-positions.json:A017
+A018,rsf,asset,Residential mortgages in the covered bond cover pool,400000000,EUR,dated,2044-06-30,MORTGAGE_RW35,true,2029-11-15,other,none,demo-positions.json:A018
+A019,rsf,asset,"SME loans, RW above 35%",520000000,EUR,dated,2030-09-30,LOAN_NFC_OTHER,false,,other,none,demo-positions.json:A019
+A020,rsf,asset,"SME loans, 6 months to 1 year",130000000,EUR,dated,2027-08-31,LOAN_NFC_OTHER,false,,other,none,demo-positions.json:A020
+A021,rsf,asset,Corporate loans within 6 months,210000000,EUR,dated,2026-12-31,LOAN_NFC_OTHER,false,,other,none,demo-positions.json:A021
+A022,rsf,asset,"Loans to public sector entities, RW 20%",75000000,EUR,dated,2033-12-31,LOAN_NFC_RW35,false,,other,none,demo-positions.json:A022
+A023,rsf,asset,Trade finance on balance sheet,18000000,EUR,dated,2027-01-31,TRADE_FIN_ONBS,false,,other,none,demo-positions.json:A023
+A029,rsf,asset,Initial margin posted in cash,11000000,EUR,no_stated_maturity,,DRV_IM_POSTED,false,,other,none,demo-positions.json:A029
+A030,rsf,asset,CCP default fund contribution in HQLA,5000000,EUR,no_stated_maturity,,CCP_DEFAULT_FUND_HQLA,false,,other,none,demo-positions.json:A030
+A031,rsf,asset,Trade date receivables,22000000,EUR,no_stated_maturity,,TRADE_DATE_RECV,false,,other,none,demo-positions.json:A031
+A032,rsf,asset,Non-performing loans,140000000,EUR,no_stated_maturity,,NPE,false,,other,none,demo-positions.json:A032
+A033,rsf,asset,Fixed and other assets,95000000,EUR,no_stated_maturity,,OTHER_ASSET,false,,other,none,demo-positions.json:A033
+A034,rsf,asset,Tax receivables within 6 months,18000000,EUR,dated,2026-12-15,OTHER_ASSET,false,,other,none,demo-positions.json:A034
+O001,rsf,off_balance_sheet,Undrawn committed facilities,300000000,EUR,dated,2029-03-31,OBS_COMMITTED,false,,other,none,demo-positions.json:O001
+O002,rsf,off_balance_sheet,"Trade finance guarantees, 6 months to 1 year",24000000,EUR,dated,2027-05-31,OBS_TRADE_FIN,false,,other,none,demo-positions.json:O002
+O003,rsf,off_balance_sheet,"Undrawn committed liquidity facility, no stated maturity",3000000,EUR,no_stated_maturity,,OBS_COMMITTED,false,,other,none,demo-positions.json:O003
+L001,asf,own_funds,Common Equity Tier 1,480000000,EUR,no_stated_maturity,,CAP_CET1,false,,not_applicable,none,demo-positions.json:L001
+L002,asf,own_funds,Tier 2 bond 2031,100000000,EUR,dated,2031-11-30,CAP_T2,false,,not_applicable,none,demo-positions.json:L002
+L003,asf,own_funds,Tier 2 bond maturing within 1 year,20000000,EUR,dated,2027-05-15,CAP_T2,false,,not_applicable,none,demo-positions.json:L003
+L004,asf,liability,Stable retail sight deposits,1600000000,EUR,no_stated_maturity,,RET_STABLE,false,,other,none,demo-positions.json:L004
+L005,asf,liability,Stable retail term deposits with penalty,150000000,EUR,dated,2028-03-31,RET_STABLE_PENALTY,false,,other,none,demo-positions.json:L005
+L006,asf,liability,Other retail deposits,700000000,EUR,no_stated_maturity,,RET_OTHER,false,,other,none,demo-positions.json:L006
+L007,asf,liability,Retail bonds,120000000,EUR,dated,2029-06-30,RET_BOND,false,,other,none,demo-positions.json:L007
+L008,asf,liability,Corporate deposits,560000000,EUR,no_stated_maturity,,NFC_CORP,false,,other,none,demo-positions.json:L008
+L009,asf,liability,Corporate operational deposits,90000000,EUR,no_stated_maturity,,NFC_CORP_OPDEP,false,,other,none,demo-positions.json:L009
+L010,asf,liability,Central government deposits,70000000,EUR,no_stated_maturity,,NFC_SOV,false,,other,none,demo-positions.json:L010
+L011,asf,liability,Local authority term deposits,25000000,EUR,dated,2027-04-30,NFC_RGLA,false,,other,none,demo-positions.json:L011
+L013,asf,liability,Central bank term funding,250000000,EUR,dated,2028-03-27,CB_ECB,false,,other,none,demo-positions.json:L013
+L014,asf,liability,Interbank deposits within 6 months,180000000,EUR,no_stated_maturity,,FC_OTHER,false,,financial_customer,none,demo-positions.json:L014
+L015,asf,liability,"Interbank term deposit, 6 months to 1 year",60000000,EUR,dated,2027-07-30,FC_OTHER,false,,financial_customer,none,demo-positions.json:L015
+L016,asf,liability,Operational deposits of financial customers,40000000,EUR,no_stated_maturity,,FC_OPDEP,false,,financial_customer,none,demo-positions.json:L016
+L017,asf,liability,Senior unsecured bonds,900000000,EUR,dated,2030-01-31,UNDETERMINED,false,,other,none,demo-positions.json:L017
+L018,asf,liability,Senior bonds maturing within 1 year,150000000,EUR,dated,2027-09-15,UNDETERMINED,false,,other,none,demo-positions.json:L018
+L019,asf,liability,Certificates of deposit within 6 months,110000000,EUR,dated,2027-01-20,UNDETERMINED,false,,other,none,demo-positions.json:L019
+L020,asf,liability,Trade date payables,15000000,EUR,no_stated_maturity,,TRADE_DATE_PAY,false,,other,none,demo-positions.json:L020
+L021,asf,liability,Deferred tax liabilities,8000000,EUR,dated,2030-12-31,DTL,false,,other,none,demo-positions.json:L021
+L023,asf,liability,Other liabilities within 6 months,60000000,EUR,dated,2026-12-31,OTHER_LIAB,false,,other,none,demo-positions.json:L023

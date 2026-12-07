@@ -31,5 +31,5 @@ objects, and cached data. Treat an unexpected real-world match or uncertain
 source as a blocker: keep it outside the repo and ask me for private
 review. Do not reproduce questionable material in an issue or PR. The repository
 holds one workbook, the macro-free template `templates/NSFR_Template.xlsx`,
-with layout only and no data; its only numerical fixture is the neutral synthetic FX-0001,
-and the non-admitted prototype carries a synthetic demo.
+with layout only and no data; its numerical fixtures are the neutral synthetic FX-0001
+and FX-0002, drawn from the synthetic demo of the non-admitted prototype.
