@@ -92,6 +92,8 @@ compliance.
 - Ruff 0.17.6, PyYAML 6.0.4, markdown-it-py 4.3.0, types-PyYAML
   6.0.12.20261122, XlsxWriter 3.3.4 and mypy's runtime dependency librt
   0.17.0 (#243).
+- The CodeQL action 4.39.5 and `actions/setup-node` 7.2.0 in the workflows
+  (#242).
 - The `VBA.` qualifier on library functions is optional (ADR-012 amended);
   the `vba-static` gate no longer requires it (#137).
 - The prototype's known defects are fixed: the bank workbook import closes
