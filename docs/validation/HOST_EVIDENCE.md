@@ -248,4 +248,3 @@ total with more cannot be compared exactly and fails.
 Commit the record as for the harness: in a PR that adds only the record. The
 fixtures it runs are then set to `executed`, in a separate PR, with a run
 in `execution.runs` that names the record as its evidence.
-
