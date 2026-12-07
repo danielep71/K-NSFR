@@ -19,7 +19,9 @@ never host evidence. Only a valid record is.
 in [`tests/evidence/`](../../tests/evidence) against the Git history. A
 record there covers the neutral harness. A
 [synchronization record](#synchronization-record), in `tests/evidence/sync/`,
-covers the workbook template and the source synchronization (#13, #195).
+covers the workbook template and the source synchronization (#13, #195). A
+[fixture record](#fixture-record), in `tests/evidence/fixtures/`, covers the
+run of the registered numerical fixtures by the engine (#138).
 
 <a id="record"></a>
 
@@ -203,3 +205,48 @@ names of the workbook are those of its first save, and its sheets (names,
 order and visibility) and workbook names are the template's. The `backup`
 check needs one backup per import. Commit the record as for the harness: in
 a PR that adds only the record.
+
+<a id="fixture-record"></a>
+
+## 🧪 Fixture record
+
+`tools/host/Test-NSFR-Fixtures.ps1` runs every registered fixture of
+[`tests/fixtures/`](../../tests/fixtures) through the engine, as
+[running a fixture](VALIDATION.md#running-a-fixture) describes, and writes
+`tests/evidence/fixtures/<candidate SHA>.json`, schema
+`k-nsfr-fixture-evidence/1`. Its `candidate_sha`, `recorded_on`,
+`worktree_clean` and `host` follow the harness record, and the gate binds and
+rejects them the same way. The other fields:
+
+| Field | Content |
+| --- | --- |
+| `fingerprints` | The SHA-256 of the files of a synchronization record, of `tools/build_template.py` and `tools/build_fixture_workbook.py`, and of every file under `tests/fixtures/`, over the bytes stored in Git. `python tools/check_host_evidence.py --candidate <SHA> --inventory --fixtures` prints the expected ones |
+| `fixtures` | One entry per fixture registered at the candidate: `fixture_id`, `folder`, `steps`, `observed` when the run passed, `result`, and `reason` unless `PASS` |
+| `fixtures[].steps` | `build`, `import`, `compile`, `run`, `compare` and `cleanup`, each `PASS`, `FAIL` or `NOT_RUN`. A step after a step that did not pass does not run; `cleanup`, which closes the workbook without saving, runs exactly when the workbook was built |
+| `fixtures[].observed` | What the engine wrote: `outcome`, the line `RunNSFR_Silent` returned; `available_stable_funding` and `required_stable_funding` with eight decimals and `ratio` with six, as text; and the counts `accepted`, `rejected` and `unbooked` |
+| `result` | `PASS` only when every fixture passed; `FAIL` when one failed; otherwise `NOT_RUN` |
+| `reason` | Required unless `PASS` |
+
+The script needs Python 3 with XlsxWriter, which writes the fixture
+workbooks, and the access to the VBA project object model; without either it
+stops and writes no record. For each fixture it writes the workbook in a
+staging folder outside the repository, opens it in Excel, saves it as
+`.xlsm`, imports CR LF copies of every component of `src/manifest.txt`,
+compiles the project, runs `NSFR_Host_Main.RunNSFR_Silent` and reads the
+Results sheet. It then closes the workbook without saving, quits Excel,
+checks that the worktree is still clean, writes the record and validates it
+with `check_host_evidence.py`. It exits with 1 when a fixture did not pass or
+the gate rejects the record: do not propose a rejected record.
+
+The gate compares `observed` with the fixture's expected result at the
+candidate again: the outcome must begin
+`OK: VALID | REFERENCE | errors 0, warnings 0 |`, the totals and the ratio
+must equal the expected text, every position must be accepted, and no
+position rejected or derivative row left unbooked. A `compare` step that
+claims `PASS` against those values, or `FAIL` when they hold, is rejected.
+Excel holds each total in a worksheet cell, with 15 significant digits: a
+total with more cannot be compared exactly and fails.
+
+Commit the record as for the harness: in a PR that adds only the record. The
+fixtures it runs are then set to `executed`, in a separate PR, with a run
+in `execution.runs` that names the record as its evidence.

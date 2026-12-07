@@ -360,7 +360,9 @@ The prototype's LibreOffice regression (`prototype/tools/lo_regression.py`)
 runs every registered fixture this way. LibreOffice has no `Decimal` and is
 not the supported host, so its run checks the mapping and the logic and is
 no execution evidence: only a run on the supported host, recorded as host
-evidence, sets a fixture to `executed`.
+evidence, sets a fixture to `executed`. `tools/host/Test-NSFR-Fixtures.ps1`
+makes that run for every registered fixture and writes its
+[fixture record](HOST_EVIDENCE.md#fixture-record).
 
 <a id="changing-the-rules"></a>
 
