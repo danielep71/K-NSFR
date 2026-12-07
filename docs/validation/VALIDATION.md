@@ -346,7 +346,9 @@ to run (#138):
 The engine measures residual maturity in bands of 6 and 12 months, so the
 writer refuses a parameter set with other bands, and any input the template
 cannot hold. The workbook holds no VBA and is never committed: import the
-modules of `src/manifest.txt` before a run.
+engine's modules before a run. Until #137 admits them into `src/`, they are
+the modules of `prototype/src/`, in the order `prototype/tools/lo_regression.py`
+loads them; `src/manifest.txt` does not list them yet.
 
 A run passes when the engine reports `VALID` with no error or warning,
 accepts every position, and gives the fixture's expected available and
