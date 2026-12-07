@@ -74,7 +74,7 @@
   ["L019", "Certificates of deposit within 6 months", "UNDETERMINED", 110000000, "EUR", "2027-01-20", "", "", null, ""],
   ["L020", "Trade date payables", "TRADE_DATE_PAY", 15000000, "EUR", "", "", "", null, ""],
   ["L021", "Deferred tax liabilities", "DTL", 8000000, "EUR", "2030-12-31", "", "", null, ""],
-  ["L022", "Minority interests", "MINORITY", 16000000, "EUR", "", "", ">=1Y", null, "No maturity date: bucket set"],
+  ["L022", "Minority interests", "MINORITY", 16000000, "EUR", "2031-12-31", "", "", null, "Nearest possible maturity"],
   ["L023", "Other liabilities within 6 months", "OTHER_LIAB", 60000000, "EUR", "2026-12-31", "", "", null, ""]
  ],
  "bank_perturbations": [

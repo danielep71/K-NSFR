@@ -79,7 +79,8 @@ Public Function NSFR_API_Run(ByVal Request As CRunRequest) As CRunResult
 '     (an Excel date or yyyy-mm-dd text), the factor table, the category
 '     table and the summary map of Params, the positions and the bank's
 '     figures (each may hold no rows), with their row counts, and the bank
-'     settings: an amount scale above 0 and tolerances of 0 or more
+'     settings: bank_amount_unit (units, thousands or millions, required
+'     with bank figures) and tolerances of 0 or more
 '
 ' RETURNS
 '   A CRunResult. Status is VALID, NO POSITIONS, INVALID: ... or
@@ -137,7 +138,7 @@ Public Function NSFR_API_Run(ByVal Request As CRunRequest) As CRunResult
     Dim PositionRows            As Long         'Rows of Positions
     Dim BankCells()             As Variant      'Snapshot: bank figures
     Dim BankRows                As Long         'Rows of BankCells
-    Dim BankSettings(1 To 4)    As Variant      'Snapshot: amount scale and tolerances
+    Dim BankSettings(1 To 4)    As Variant      'Snapshot: bank amount unit and tolerances
     Dim RowAmounts()            As Variant      'Benchmark amount per row and bucket
     Dim RowStable()             As Variant      'Benchmark stable funding per row and bucket
     Dim PositionOut()           As Variant      'PositionCalc rows
@@ -189,7 +190,7 @@ Public Function NSFR_API_Run(ByVal Request As CRunRequest) As CRunResult
         BankCells = Request.BankCells
         BankRows = Request.BankCellRows
     'Copy the amount scale and the tolerances
-        BankSettings(1) = Request.BankAmountScale
+        BankSettings(1) = Request.BankAmountUnit
         BankSettings(2) = Request.BankAbsTolerance
         BankSettings(3) = Request.BankRelTolerance
         BankSettings(4) = Request.BankFactorTolerance
@@ -209,15 +210,15 @@ Public Function NSFR_API_Run(ByVal Request As CRunRequest) As CRunResult
 '------------------------------------------------------------------------------
     'Require the supported profile
         If Request.ProfileId <> PROFILE_ID Then
-            AddDiagnostic Diag, DiagCount, SEV_ERROR, "Params", 0, "ProfileID", _
+            AddDiagnostic Diag, DiagCount, SEV_ERROR, "Params", 0, "profile_id", _
                 "Profile '" & Request.ProfileId & "' is not supported: the prototype runs " & PROFILE_ID & " only."
             Errors = Errors + 1
         End If
     'Require a reporting date
         ReportingDate = DateOf(Request.AsOfDate, Valid)
         If Not Valid Then
-            AddDiagnostic Diag, DiagCount, SEV_ERROR, "Params", 0, "ReportingDate", _
-                "Reporting date is blank or not a date."
+            AddDiagnostic Diag, DiagCount, SEV_ERROR, "Params", 0, "as_of_date", _
+                "The as-of date is blank or not a date."
             Errors = Errors + 1
         End If
     'Require the Params tables, then validate them
@@ -230,21 +231,40 @@ Public Function NSFR_API_Run(ByVal Request As CRunRequest) As CRunResult
             Errors = Errors + ValidateCategories(Factors, FactorRows, Categories, CategoryRows, _
                 Diag, DiagCount)
         End If
-    'Convert the bank settings: a scale above 0, tolerances of 0 or more; a
-    'blank tolerance is 0, an exact comparison
-        For LoopIndex = 1 To 4
-            If LoopIndex > 1 And IsBlankValue(BankSettings(LoopIndex)) Then
+    'Convert the bank amount unit to its scale; blank is allowed only without bank figures
+        Select Case LCase$(TextOf(BankSettings(1)))
+            Case "units"
+                Settings(1) = CDec(1)
+            Case "thousands"
+                Settings(1) = CDec(1000)
+            Case "millions"
+                Settings(1) = CDec(1000000)
+            Case ""
+                Settings(1) = CDec(1)
+                If BankRows > 0 Then
+                    AddDiagnostic Diag, DiagCount, SEV_ERROR, "BankCells", 0, "bank_amount_unit", _
+                        "Required with bank figures: units, thousands or millions."
+                    Errors = Errors + 1
+                End If
+            Case Else
+                Settings(1) = CDec(1)
+                AddDiagnostic Diag, DiagCount, SEV_ERROR, "BankCells", 0, "bank_amount_unit", _
+                    "Must be units, thousands or millions, not '" & TextOf(BankSettings(1)) & "'."
+                Errors = Errors + 1
+        End Select
+    'Convert the tolerances: 0 or more; a blank tolerance is 0, an exact comparison
+        For LoopIndex = 2 To 4
+            If IsBlankValue(BankSettings(LoopIndex)) Then
                 Settings(LoopIndex) = CDec(0)
                 Valid = True
             Else
                 Settings(LoopIndex) = NumberOf(BankSettings(LoopIndex), Valid)
             End If
-            If Not Valid Or Settings(LoopIndex) < 0 Or _
-                (LoopIndex = 1 And Settings(LoopIndex) <= 0) Then
+            If Not Valid Or Settings(LoopIndex) < 0 Then
                 AddDiagnostic Diag, DiagCount, SEV_ERROR, "BankCells", 0, _
-                    Choose(LoopIndex, "AmountScale", "AbsTolerance", "RelTolerance", _
-                    "FactorTolerance"), _
-                    "Setting must be a number" & IIf(LoopIndex = 1, " above 0.", " of 0 or more, or blank.")
+                    Choose(LoopIndex - 1, "bank_abs_tolerance", "bank_rel_tolerance", _
+                    "bank_factor_tolerance"), _
+                    "Setting must be a number of 0 or more, or blank."
                 Errors = Errors + 1
             End If
         Next LoopIndex

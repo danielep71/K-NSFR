@@ -42,11 +42,11 @@ Option Explicit
 ' NOTES
 '   Members are public variables, not properties: LibreOffice Basic, which
 '   runs tools/lo_regression.py, has no indexed Property Let. The tables
-'   keep the prototype's column order of NSFR_Core_Config, which is not
-'   the contract's layout of positions. Excel VBA7, 64-bit
+'   keep the prototype's column order of NSFR_Core_Config; the host maps
+'   the contract's positions and derivatives into it. Excel VBA7, 64-bit
 '
 ' UPDATED
-'   2026-12-01
+'   2026-12-07
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -67,7 +67,7 @@ Option Explicit
     Public BankCells            As Variant  'bank_cells: a 1-based 2-D array, one blank row when empty
     Public BankCellRows         As Long     'Rows of BankCells
 
-    Public BankAmountScale      As Variant  'Units of the reporting currency per bank amount (> 0)
+    Public BankAmountUnit       As Variant  'bank_amount_unit: units, thousands or millions; blank without bank cells
     Public BankAbsTolerance     As Variant  'bank_abs_tolerance (>= 0)
     Public BankRelTolerance     As Variant  'bank_rel_tolerance (>= 0)
     Public BankFactorTolerance  As Variant  'bank_factor_tolerance (>= 0)

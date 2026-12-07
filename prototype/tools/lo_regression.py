@@ -164,15 +164,15 @@ Public Function RunEngine() As String
     RunEngine = NSFR_Host_Main.RunNSFR_Silent()
 End Function
 Public Function BreakPosition() As String
-    ThisComponent.Sheets.getByName("Positions").getCellRangeByName("E8").setString("NOT_A_CATEGORY")
+    ThisComponent.Sheets.getByName("Positions").getCellRangeByName("K8").setString("NOT_A_CATEGORY")
     BreakPosition = "ok"
 End Function
 Public Function BreakRange() As String
-    ThisComponent.Sheets.getByName("Positions").getCellRangeByName("F8").setValue(1E+23)
+    ThisComponent.Sheets.getByName("Positions").getCellRangeByName("G8").setValue(1E+23)
     BreakRange = "ok"
 End Function
 Public Function BreakProfile() As String
-    ThisComponent.NamedRanges.getByName("ProfileID").getReferredCells().setString("other-profile")
+    ThisComponent.NamedRanges.getByName("profile_id").getReferredCells().setString("other-profile")
     BreakProfile = "ok"
 End Function
 Public Function ImportCsv(ByVal Path As String) As String
@@ -238,7 +238,8 @@ Public Function MarkStale() As String
     MarkStale = "ok"
 End Function
 Public Function ClearPositions() As String
-    ThisComponent.Sheets.getByName("Positions").getCellRangeByName("C6:L5005").clearContents(7)
+    ThisComponent.Sheets.getByName("Positions").getCellRangeByName("C6:P5005").clearContents(7)
+    ThisComponent.Sheets.getByName("Derivatives").getCellRangeByName("C6:J5005").clearContents(7)
     ClearPositions = "ok"
 End Function
 Public Function ImportBook(ByVal Path As String) As String

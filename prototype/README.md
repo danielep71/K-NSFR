@@ -88,7 +88,13 @@ commands from here, for example `python tools/build_template.py`.
   workbook import closes only a workbook it opened, the host's error
   handlers follow ADR-012 and return one failure format, a derivative row
   that cannot be booked is counted apart from the positions, and the
-  output tables are cleared down to their last used row. The regression replaces `CDec` by `CDbl`,
+  output tables are cleared down to their last used row. Then the host
+  moved to the repository's contract template: it reads the contract's run
+  settings, positions, derivatives per netting set and bank settings, and
+  writes the replica and C 84.00 rows from the Params tables;
+  `tools/build_template.py` subclasses that template's builder and fills it
+  with the demo, whose minority interest L022 took a nearest possible
+  maturity instead of its bucket override. The regression replaces `CDec` by `CDbl`,
   because LibreOffice Basic has no `Decimal`, and gained the malformed-CSV,
   range, import and unbooked-derivative cases. Every other file is
   byte for byte as delivered, apart from Git's line-end normalization of the
