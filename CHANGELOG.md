@@ -87,6 +87,9 @@ compliance.
 - The prototype's regulatory tables are verified against S-01 and the R-02
   templates: each factor has its locator, operational deposits of one year or
   more take 50%, and the source register records the open items (#132).
+- Ruff 0.17.6, PyYAML 6.0.4, markdown-it-py 4.3.0, types-PyYAML
+  6.0.12.20261122, XlsxWriter 3.3.4 and mypy's runtime dependency librt
+  0.17.0 (#243).
 
 <a id="v010"></a>
 

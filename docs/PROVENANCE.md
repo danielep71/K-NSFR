@@ -111,12 +111,12 @@ are locked. Their licenses are listed in
 | GitHub App token action (`actions/create-github-app-token`) | v3.4.0, commit `f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc` | Short-lived token for the traffic collection |
 | CodeQL action (`github/codeql-action`, init and analyze) | Full SHA in `codeql.yml` | Code scanning |
 | actionlint | 1.7.12 plus archive SHA-256 in workflow | Workflow validation |
-| Ruff | 0.17.4 plus the hashes of its published files | Python lint and complexity |
+| Ruff | 0.17.6 plus the hashes of its published files | Python lint and complexity |
 | mypy and runtime dependencies | 2.4.1 (ast-serialize 0.13.1, with the hashes of its published files); exact transitive pins/hashes in lock | Strict typing |
-| PyYAML | 6.0.3 plus wheel hash | YAML parsing |
-| types-PyYAML | 6.0.12.20261103 plus wheel hash | YAML type stubs |
-| markdown-it-py / mdurl | 4.2.0 plus the hashes of its published files / 0.1.2 plus wheel hash | Markdown parsing and URL handling |
-| XlsxWriter | 3.3.1 plus wheel hash | Workbook template generation |
+| PyYAML | 6.0.4 plus the hashes of its published files | YAML parsing |
+| types-PyYAML | 6.0.12.20261122 plus the hashes of its published files | YAML type stubs |
+| markdown-it-py / mdurl | 4.3.0 plus the hashes of its published files / 0.1.2 plus wheel hash | Markdown parsing and URL handling |
+| XlsxWriter | 3.3.4 plus the hashes of its published files | Workbook template generation |
 
 [Licensing](LICENSING.md#runtime-tool-licenses) gives their licenses and
 upstream sources.
