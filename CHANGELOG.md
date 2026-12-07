@@ -115,6 +115,11 @@ compliance.
   status, totals and ratio with the expected result. This is no execution
   evidence: a fixture is executed only by a recorded run on the supported
   host (#138).
+- `tools/host/Test-NSFR-Fixtures.ps1` runs every registered fixture through
+  the engine on the supported host and writes a fixture record,
+  `tests/evidence/fixtures/<SHA>.json`; the `host-evidence` gate binds it to
+  its commit and compares the values it records with each fixture's
+  expected result again (#138).
 
 <a id="v010"></a>
 

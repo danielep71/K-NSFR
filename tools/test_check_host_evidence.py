@@ -26,6 +26,11 @@ MODULE = b"Attribute VB_Name = \"Test_Example\"\nOption Explicit\n"
 ATTRIBUTES = b"* text=auto eol=lf\n*.bas text eol=crlf\n"
 TODAY = dt.date(2099, 1, 1)
 TEMPLATE = b"PK\x03\x04 not a real workbook"
+FIXTURE = {"fixture_id": "FX-9001", "inputs": {"positions": "positions.csv"},
+           "expected": {"status": "ok", "available_stable_funding": "150.00000000",
+                        "required_stable_funding": "75.50000000", "ratio": "1.986755",
+                        "diagnostics": []}}
+POSITIONS = b"record_id,amount\nr-1,100\nr-2,151\n"
 
 
 class HostEvidenceTests(unittest.TestCase):
@@ -401,6 +406,156 @@ class HostEvidenceTests(unittest.TestCase):
         self.assertIn("tests\\evidence\\sync\\$sha.json", script)
         self.assertIn("ConvertTo-Json -InputObject $record", script)
         self.assertIn("New-Object Text.UTF8Encoding $false", script)
+
+    def fixture_record(self) -> dict[str, Any]:
+        """Commit the synchronized files, the fixture writer and one fixture, then a passing record."""
+        record = self.sync_record()
+        files = {"tools/build_template.py": b"# template writer\n",
+                 "tools/build_fixture_workbook.py": b"# fixture writer\n",
+                 "tests/fixtures/example/fixture.json": json.dumps(FIXTURE).encode(),
+                 "tests/fixtures/example/positions.csv": POSITIONS}
+        for name, data in files.items():
+            self.write(name, data)
+        git("add", "-A", cwd=self.root)
+        git("commit", "-qm", "fixture files", cwd=self.root)
+        self.sha = git("rev-parse", "HEAD", cwd=self.root).decode().strip()
+        git("update-ref", "refs/remotes/origin/main", self.sha, cwd=self.root)
+        del record["checks"], record["log"]
+        record["fingerprints"].update({name: hashlib.sha256(data).hexdigest()
+                                       for name, data in files.items()})
+        record.update(schema=he.FIXTURE_SCHEMA, candidate_sha=self.sha, fixtures=[{
+            "fixture_id": "FX-9001", "folder": "tests/fixtures/example",
+            "steps": dict.fromkeys(he.FIXTURE_STEPS, "PASS"),
+            "observed": {"outcome": "OK: VALID | REFERENCE | errors 0, warnings 0 | no bank figures",
+                         "available_stable_funding": "150.00000000",
+                         "required_stable_funding": "75.50000000", "ratio": "1.986755",
+                         "accepted": 2, "rejected": 0, "unbooked": 0},
+            "result": "PASS"}])
+        return record
+
+    def fixture_findings(self, record: dict[str, Any]) -> list[str]:
+        self.write(f"tests/evidence/fixtures/{record['candidate_sha']}.json", json.dumps(record).encode())
+        return he.check(self.root, None, TODAY)[1]
+
+    def assertFixtureFinding(self, fragment: str, record: dict[str, Any]) -> None:
+        findings = self.fixture_findings(record)
+        self.assertTrue(any(fragment in f for f in findings),
+                        f"no finding containing {fragment!r} in {findings}")
+
+    def test_a_valid_fixture_record(self) -> None:
+        record = self.fixture_record()
+        self.assertEqual(self.fixture_findings(record), [])
+        self.assertEqual(he.check(self.root, None, TODAY)[0], 1)
+
+    def test_a_fixture_record_binds_the_writer_and_the_fixture_files(self) -> None:
+        base = self.fixture_record()
+        record = copy.deepcopy(base)
+        record["fingerprints"]["tests/fixtures/example/positions.csv"] = "0" * 64
+        self.assertFixtureFinding("fingerprints: tests/fixtures/example/positions.csv differs", record)
+        record = copy.deepcopy(base)
+        del record["fingerprints"]["tools/build_fixture_workbook.py"]
+        self.assertFixtureFinding("fingerprints: must cover exactly", record)
+
+    def test_a_fixture_record_lists_every_registered_fixture_once(self) -> None:
+        base = self.fixture_record()
+        record = copy.deepcopy(base)
+        record["fixtures"] = []
+        record.update(result="NOT_RUN", reason="none")
+        self.assertFixtureFinding("fixtures: must list each fixture registered", record)
+        record = copy.deepcopy(base)
+        record["fixtures"][0]["fixture_id"] = "FX-0001"
+        self.assertFixtureFinding("fixture_id must be FX-9001", record)
+        record = copy.deepcopy(base)
+        record["fixtures"][0]["comment"] = "extra"
+        self.assertFixtureFinding("fields must be among", record)
+
+    def test_fixture_steps_results_and_reasons_must_agree(self) -> None:
+        base = self.fixture_record()
+        record = copy.deepcopy(base)
+        entry = record["fixtures"][0]
+        entry["steps"].update(compile="FAIL", run="PASS")
+        self.assertFixtureFinding("run is PASS although compile is FAIL", record)
+        record = copy.deepcopy(base)
+        entry = record["fixtures"][0]
+        entry["steps"].update(build="FAIL", **{s: "NOT_RUN" for s in he.FIXTURE_STEPS[1:]})
+        del entry["observed"]
+        entry["result"] = "FAIL"
+        record["result"] = "FAIL"
+        findings = self.fixture_findings(record)
+        self.assertTrue(any("reason required when a step failed" in f for f in findings), findings)
+        self.assertTrue(any("reason: required when a fixture failed" in f for f in findings), findings)
+        entry.update(reason="build: refused")
+        record.update(reason="A fixture did not pass: FX-9001.")
+        self.assertEqual(self.fixture_findings(record), [])
+        entry["steps"]["cleanup"] = "PASS"
+        self.assertFixtureFinding("cleanup runs exactly when the workbook was built", record)
+        record = copy.deepcopy(base)
+        record["result"] = "FAIL"
+        self.assertFixtureFinding("result: the fixtures give PASS", record)
+
+    def test_a_passing_comparison_must_hold_against_the_fixture(self) -> None:
+        base = self.fixture_record()
+        for key, value, fragment in (
+                ("required_stable_funding", "75.50000001", "required_stable_funding '75.50000001'"),
+                ("ratio", "1.986756", "ratio '1.986756'"),
+                ("accepted", 1, "accepted, rejected, not booked [1, 0, 0]"),
+                ("outcome", "OK: VALID | WHAT-IF | errors 0, warnings 0 | no bank figures",
+                 "the run reported")):
+            record = copy.deepcopy(base)
+            record["fixtures"][0]["observed"][key] = value
+            self.assertFixtureFinding(f"compare is PASS but {fragment}", record)
+        record = copy.deepcopy(base)
+        entry = record["fixtures"][0]
+        entry["steps"]["compare"] = "FAIL"
+        entry.update(result="FAIL", reason="compare: claimed")
+        record.update(result="FAIL", reason="A fixture did not pass: FX-9001.")
+        self.assertFixtureFinding("compare is FAIL but the observed values equal", record)
+
+    def test_observed_values_follow_the_run(self) -> None:
+        base = self.fixture_record()
+        record = copy.deepcopy(base)
+        entry = record["fixtures"][0]
+        entry["steps"].update(run="FAIL", compare="NOT_RUN")
+        entry.update(result="FAIL", reason="run: FAIL: macro not found (1004)")
+        record.update(result="FAIL", reason="A fixture did not pass: FX-9001.")
+        self.assertFixtureFinding("observed given although the run did not pass", record)
+        del entry["observed"]
+        self.assertEqual(self.fixture_findings(record), [])
+        record = copy.deepcopy(base)
+        del record["fixtures"][0]["observed"]["unbooked"]
+        self.assertFixtureFinding("observed must give exactly", record)
+        record = copy.deepcopy(base)
+        record["fixtures"][0]["observed"]["ratio"] = 1.986755
+        self.assertFixtureFinding("observed values must be text", record)
+
+    def test_the_fixture_inventory_prints_the_expected_fingerprints(self) -> None:
+        record = self.fixture_record()
+        with mock.patch("sys.stdout", new_callable=io.StringIO) as stdout:
+            code = he.main(["--root", str(self.root), "--candidate", self.sha, "--inventory",
+                            "--fixtures"])
+        self.assertEqual((code, json.loads(stdout.getvalue())), (0, record["fingerprints"]))
+
+    def test_the_fixture_script_writes_the_record_the_gate_reads(self) -> None:
+        script = (Path(__file__).resolve().parent / "host" / "Test-NSFR-Fixtures.ps1").read_text(
+            encoding="ascii")
+        self.assertIn(f"$Schema = '{he.FIXTURE_SCHEMA}'", script)
+        for key in sorted(he.FIXTURE_KEYS - {"reason"}):
+            self.assertRegex(script, rf"\n\s+{key}\s+=", key)
+        self.assertIn("$record.reason", script)
+        self.assertIn("[ordered]@{ build = 'NOT_RUN'; import = 'NOT_RUN'; compile = 'NOT_RUN';", script)
+        self.assertIn("run = 'NOT_RUN'; compare = 'NOT_RUN'; cleanup = 'NOT_RUN' }", script)
+        for key in sorted(he.OBSERVED_KEYS):
+            self.assertRegex(script, rf"\n\s+{key}\s+=", key)
+        self.assertIn(he.CLEAN_RUN.pattern, script)
+        for needed in ("tests\\evidence\\fixtures\\$sha.json", "tools/build_fixture_workbook.py",
+                       "src\\manifest.txt", "NSFR_Host_Main.RunNSFR_Silent", "'resValues'",
+                       "ConvertTo-Json -InputObject $record", "New-Object Text.UTF8Encoding $false",
+                       "$workbook.Close($false)", "if ($result -ne 'PASS') { exit 1 }"):
+            self.assertIn(needed, script)
+        # It never changes Trust Center or macro settings.
+        for forbidden in ("AccessVBOM", "Set-ItemProperty", "New-ItemProperty", "Remove-ItemProperty",
+                          "AutomationSecurity"):
+            self.assertNotIn(forbidden, script)
 
     def test_the_repository_records_pass(self) -> None:
         root = Path(__file__).resolve().parents[1]
