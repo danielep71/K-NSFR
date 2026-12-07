@@ -437,12 +437,14 @@ name("resRunInfo", res, 3, 2)
 buttons(res, 2, 5, [("Run benchmark", "RunNSFR"), ("Clear outputs", "ClearOutputs")])
 res.set_row(2, 28)
 LABELS = ["Status", "Run class", "Reporting date", "Perimeter", "Available stable funding (ASF)",
-          "Required stable funding (RSF)", "NSFR", "Positions accepted", "Positions rejected"]
-RFMT = ["out_bigtxt", "out_bigtxt", "out_date", "out_bigtxt", "out_big", "out_big", "out_pct2", "out_big", "out_big"]
+          "Required stable funding (RSF)", "NSFR", "Positions accepted", "Positions rejected",
+          "Derivative rows not booked"]
+RFMT = ["out_bigtxt", "out_bigtxt", "out_date", "out_bigtxt", "out_big", "out_big", "out_pct2", "out_big", "out_big",
+        "out_big"]
 for i, (lbl, f) in enumerate(zip(LABELS, RFMT)):
     res.write(5 + i, 2, lbl, F["lbl"])
     res.write_blank(5 + i, 3, None, F[f])
-name("resValues", res, 5, 3, 13, 3)
+name("resValues", res, 5, 3, 14, 3)
 res.conditional_format(5, 3, 5, 3, {"type": "text", "criteria": "begins with", "value": "VALID",
                                      "format": F["cf_pass"]})
 res.conditional_format(5, 3, 5, 3, {"type": "text", "criteria": "begins with", "value": "INVALID",

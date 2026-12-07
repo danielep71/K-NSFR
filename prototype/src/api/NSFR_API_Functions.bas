@@ -119,7 +119,7 @@ Public Function NSFR_API_Run(ByVal Request As CRunRequest) As CRunResult
 '   and ByRef arguments; the calculation is unchanged
 '
 ' UPDATED
-'   2026-12-01
+'   2026-12-07
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -143,7 +143,7 @@ Public Function NSFR_API_Run(ByVal Request As CRunRequest) As CRunResult
     Dim PositionOut()           As Variant      'PositionCalc rows
     Dim SummaryOut()            As Variant      'C 84.00 values
     Dim Totals()                As Variant      'ASF, RSF, NSFR of the benchmark
-    Dim Counts()                As Long         'Accepted, rejected, overrides
+    Dim Counts()                As Long         'Accepted, rejected, overrides, unbooked derivative rows
     Dim RunClass                As String       'REFERENCE or WHAT-IF
     Dim Lines                   As Variant      'Reconciliation lines
     Dim LineCount               As Long         'Number of reconciliation lines
@@ -157,6 +157,7 @@ Public Function NSFR_API_Run(ByVal Request As CRunRequest) As CRunResult
     Dim WhatIfCount             As Long         'Applied factors differing from the regulatory ones
     Dim Accepted                As Long         'Positions accepted
     Dim Rejected                As Long         'Positions rejected
+    Dim Unbooked                As Long         'Derivative rows not booked
     Dim Overrides               As Long         'Positions with a factor override
     Dim Settings(1 To 4)        As Variant      'Bank settings, converted
     Dim TotalAmt()              As Variant      'Benchmark amount per row
@@ -198,7 +199,7 @@ Public Function NSFR_API_Run(ByVal Request As CRunRequest) As CRunResult
 '------------------------------------------------------------------------------
     'Start from empty totals and counts, a reference run and no bank figures
         ReDim Totals(1 To 3)
-        ReDim Counts(1 To 3)
+        ReDim Counts(1 To 4)
         RunClass = CLASS_REFERENCE
         LineCount = 0
         HasBankFigures = False
@@ -312,7 +313,7 @@ Public Function NSFR_API_Run(ByVal Request As CRunRequest) As CRunResult
         Else
             If CalculateBenchmark(Factors, FactorRows, Categories, CategoryRows, Positions, _
                 PositionRows, ReportingDate, RowAmounts, RowStable, PositionOut, Diag, DiagCount, _
-                Accepted, Rejected, Overrides) Then
+                Accepted, Rejected, Unbooked, Overrides) Then
                 'Total each row over its buckets
                 TotalAmt = DecimalZeros(FactorRows, 0)
                 TotalVal = DecimalZeros(FactorRows, 0)
@@ -346,7 +347,9 @@ Public Function NSFR_API_Run(ByVal Request As CRunRequest) As CRunResult
                         "Required stable funding is zero: the NSFR is not defined."
                 End If
             Else
-                Status = STATUS_INVALID & ": " & Rejected & " position(s) rejected, totals withheld"
+                Status = STATUS_INVALID & ": " & Rejected & " position(s) rejected"
+                If Unbooked > 0 Then Status = Status & ", " & Unbooked & " derivative row(s) not booked"
+                Status = Status & ", totals withheld"
                 ReDim SummaryOut(1 To SummaryRows, 1 To 4)
             End If
             'Withhold the benchmark outputs without usable totals
@@ -364,6 +367,7 @@ Public Function NSFR_API_Run(ByVal Request As CRunRequest) As CRunResult
         Counts(1) = Accepted
         Counts(2) = Rejected
         Counts(3) = Overrides
+        Counts(4) = Unbooked
     'Mark a run with changed factors or overrides as what-if
         If WhatIfCount > 0 Or Overrides > 0 Then RunClass = CLASS_WHATIF
 
@@ -539,7 +543,8 @@ Private Function NewResult( _
 '     (1 To 3): ASF, RSF and NSFR of the benchmark, Empty unless VALID
 '
 '   Counts
-'     (1 To 3): positions accepted, rejected, with a factor override
+'     (1 To 4): positions accepted, rejected, with a factor override;
+'     derivative rows not booked
 '
 '   RowAmounts
 '     The benchmark amount per factor row and bucket
@@ -588,7 +593,7 @@ Private Function NewResult( _
 '   None
 '
 ' UPDATED
-'   2026-12-01
+'   2026-12-07
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -615,6 +620,7 @@ Private Function NewResult( _
         Result.AcceptedCount = Counts(1)
         Result.RejectedCount = Counts(2)
         Result.OverrideCount = Counts(3)
+        Result.UnbookedDerivativeRows = Counts(4)
     'Copy the outputs per row, position and summary row
         Result.RowAmounts = RowAmounts
         Result.RowStable = RowStable

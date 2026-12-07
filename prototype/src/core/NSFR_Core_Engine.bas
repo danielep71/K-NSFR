@@ -321,6 +321,7 @@ Public Function CalculateBenchmark( _
     ByRef DiagCount As Long, _
     ByRef Accepted As Long, _
     ByRef Rejected As Long, _
+    ByRef Unbooked As Long, _
     ByRef OverrideCount As Long) As Boolean
 '
 '------------------------------------------------------------------------------
@@ -356,13 +357,16 @@ Public Function CalculateBenchmark( _
 '     The diagnostics list and its count, extended by AddDiagnostic
 '
 '   Accepted, Rejected
-'     Output: position counts
+'     Output: positions accepted and rejected; they add up to PositionRows
+'
+'   Unbooked
+'     Output: derivative rows that could not be booked
 '
 '   OverrideCount
 '     Output: positions with a factor override
 '
 ' RETURNS
-'   True when every position was accepted
+'   True when every position was accepted and every derivative row booked
 '
 ' BEHAVIOR
 '   For each position, in order: identity, category and amount; factor
@@ -382,14 +386,15 @@ Public Function CalculateBenchmark( _
 '   FormatAmount
 '
 ' NOTES
-'   A derivative row that cannot be booked also counts in Rejected
+'   A derivative row that cannot be booked counts in Unbooked, not in
+'   Rejected: it is a row of the factor table, not a position
 '
 ' REFERENCE
 '   PROTOTYPE.md, Classification; CRR Art. 428d, 428s(2), 428ah(2),
 '   428k(3)(a) for derivatives
 '
 ' UPDATED
-'   2026-12-01
+'   2026-12-07
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -441,6 +446,7 @@ Public Function CalculateBenchmark( _
     'Reset the counts
         Accepted = 0
         Rejected = 0
+        Unbooked = 0
         OverrideCount = 0
     'Start the derivative sums at Decimal zero
         FvAssets = CDec(0)
@@ -675,16 +681,16 @@ Public Function CalculateBenchmark( _
         If NetLiabilities < 0 Then NetLiabilities = 0
     'Book the gross negative fair value in its row
         If Not AddDerivativeRow(Factors, FactorRows, TEMPLATE_RSF, DRV_ROW_LIABILITIES, _
-            FvLiabilities, RowAmounts, RowStable, Diag, DiagCount) Then Rejected = Rejected + 1
+            FvLiabilities, RowAmounts, RowStable, Diag, DiagCount) Then Unbooked = Unbooked + 1
     'Book the net derivative assets or the net derivative liabilities
         If NetAssets > NetLiabilities Then
             If Not AddDerivativeRow(Factors, FactorRows, TEMPLATE_RSF, DRV_ROW_NET_ASSETS, _
                 NetAssets - NetLiabilities, RowAmounts, RowStable, Diag, DiagCount) Then _
-                Rejected = Rejected + 1
+                Unbooked = Unbooked + 1
         ElseIf NetLiabilities > NetAssets Then
             If Not AddDerivativeRow(Factors, FactorRows, TEMPLATE_ASF, DRV_ROW_NET_LIABS, _
                 NetLiabilities - NetAssets, RowAmounts, RowStable, Diag, DiagCount) Then _
-                Rejected = Rejected + 1
+                Unbooked = Unbooked + 1
         End If
     'Report the netting as INFO when there is any derivative input
         If FvAssets + FvLiabilities + VmReceived + VmPosted > 0 Then
@@ -703,8 +709,8 @@ Public Function CalculateBenchmark( _
 '------------------------------------------------------------------------------
 ' RETURN VALUE
 '------------------------------------------------------------------------------
-    'Succeed only when nothing was rejected
-        CalculateBenchmark = (Rejected = 0)
+    'Succeed only when nothing was rejected and every derivative row was booked
+        CalculateBenchmark = (Rejected = 0 And Unbooked = 0)
 
 End Function
 

@@ -76,7 +76,10 @@ The core modules never touch the Excel object model; only
    templates of R-02, Annex I. *Import bank CSV* reads the export format
    `RowColumn_Index,Suffix,Amount`, for example
    `C 80.00 c0010 r0040,a,123.45`. C 82.00 and C 83.00 are recognised and
-   not imported.
+   not imported. A bank workbook you already have open is read as it is,
+   unsaved changes included, and left open; one the import opens is closed
+   without saving. A failed import returns
+   `FAIL: <description> (<number>)`.
 5. *Run benchmark* (`RunNSFR`) writes Results, C80, C81, PositionCalc,
    Reconciliation and Checks.
 
@@ -144,10 +147,14 @@ first. C 84.00 follows the summary map of Params: 2.3 excludes the
 operational deposits of 2.3.0.2, 2.4 adds them to 2.5.3.1, 2.6 excludes
 2.5.3.1 and 2.9 includes 2.7.
 
-**Status.** `VALID`; `INVALID` when a position is rejected or the RSF is
-zero (totals withheld, the bank checks still run); `STOPPED` when the
+**Status.** `VALID`; `INVALID` when a position is rejected, a derivative
+row cannot be booked or the RSF is zero (totals withheld, the bank checks
+still run); `STOPPED` when the
 profile, the reporting date, a Params table or a BankCells setting is
 unusable; `NO POSITIONS` when only the bank's figures are reconciled.
+Results counts the positions accepted and rejected, which add up to the
+positions read, and, apart, the derivative rows the factor table cannot
+book.
 
 <a id="reconciliation"></a>
 
@@ -203,7 +210,7 @@ reports an amount there.
 | --- | --- |
 | Regulatory factors against S-01 (consolidated version `02013R0575-20260626`) and the C 80.00 / C 81.00 / C 84.00 templates of R-02, Annex I (#132) | Every factor has its S-01 locator in [`regulatory-tables.verification.json`](../../tests/derivations/prototype/regulatory-tables.verification.json); the row codes, IDs and items equal R-02's. Of 232 cells compared with R-02's standard factors, 9 differ: rows 2.1.2-2.1.4 at 6M-1Y (template gap above) and rows 1.4.1 and 2.5.3.1 at >=1Y, where the prototype follows S-01 (50%); two memo cells of rows 2.2.0.2 and 2.2.0.3, which take their main row's factor; two cells of row 2.7 without an amount cell. Rows 1.6, 1.10.1 and 2.4 (S-01 Article 428h) and 1.10.5 (Article 428p(10)) are set by the competent authority. Row 1.10.4 (non-performing off-balance-sheet items) is unresolved: no S-01 provision fixes its factor, and the demo does not use it |
 | `nsfr_reference.py`, independent of the VBA, on the synthetic demo | Expected values in `demo.expected.json` |
-| `tools/lo_regression.py`: the VBA in LibreOffice 24.2, on the generated template | Demo: 340 of 340 TestCatalogue rows PASS; invalid position: totals withheld; CSV import: same headline, three malformed amounts skipped and named; injected bank defect: `FACTOR MISSING`, ERROR and WARNING; unsupported profile: STOPPED, named on Checks; an amount of 10<sup>23</sup>: STOPPED with `NSFR-E023`; error value imported as `ERROR`. LibreOffice has no `Decimal`: the regression replaces `CDec` by `CDbl` and allows a Double's rounding in the exact comparisons, so it checks the logic, not the exact arithmetic |
+| `tools/lo_regression.py`: the VBA in LibreOffice 24.2, on the generated template | Demo: 340 of 340 TestCatalogue rows PASS; invalid position: totals withheld; CSV import: same headline, three malformed amounts skipped and named; injected bank defect: `FACTOR MISSING`, ERROR and WARNING; unsupported profile: STOPPED, named on Checks; an amount of 10<sup>23</sup>: STOPPED with `NSFR-E023`; derivative row 1.7.1 without an applied factor: INVALID, every position accepted, one derivative row not booked; a stale Checks row below any earlier limit: cleared; both imports: a failure returned as `FAIL: <description> (<number>)`; a bank workbook: closed if the import opened it, read and left open if it was already open; error value imported as `ERROR`. LibreOffice has no `Decimal`: the regression replaces `CDec` by `CDbl` and allows a Double's rounding in the exact comparisons, so it checks the logic, not the exact arithmetic |
 | Microsoft Excel (Windows, 64-bit) | **NOT RUN** (#14) |
 
 The demo bank figures are the benchmark's results with five documented
