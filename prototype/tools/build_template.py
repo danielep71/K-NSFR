@@ -156,8 +156,8 @@ readme.write(2, 2, "Prototype NSFR benchmark: recalculate the net stable funding
              "positions, and reconcile a bank's C 80.00 / C 81.00 / C 84.00 figures cell by cell.", F["note"])
 README = [
     ("Purpose", None),
-    ("What it does", "An independent recalculation of the NSFR (CRR Part Six, Title IV, Art. 428a-428ah, as amended "
-     "by Regulation (EU) 2019/876) to benchmark a bank's own calculation. Two uses, separately or together: "
+    ("What it does", "An independent recalculation of the NSFR (CRR Part Six, Title IV, Art. 428a-428ah, "
+     "consolidated version 02013R0575-20260626) to benchmark a bank's own calculation. Two uses, separately or together: "
      "(1) a positions run - classify each position into a row and maturity bucket of C 80.00 / C 81.00, weight "
      "it with the CRR factor and derive C 84.00 and the NSFR; (2) a reconciliation of the bank's reported "
      "templates - arithmetic re-performance, factor conformity against the CRR, and, with a positions run, "
@@ -194,11 +194,12 @@ README = [
     ("Derivatives", "NSFR derivative assets = max(0, positive fair values - variation margin received); "
      "liabilities = max(0, negative fair values - variation margin posted). The excess of assets takes 100% RSF "
      "(1.7.2), an excess of liabilities 0% ASF (2.7); 5% RSF on the gross negative fair value (1.7.1) "
-     "[Art. 428d, 428s(2), 428ah(2), 428k(3)(a)]."),
+     "[Art. 428d, 428s(2), 428ah(2), 428k(4)]."),
     ("Memo rows", "'of which' rows (residential mortgages, retail bonds, operational deposits...) receive the "
      "amount of the categories that name them, weighted with the main row's factor, and stay out of totals."),
-    ("Known template gap", "C 81.00 has no 6M-1Y factor cell for AT1, Tier 2 and other capital instruments; the "
-     "CRR gives 50% (Art. 428l(d); EBA Q&A 2021_6017). The benchmark applies 50% and the FACTOR check names it."),
+    ("Known template gap", "C 81.00 has no 6M-1Y applicable-factor cell for AT1, Tier 2 and other capital "
+     "instruments, and its standard factor there is 0%; the CRR gives 50% (Art. 428l(d)). The benchmark applies "
+     "50% and the FACTOR check names it."),
     ("Sheets", None),
     ("Params / Positions / BankCells", "Inputs (yellow cells)."),
     ("Results", "Status, run class, ASF, RSF, NSFR and C 84.00."),
@@ -210,9 +211,9 @@ README = [
     ("Checks / TestCatalogue", "Diagnostics of the last run; regression of the demo against the independent "
      "Python reference (tests/derivations/prototype/nsfr_reference.py)."),
     ("Status", None),
-    ("Prototype", "Not for regulatory reporting. Factors transcribed from the CRR and cross-checked with the "
-     "standard-factor columns of the reporting templates, not yet against the registered sources of the "
-     "project. Simplified NSFR (C 82.00 / C 83.00), consolidation, currencies and national discretions are "
+    ("Prototype", "Not for regulatory reporting. Factors verified against the CRR consolidated version "
+     "02013R0575-20260626 and the templates of Implementing Regulation (EU) 2024/3117 (#132); the factor of "
+     "non-performing off-balance-sheet items is unresolved. Simplified NSFR (C 82.00 / C 83.00), consolidation, currencies and national discretions are "
      "out of scope. The demo data are synthetic."),
 ]
 r = 3

@@ -52,7 +52,7 @@
   ["A034", "Tax receivables within 6 months", "OTHER_ASSET", 18000000, "EUR", "2026-12-15", "", "", null, ""],
   ["O001", "Undrawn committed facilities", "OBS_COMMITTED", 300000000, "EUR", "2029-03-31", "", "", null, ""],
   ["O002", "Trade finance guarantees, 6 months to 1 year", "OBS_TRADE_FIN", 24000000, "EUR", "2027-05-31", "", "", null, ""],
-  ["O003", "Non-performing off-balance-sheet items", "OBS_NPE", 3000000, "EUR", "", "", "", null, ""],
+  ["O003", "Undrawn committed liquidity facility, no stated maturity", "OBS_COMMITTED", 3000000, "EUR", "", "", "", null, ""],
   ["L001", "Common Equity Tier 1", "CAP_CET1", 480000000, "EUR", "", "", "", null, ""],
   ["L002", "Tier 2 bond 2031", "CAP_T2", 100000000, "EUR", "2031-11-30", "", "", null, ""],
   ["L003", "Tier 2 bond maturing within 1 year", "CAP_T2", 20000000, "EUR", "2027-05-15", "", "", null, "EBA Q&A 2021_6017: 50%"],
