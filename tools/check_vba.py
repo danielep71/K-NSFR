@@ -68,11 +68,6 @@ FIELD_LABEL = re.compile(r"^' ([A-Z][A-Z0-9 /()-]*[A-Z0-9)])\s*$")
 COMPONENT_LINE = re.compile(r"^' (MODULE|CLASS): (\w+)\s*$")
 ERROR_HANDLER_SECTION = re.compile(r"^' ERROR HANDLER\s*$")
 PROCEDURE_END = re.compile(r"^\s*End\s+(?:Sub|Function|Property)\b", re.I)
-# VBA library functions written with their VBA. qualifier.
-QUALIFIED_FUNCTIONS = frozenset(name.lower() for name in (
-    "Len", "LenB", "Trim", "Trim$", "LTrim", "LTrim$", "RTrim", "RTrim$", "UCase", "UCase$",
-    "LCase", "LCase$", "Left$", "Right$", "Mid$", "InStr", "InStrRev", "StrComp",
-    "CStr", "CLng", "CInt", "CDbl", "CBool", "CDate"))
 
 
 @dataclass(frozen=True)
@@ -561,9 +556,8 @@ def procedure_findings(path: str, lines: list[str], start: int) -> list[Finding]
     return found
 
 
-def statement_layout_findings(path: str, lines: list[str], start: int,
-                              declared: frozenset[str]) -> list[Finding]:
-    """One statement per line, Next with its counter, and VBA. on the listed library functions."""
+def statement_layout_findings(path: str, lines: list[str], start: int) -> list[Finding]:
+    """One statement per line, and Next with its counter."""
     found: list[Finding] = []
     for line, text in logical_lines(lines, start):
         if re.match(r"^\s*(?:Attribute\s|#)", text, re.I):
@@ -572,32 +566,17 @@ def statement_layout_findings(path: str, lines: list[str], start: int,
         if len(parts) > 1:
             found.append(Finding(path, line, "statement-separator", "one statement per line, no ':'", text))
         for statement in parts:
-            tokens = tokens_of(statement)
-            words = [token.lower() for token in tokens]
-            if words == ["next"]:
+            if [token.lower() for token in tokens_of(statement)] == ["next"]:
                 found.append(Finding(path, line, "next-counter", "Next names its counter", text))
-            for index, word in enumerate(words):
-                if word not in QUALIFIED_FUNCTIONS or qualifier(tokens, index) is not None \
-                        or word in declared:
-                    continue
-                following = words[index + 1] if index + 1 < len(words) else ""
-                if index == 0 and word in ("mid$",):
-                    continue  # the Mid$ statement assigns into a string
-                if word == "len" and following == "=" and words[:1] == ["open"]:
-                    continue  # the Len = clause of Open
-                found.append(Finding(path, line, "vba-qualified",
-                                     f"write VBA.{tokens[index]}", text))
     return found
 
 
-def layout_findings(path: str, raw: bytes, declared: frozenset[str] = frozenset()) -> list[Finding]:
+def layout_findings(path: str, raw: bytes) -> list[Finding]:
     """House-style layout of one module (docs/VBA_HOUSE_STYLE.md)."""
     lines = raw.decode("ascii", errors="replace").splitlines()
     start = strip_header(lines)
-    names = declared | declared_procedures(raw) | declared_bindings(raw)
     return (banner_findings(path, lines, start) + component_findings(path, lines, start)
-            + procedure_findings(path, lines, start)
-            + statement_layout_findings(path, lines, start, names))
+            + procedure_findings(path, lines, start) + statement_layout_findings(path, lines, start))
 
 
 def check_files(root: Path, paths: Sequence[str], exceptions_raw: str) -> list[Finding]:
@@ -608,7 +587,7 @@ def check_files(root: Path, paths: Sequence[str], exceptions_raw: str) -> list[F
     findings: list[Finding] = []
     for path, raw in sources.items():
         findings += check_source(path, raw, classes, procedures)
-        findings += layout_findings(path, raw, procedures)
+        findings += layout_findings(path, raw)
     exceptions, problems = load_exceptions(exceptions_raw)
     return problems + apply_exceptions(findings, exceptions)
 

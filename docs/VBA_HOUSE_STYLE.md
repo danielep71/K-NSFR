@@ -221,13 +221,13 @@ blocks add four spaces per level. Labels are at column 0.
 
 ### Statements
 
-- Write the VBA library functions with their qualifier: `VBA.Len`,
-  `VBA.Trim$`, `VBA.Left$`, `VBA.Mid$`, `VBA.InStr`, `VBA.StrComp`,
-  `VBA.CStr`, `VBA.CLng` and the like, preferring the `$` string variants.
-  Test emptiness with `VBA.Len(Text) = 0` and write `vbNullString` rather
-  than `""`. The non-admitted prototype is the one exception: its LibreOffice
-  regression runs the code in LibreOffice Basic, which does not know the
-  `VBA.` qualifier, so its calls stay unqualified until its admission (#223).
+- The `VBA.` qualifier on library functions (`VBA.Len`, `VBA.Trim$`...) is
+  optional (ADR-012, amended in #137). Write it where a name in the project
+  could hide the library function or a lost reference could break the call;
+  otherwise keep the style of the file you edit. LibreOffice Basic, which runs
+  the prototype's regression, does not know the qualifier. Prefer the `$`
+  string variants, test emptiness with `Len(Text) = 0` and write
+  `vbNullString` rather than `""`.
 - `InStr`, `InStrRev` and `StrComp` state their compare mode
   (`vbBinaryCompare` or `vbTextCompare`).
 - `Next` names its counter. One statement per line, no `:` separator; a
@@ -356,7 +356,7 @@ so they need none of this.
   string contents, calculations, tests and error behavior unchanged; a defect
   found on the way goes in a separate change.
 - The `vba-static` gate checks the banner width, the component and procedure
-  headers, one statement per line, `Next` counters and the `VBA.` qualifier;
+  headers, one statement per line and `Next` counters;
   alignment, intent comments and the wording of headers are reviewed by hand.
 - `python tools/check.py` is a static check and never compiles or runs VBA: a
   static PASS proves neither that the project compiles nor that a result is
