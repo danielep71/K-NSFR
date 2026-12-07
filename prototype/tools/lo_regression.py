@@ -26,7 +26,11 @@ modules of the repository's src/ into the document's Basic library and runs thes
              range allows: the run must stop with NSFR-E023 on Checks;
 7. unbooked  the demo with the applied factor of the derivative row
              C 80.00 1.7.1 removed: the run must be INVALID, every position
-             accepted and one derivative row counted as not booked.
+             accepted and one derivative row counted as not booked;
+8. fixture   every registered fixture of tests/fixtures/, written into the
+             template by tools/build_fixture_workbook.py: the run must be
+             VALID with no error or warning, every position accepted, and
+             the totals and ratio equal to the fixture's expected result.
 Two separate unit cases: scan checks that the import keeps a worksheet error
 value as "ERROR"; import checks that both imports report a failure as
 "FAIL: <description> (<number>)", that ImportBankWorkbookFrom closes a bank
@@ -78,6 +82,9 @@ DER = ROOT / "tests/derivations/prototype"
 EXPECTED = json.loads((DER / "demo.expected.json").read_text())
 BANK = json.loads((DER / "demo-bank-cells.json").read_text())
 POSITIONS = len(json.loads((DER / "demo-positions.json").read_text())["positions"])
+FIXTURES = sorted(p.parent for p in (REPO / "tests/fixtures").glob("*/fixture.json"))
+sys.path.insert(0, str(REPO / "tools"))
+import build_fixture_workbook  # type: ignore[import-not-found,unused-ignore]  # noqa: E402
 
 
 def prop(name: str, value: Any) -> Any:
@@ -273,6 +280,34 @@ def check_demo(out: Path) -> list[str]:
              if tc.cell(r, 7).value not in ("PASS", None)]
     problems += fails
     print("   TestCatalogue:", tc["D4"].value)
+    return problems
+
+
+def exact(got: Any, text: str) -> bool:
+    """A number equal to the fixture's decimal text, within a Double's rounding (1E-12 relative)."""
+    return isinstance(got, (int, float)) and abs(got - float(text)) <= 1e-12 * max(1.0, abs(float(text)))
+
+
+def check_fixture(out: Path, fixture: Any) -> list[str]:
+    """Status, totals, ratio and counts of a fixture run against its expected result."""
+    expected = fixture.fixture["expected"]
+    wb = openpyxl.load_workbook(out, data_only=True)
+    res = wb["Results"]
+    problems = []
+    if expected["status"] != "ok" or expected["diagnostics"]:
+        return [f"expected status {expected['status']!r}: only an ok fixture without diagnostics runs here"]
+    if res["D6"].value != "VALID" or res["D7"].value != "REFERENCE":
+        problems.append(f"status {res['D6'].value!r}, run class {res['D7'].value!r}, expected VALID REFERENCE")
+    for cell, key in (("D10", "available_stable_funding"), ("D11", "required_stable_funding"), ("D12", "ratio")):
+        if not exact(res[cell].value, expected[key]):
+            problems.append(f"{key}: {res[cell].value!r} expected {expected[key]}")
+    counts = (res["D13"].value, res["D14"].value, res["D15"].value)
+    if counts != (len(fixture.positions), 0, 0):
+        problems.append(f"accepted, rejected, not booked {counts!r}, expected {(len(fixture.positions), 0, 0)!r}")
+    found = [str(c.value) for row in wb["Checks"].iter_rows(min_row=6) for c in row[2:3]
+             if c.value in ("ERROR", "WARNING")]
+    if found:
+        problems.append(f"{len(found)} error or warning diagnostic(s) on Checks")
     return problems
 
 
@@ -486,6 +521,21 @@ def main() -> int:
                 problems.insert(0, outcome)
             print(f"[{case}]", "PASS" if not problems else f"FAIL ({len(problems)})")
             for p in problems[:25]:
+                print("    ", p)
+            failed |= bool(problems)
+        for folder in FIXTURES:
+            case = f"fixture {folder.name}"
+            book = work / f"fixture-{folder.name}.xlsx"
+            fixture = build_fixture_workbook.build(folder, book)
+            doc = office.open(book, DRIVER)
+            outcome = office.call(doc, "RunEngine")
+            print(f"[{case}] {fixture.fixture['fixture_id']} run:", outcome)
+            office.save(doc, book)
+            problems = check_fixture(book, fixture)
+            if not outcome.startswith("OK"):
+                problems.insert(0, outcome)
+            print(f"[{case}]", "PASS" if not problems else f"FAIL ({len(problems)})")
+            for p in problems:
                 print("    ", p)
             failed |= bool(problems)
         if args.bank_workbook:
