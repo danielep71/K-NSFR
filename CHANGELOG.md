@@ -94,6 +94,12 @@ compliance.
   0.17.0 (#243).
 - The `VBA.` qualifier on library functions is optional (ADR-012 amended);
   the `vba-static` gate no longer requires it (#137).
+- The prototype's known defects are fixed: the bank workbook import closes
+  only a workbook it opened (#227); the host's error handlers follow
+  ADR-012 and return `FAIL: <description> (<number>)` (#228); a derivative
+  row that cannot be booked is counted apart, so accepted and rejected
+  positions add up to the positions read (#229); output tables are cleared
+  down to their last used row. Each has a LibreOffice regression case (#137).
 
 <a id="v010"></a>
 

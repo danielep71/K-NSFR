@@ -42,7 +42,11 @@ Option Explicit
 '
 ' NOTES
 '   Workbook buttons and tools/lo_regression.py call the public procedures
-'   by name
+'   by name. The cleanup in each error handler cannot fail by construction
+'   (a file or workbook is closed only once the procedure has opened it;
+'   EndOperation contains its own errors): LibreOffice Basic, which runs
+'   the regression, does not suppress an error raised inside an active
+'   handler, even under On Error Resume Next
 '
 ' PUBLIC SURFACE
 '   Buttons: RunNSFR, ImportBankWorkbook, ImportBankCsv, ClearOutputs,
@@ -58,7 +62,7 @@ Option Explicit
 '   Excel VBA7, 64-bit, Windows. No references beyond the defaults
 '
 ' UPDATED
-'   2026-12-01
+'   2026-12-07
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -77,9 +81,6 @@ Option Explicit
     Private Const SH_RECON              As String = "Reconciliation"        'Reconciliation lines
     Private Const SH_CHECKS             As String = "Checks"                'Diagnostics list
     Private Const SH_BANK               As String = "BankCells"             'Bank figures
-
-    'Output tables
-    Private Const MAX_ROWS              As Long = 20000                     'Rows cleared below an output header
 
 '------------------------------------------------------------------------------
 ' PRIVATE STATE
@@ -205,7 +206,7 @@ Public Function RunNSFR_Silent() As String
 '   Called by tools/lo_regression.py as NSFR_Host_Main.RunNSFR_Silent
 '
 ' UPDATED
-'   2026-12-01
+'   2026-12-07
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -228,7 +229,7 @@ Public Function RunNSFR_Silent() As String
     Dim PositionOut()           As Variant      'PositionCalc rows
     Dim SummaryOut()            As Variant      'C 84.00 values
     Dim Totals()                As Variant      'ASF, RSF, NSFR
-    Dim Counts()                As Long         'Accepted, rejected, overrides
+    Dim Counts()                As Long         'Accepted, rejected, overrides, unbooked derivative rows
     Dim RunClass                As String       'REFERENCE or WHAT-IF
     Dim Lines                   As Variant      'Reconciliation lines
     Dim LineCount               As Long         'Number of reconciliation lines
@@ -294,10 +295,11 @@ Public Function RunNSFR_Silent() As String
     'Take the status, the class and the counts
         Status = Result.Status
         RunClass = Result.RunClass
-        ReDim Counts(1 To 3)
+        ReDim Counts(1 To 4)
         Counts(1) = Result.AcceptedCount
         Counts(2) = Result.RejectedCount
         Counts(3) = Result.OverrideCount
+        Counts(4) = Result.UnbookedDerivativeRows
     'Take the benchmark totals
         ReDim Totals(1 To 3)
         Totals(1) = Result.AvailableStableFunding
@@ -345,14 +347,11 @@ Public Function RunNSFR_Silent() As String
 '------------------------------------------------------------------------------
 ' EXIT PROCEDURE
 '------------------------------------------------------------------------------
-CleanUp:
     'Restore the application settings
         EndOperation
     'Release the request and the result
         Set Request = Nothing
         Set Result = Nothing
-    'Return a captured error instead of the summary
-        If ErrorNumber <> 0 Then RunNSFR_Silent = "FAIL: " & ErrorDescription & " (" & ErrorNumber & ")"
     'Exit before the error handler
         Exit Function
 
@@ -364,8 +363,16 @@ ErrorHandler:
         ErrorNumber = Err.Number
     'Capture the error description
         ErrorDescription = Err.Description
-    'Restore the settings and return the error on the common exit path
-        Resume CleanUp
+    'Suppress cleanup errors
+        On Error Resume Next
+    'Restore the application settings and release the request and the result
+        EndOperation
+        Set Request = Nothing
+        Set Result = Nothing
+    'Restore normal error handling
+        On Error GoTo 0
+    'Return the error instead of the summary
+        RunNSFR_Silent = "FAIL: " & ErrorDescription & " (" & ErrorNumber & ")"
 
 End Function
 
@@ -393,7 +400,7 @@ Public Sub ClearOutputs()
 '
 ' ERROR POLICY
 '   Contained: a host error is captured, the settings are restored and the
-'   error is shown in a message box
+'   error is shown in a message box as "<description> (<number>)"
 '
 ' DEPENDENCIES
 '   BeginOperation, ClearOutputSheets, EndOperation
@@ -402,7 +409,7 @@ Public Sub ClearOutputs()
 '   None
 '
 ' UPDATED
-'   2026-11-05
+'   2026-12-07
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -430,11 +437,8 @@ Public Sub ClearOutputs()
 '------------------------------------------------------------------------------
 ' EXIT PROCEDURE
 '------------------------------------------------------------------------------
-CleanUp:
     'Restore the application settings
         EndOperation
-    'Show a captured error
-        If ErrorNumber <> 0 Then MsgBox "Clear stopped: " & ErrorDescription, vbExclamation, APP_TITLE
     'Exit before the error handler
         Exit Sub
 
@@ -446,8 +450,14 @@ ErrorHandler:
         ErrorNumber = Err.Number
     'Capture the error description
         ErrorDescription = Err.Description
-    'Restore the settings and show the error on the common exit path
-        Resume CleanUp
+    'Suppress cleanup errors
+        On Error Resume Next
+    'Restore the application settings
+        EndOperation
+    'Restore normal error handling
+        On Error GoTo 0
+    'Show the error
+        MsgBox "Clear stopped: " & ErrorDescription & " (" & ErrorNumber & ")", vbExclamation, APP_TITLE
 
 End Sub
 
@@ -649,22 +659,25 @@ Public Function ImportBankWorkbookFrom( _
 '
 ' RETURNS
 '   "OK: <count> bank figures imported from <path>" followed by one line per
-'   sheet read or skipped, or "FAIL: <description>"
+'   sheet read or skipped, or "FAIL: <description> (<number>)"
 '
 ' BEHAVIOR
-'   Rejects this workbook, opens the bank workbook read-only, and scans each
-'   visible sheet whose template is C 80.00, C 81.00 or C 84.00; a second
-'   sheet of the same template is skipped, and C 82.00 / C 83.00 sheets
-'   (simplified NSFR) are reported as not imported. Closes the workbook
-'   without saving, then replaces the BankCells rows with the figures read
+'   Rejects this workbook. Reads the bank workbook as it is when the user
+'   has it open, otherwise opens it read-only. Scans each visible sheet
+'   whose template is C 80.00, C 81.00 or C 84.00; a second sheet of the
+'   same template is skipped, and C 82.00 / C 83.00 sheets (simplified
+'   NSFR) are reported as not imported. Closes the workbook without saving
+'   only if it opened it, then replaces the BankCells rows with the figures
+'   read
 '
 ' ERROR POLICY
 '   Contained: raises ERR_HOST internally for this workbook or when no
-'   figure is found; any error closes the bank workbook, restores the
-'   application settings and is returned as "FAIL: <description>"
+'   figure is found; any error closes the bank workbook if the import
+'   opened it, restores the application settings and is returned as
+'   "FAIL: <description> (<number>)"
 '
 ' DEPENDENCIES
-'   BeginOperation, EndOperation, SheetValues, TemplateOfSheet,
+'   BeginOperation, EndOperation, BookPath, SheetValues, TemplateOfSheet,
 '   ScanTemplateSheet, ReplaceBankCells
 '
 ' NOTES
@@ -672,11 +685,12 @@ Public Function ImportBankWorkbookFrom( _
 '   NSFR_Host_Main.ImportBankWorkbookFrom
 '
 ' STATE OWNERSHIP
-'   Opens and closes the bank workbook without saving; restores the
-'   application settings
+'   Opens and closes the bank workbook without saving; a workbook the user
+'   already has open is read as it is, unsaved changes included, and left
+'   open. Restores the application settings
 '
 ' UPDATED
-'   2026-11-05
+'   2026-12-07
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -685,6 +699,8 @@ Public Function ImportBankWorkbookFrom( _
     Const PROC_NAME             As String = "NSFR_Host_Main.ImportBankWorkbookFrom"
 
     Dim Book                    As Workbook     'Bank workbook
+    Dim Candidate               As Workbook     'An open workbook
+    Dim OpenedHere              As Boolean      'The import opened the bank workbook
     Dim Sheet                   As Worksheet    'One of its sheets
     Dim Values()                As Variant      'Sheet values from A1
     Dim Cells()                 As Variant      'Imported rows
@@ -707,8 +723,8 @@ Public Function ImportBankWorkbookFrom( _
 ' VALIDATE INPUTS
 '------------------------------------------------------------------------------
     'Reject this workbook
-        If StrComp(Path, ThisWorkbook.FullName, vbTextCompare) = 0 Then
-            Err.Raise ERR_HOST, "ImportBankWorkbookFrom", _
+        If StrComp(Path, BookPath(ThisWorkbook), vbTextCompare) = 0 Then
+            Err.Raise ERR_HOST, PROC_NAME, _
                 "Choose the bank's workbook, not this one."
         End If
 
@@ -717,8 +733,17 @@ Public Function ImportBankWorkbookFrom( _
 '------------------------------------------------------------------------------
     'Switch off screen updating, events and automatic calculation
         BeginOperation
-    'Open the bank workbook read-only, without updating its links
-        Set Book = Workbooks.Open(Filename:=Path, ReadOnly:=True, UpdateLinks:=0)
+    'Read the bank workbook as it is if the user has it open
+        For Each Candidate In Workbooks
+            If StrComp(BookPath(Candidate), Path, vbTextCompare) = 0 Then Set Book = Candidate
+        Next Candidate
+    'Otherwise open it read-only, without updating its links
+        If Book Is Nothing Then
+            Set Book = Workbooks.Open(Filename:=Path, ReadOnly:=True, UpdateLinks:=0)
+            OpenedHere = True
+        Else
+            Report = vbLf & "Read from the open workbook, unsaved changes included; left open"
+        End If
 
 '------------------------------------------------------------------------------
 ' READ THE TEMPLATE SHEETS
@@ -756,8 +781,8 @@ Public Function ImportBankWorkbookFrom( _
 '------------------------------------------------------------------------------
 ' CLOSE THE WORKBOOK
 '------------------------------------------------------------------------------
-    'Close the bank workbook without saving
-        Book.Close SaveChanges:=False
+    'Close the bank workbook without saving, only if the import opened it
+        If OpenedHere Then Book.Close SaveChanges:=False
         Set Book = Nothing
 
 '------------------------------------------------------------------------------
@@ -765,7 +790,7 @@ Public Function ImportBankWorkbookFrom( _
 '------------------------------------------------------------------------------
     'Fail when no figure was found
         If CellCount = 0 Then
-            Err.Raise ERR_HOST, "ImportBankWorkbookFrom", _
+            Err.Raise ERR_HOST, PROC_NAME, _
                 "No C 80.00, C 81.00 or C 84.00 figures found." & Report
         End If
     'Replace the BankCells rows
@@ -780,17 +805,8 @@ Public Function ImportBankWorkbookFrom( _
 '------------------------------------------------------------------------------
 ' EXIT PROCEDURE
 '------------------------------------------------------------------------------
-CleanUp:
-    'Close a bank workbook still open after an error; the primary error is kept
-        If Not Book Is Nothing Then
-            On Error Resume Next
-            Book.Close SaveChanges:=False
-            On Error GoTo 0
-        End If
     'Restore the application settings
         EndOperation
-    'Return a captured error instead of the summary
-        If ErrorNumber <> 0 Then ImportBankWorkbookFrom = "FAIL: " & ErrorDescription
     'Exit before the error handler
         Exit Function
 
@@ -802,8 +818,16 @@ ErrorHandler:
         ErrorNumber = Err.Number
     'Capture the error description
         ErrorDescription = Err.Description
-    'Clean up and return the error on the common exit path
-        Resume CleanUp
+    'Suppress cleanup errors
+        On Error Resume Next
+    'Close the bank workbook if the import opened it, then restore the application settings
+        If OpenedHere And Not Book Is Nothing Then Book.Close SaveChanges:=False
+        Set Book = Nothing
+        EndOperation
+    'Restore normal error handling
+        On Error GoTo 0
+    'Return the error instead of the summary
+        ImportBankWorkbookFrom = "FAIL: " & ErrorDescription & " (" & ErrorNumber & ")"
 
 End Function
 
@@ -827,8 +851,8 @@ Public Function ImportBankCsvFrom( _
 '     Full path of the CSV file
 '
 ' RETURNS
-'   "OK: ..." or "FAIL: ..."; malformed lines are counted and the first
-'   five named
+'   "OK: ..." or "FAIL: <description> (<number>)"; malformed lines are
+'   counted and the first five named
 '
 ' BEHAVIOR
 '   Reads the file line by line; each line ParseCsvLine accepts becomes a
@@ -839,7 +863,7 @@ Public Function ImportBankCsvFrom( _
 ' ERROR POLICY
 '   Contained: raises ERR_HOST internally when no figure is found; any
 '   error closes the file, restores the application settings and is
-'   returned as "FAIL: <description>"
+'   returned as "FAIL: <description> (<number>)"
 '
 ' DEPENDENCIES
 '   BeginOperation, EndOperation, ParseCsvLine, NewRow, ListAdd,
@@ -849,7 +873,7 @@ Public Function ImportBankCsvFrom( _
 '   Called by tools/lo_regression.py as NSFR_Host_Main.ImportBankCsvFrom
 '
 ' UPDATED
-'   2026-12-01
+'   2026-12-07
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -857,7 +881,8 @@ Public Function ImportBankCsvFrom( _
 '------------------------------------------------------------------------------
     Const PROC_NAME             As String = "NSFR_Host_Main.ImportBankCsvFrom"
 
-    Dim FileNumber              As Integer      'Open file
+    Dim FileNumber              As Integer      'File number
+    Dim FileOpen                As Boolean      'The file is open
     Dim LineText                As String       'One line
     Dim LineNumber              As Long         'Number of the line read
     Dim Cells()                 As Variant      'Imported rows
@@ -887,6 +912,7 @@ Public Function ImportBankCsvFrom( _
     'Open the file
         FileNumber = FreeFile
         Open Path For Input As #FileNumber
+        FileOpen = True
     'Keep each accepted line as a BankCells row; count and name the malformed ones
         Do While Not EOF(FileNumber)
             Line Input #FileNumber, LineText
@@ -906,13 +932,13 @@ Public Function ImportBankCsvFrom( _
         Loop
     'Close the file
         Close #FileNumber
-        FileNumber = 0
+        FileOpen = False
 
 '------------------------------------------------------------------------------
 ' STORE THE FIGURES
 '------------------------------------------------------------------------------
     'Fail when no figure was found
-        If CellCount = 0 Then Err.Raise ERR_HOST, "ImportBankCsvFrom", "No figures found in " & Path & BadText
+        If CellCount = 0 Then Err.Raise ERR_HOST, PROC_NAME, "No figures found in " & Path & BadText
     'Replace the BankCells rows
         ReplaceBankCells Cells, CellCount
 
@@ -926,13 +952,8 @@ Public Function ImportBankCsvFrom( _
 '------------------------------------------------------------------------------
 ' EXIT PROCEDURE
 '------------------------------------------------------------------------------
-CleanUp:
-    'Close a file still open after an error
-        If FileNumber <> 0 Then Close #FileNumber
     'Restore the application settings
         EndOperation
-    'Return a captured error instead of the summary
-        If ErrorNumber <> 0 Then ImportBankCsvFrom = "FAIL: " & ErrorDescription
     'Exit before the error handler
         Exit Function
 
@@ -944,8 +965,15 @@ ErrorHandler:
         ErrorNumber = Err.Number
     'Capture the error description
         ErrorDescription = Err.Description
-    'Clean up and return the error on the common exit path
-        Resume CleanUp
+    'Suppress cleanup errors
+        On Error Resume Next
+    'Close the file if it is still open, then restore the application settings
+        If FileOpen Then Close #FileNumber
+        EndOperation
+    'Restore normal error handling
+        On Error GoTo 0
+    'Return the error instead of the summary
+        ImportBankCsvFrom = "FAIL: " & ErrorDescription & " (" & ErrorNumber & ")"
 
 End Function
 
@@ -1314,6 +1342,31 @@ Private Sub ClearOutputSheets()
 
 End Sub
 
+Private Function BookPath( _
+    ByVal Book As Workbook) As String
+'
+'------------------------------------------------------------------------------
+'                           FULL PATH OF A WORKBOOK
+'------------------------------------------------------------------------------
+' PURPOSE
+'   The full path of a workbook, built from its folder and its name
+'
+' NOTES
+'   Not FullName: LibreOffice Basic, which runs the regression, returns
+'   only the file name there. For a saved workbook in Excel both agree
+'
+' UPDATED
+'   2026-12-07
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' RETURN VALUE
+'------------------------------------------------------------------------------
+    'Join the folder and the name
+        BookPath = Book.Path & Application.PathSeparator & Book.Name
+
+End Function
+
 Private Function WithSheet( _
     ByVal SheetName As String) As Worksheet
 '
@@ -1346,10 +1399,11 @@ Private Sub ClearBelow( _
 '   Clear the contents of a table below its header
 '
 ' NOTES
-'   Clears MAX_ROWS rows
+'   Clears down to the last used row of the sheet, so no stale row of an
+'   earlier, longer run is left
 '
 ' UPDATED
-'   2026-11-05
+'   2026-12-07
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -1358,13 +1412,18 @@ Private Sub ClearBelow( _
     Const PROC_NAME             As String = "NSFR_Host_Main.ClearBelow"
 
     Dim Sheet                   As Worksheet    'Sheet of the table
+    Dim LastRow                 As Long         'Last used row of the sheet
 
 '------------------------------------------------------------------------------
 ' CLEAR
 '------------------------------------------------------------------------------
-    'Clear MAX_ROWS rows below the header
+    'Find the last used row of the sheet
         Set Sheet = Header.Worksheet
-        Sheet.Range(Header.Offset(1, 0), Header.Offset(MAX_ROWS, Columns - 1)).ClearContents
+        LastRow = Sheet.UsedRange.Row + Sheet.UsedRange.Rows.Count - 1
+    'Clear every row from below the header to the last used row
+        If LastRow > Header.Row Then
+            Sheet.Range(Header.Offset(1, 0), Sheet.Cells(LastRow, Header.Column + Columns - 1)).ClearContents
+        End If
 
 End Sub
 
@@ -1434,7 +1493,8 @@ Private Sub WriteResults( _
 '     ASF, RSF and NSFR
 '
 '   Counts
-'     Accepted and rejected positions
+'     Accepted and rejected positions, overrides and derivative rows not
+'     booked
 '
 '   SummaryOut, SummaryRows
 '     C 84.00 values and their row count
@@ -1446,7 +1506,7 @@ Private Sub WriteResults( _
 '   Nothing
 '
 ' BEHAVIOR
-'   Writes the nine headline values; the totals only when the status is
+'   Writes the ten headline values; the totals only when the status is
 '   VALID, WITHHELD otherwise. Writes the C 84.00 values only when VALID,
 '   then the run information line with the time and the diagnostic counts
 '
@@ -1460,7 +1520,7 @@ Private Sub WriteResults( _
 '   None
 '
 ' UPDATED
-'   2026-11-05
+'   2026-12-07
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -1469,7 +1529,7 @@ Private Sub WriteResults( _
     Const PROC_NAME             As String = "NSFR_Host_Main.WriteResults"
 
     Dim Sheet                   As Worksheet    'Results sheet
-    Dim Values(1 To 9, 1 To 1)  As Variant      'Headline column
+    Dim Values(1 To 10, 1 To 1) As Variant      'Headline column
     Dim SummaryBlock()          As Variant      'C 84.00 values
     Dim RowIndex                As Long         'Row of SummaryOut
     Dim ColumnIndex             As Long         'Column of SummaryOut
@@ -1493,10 +1553,11 @@ Private Sub WriteResults( _
             Values(6, 1) = "WITHHELD"
             Values(7, 1) = "WITHHELD"
         End If
-    'Position counts
-        If UBound(Counts) >= 2 Then
+    'Position and derivative row counts
+        If UBound(Counts) >= 4 Then
             Values(8, 1) = Counts(1)
             Values(9, 1) = Counts(2)
+            Values(10, 1) = Counts(4)
         End If
         NamedCell("resValues").Value = Values
 
