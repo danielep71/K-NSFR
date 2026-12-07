@@ -109,6 +109,12 @@ compliance.
   the prototype's builder fills the template with the demo. The demo's
   minority interest takes a maturity date instead of a bucket override, so
   `FX-0002` now holds 54 positions (ratio 1.890026) (#137).
+- `tools/build_fixture_workbook.py` writes a registered fixture into the
+  workbook template, so that the engine can run it; the prototype's
+  LibreOffice regression runs `FX-0001` and `FX-0002` and compares their
+  status, totals and ratio with the expected result. This is no execution
+  evidence: a fixture is executed only by a recorded run on the supported
+  host (#138).
 
 <a id="v010"></a>
 
