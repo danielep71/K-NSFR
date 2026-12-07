@@ -208,9 +208,10 @@ The format under PROD-01 also carries the template layout that the
 reconciliation needs: each row's code, parent and memo rows, its amount and
 factor cells, and the C 84.00 map.
 
-No regulatory parameter set exists in this repository yet; the only one is the
-synthetic set of the neutral fixture FX-0001 (the non-admitted prototype's
-transcribed tables are not one; ADR-011). Regulatory values are reviewed under
+No regulatory parameter set exists in this repository yet. The synthetic set
+of the neutral fixture FX-0001 and the draft set of FX-0002, whose factors
+cite S-01 as verified in #132, are fixture data, not the reviewed set of
+PROD-01 (ADR-011). Regulatory values are reviewed under
 [PROD-01](../BACKLOG.md#later-calculation-work) and cited through the
 register, as [AGENTS.md](../../AGENTS.md#what-the-documentation-describes)
 requires. The engine rejects a run whose parameter set is unknown, does not

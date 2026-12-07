@@ -14,7 +14,8 @@ result is derived and how an engine result is compared with it. The
 machine-readable form is [fixture-v2.json](fixture-v2.json);
 `tools/check_fixtures.py` (gate `fixtures`) checks every fixture under
 [`tests/fixtures/`](../../tests/fixtures) against it. The repository holds
-these rules and one [neutral example](#neutral-example) only. Validating
+these rules, one [neutral example](#neutral-example) and one validation fixture
+from the [prototype's demo](#prototype-demo). Validating
 production numbers belongs to the [later calculation work](../BACKLOG.md#later-calculation-work):
 PROD-01 admits the parameters, PROD-02 the validation and classification,
 PROD-03 the aggregation and the ratio, and PROD-04 the end-to-end validation.
@@ -253,7 +254,7 @@ already cover contract-stage validation.
 | Area | Case | Expected | Status |
 | --- | --- | --- | --- |
 | Valid | Both sides, dated, undated and encumbered positions, a maturity on the one-year boundary, a zero factor, rows out of order | `ok` with totals and ratio | Registered: `FX-0001`, neutral |
-| Valid | The same with cited factors | `ok` | Planned: PROD-02, after PROD-01 |
+| Valid | The same with cited factors | `ok` | Registered: `FX-0002`, from the prototype's demo, with a draft parameter set (#136); a reviewed parameter set comes with PROD-01 |
 | Invalid | Every contract error | The contract diagnostics | Covered by the [contract examples](../contracts/CONTRACTS.md#synthetic-examples) |
 | Parameters | The parameter set differs from the run | `NSFR-E014` | Planned: PROD-02 |
 | Parameters | An undefined category; a category of the other side; an undated position without an undated bucket; a missing row or factor | `NSFR-E015`; `NSFR-E020`; `NSFR-E021`; `NSFR-E022` | Planned: PROD-02; the checker's own tests cover the rules |
@@ -262,7 +263,7 @@ already cover contract-stage validation.
 | Maturity boundary | Maturity date equal to the as-of date; the day before | Accepted; `NSFR-E008` | Accepted case planned: PROD-02; rejection of an earlier date covered by the contract examples, the day-before boundary planned: PROD-02 |
 | Maturity boundary | Residual maturity on each band boundary of the parameter set, and one day either side | The band of each side | Planned: PROD-02 |
 | Encumbrance boundary | End date equal to the as-of date, on each band boundary and one day either side | The band of each side | Planned: PROD-02 |
-| Classification | Each bucket rule; an encumbered position in each band; an encumbered ASF position | The row and bucket of each case; `NSFR-E017` | `NSFR-E017` covered by the contract examples; rows and buckets planned: PROD-02 |
+| Classification | Each bucket rule; an encumbered position in each band; an encumbered ASF position | The row and bucket of each case; `NSFR-E017` | `NSFR-E017` covered by the contract examples. `FX-0002` covers the four bucket rules, undated positions and encumbrance for six months to one year and for one year or more; the rest is planned: PROD-02 |
 | Currency and entity | Another currency; the consolidated basis | `NSFR-E007`; `NSFR-E012` | Covered by the contract examples. A second entity cannot occur: the run has one row (`NSFR-E013`) |
 | Range | Amounts at the contract maximum with factor 1; totals and a ratio beyond `Decimal` | Exact totals; `NSFR-E023` | Planned: PROD-03; the prototype's LibreOffice regression rejects an amount of 10<sup>23</sup> (#134) |
 | Rounding | Quotients exactly on a half at the seventh decimal, with an odd and an even sixth digit; quotients one unit either side | Half-even; no double rounding | Planned: PROD-03 |
@@ -286,6 +287,39 @@ out by hand:
 The `fixtures` gate re-derives these values. The fixture stays `draft`
 until I review it, and `not-executed` until the engine exists. It shows the
 format only and is no evidence of any NSFR treatment.
+
+<a id="prototype-demo"></a>
+
+## 🧪 Prototype demo
+
+[`tests/fixtures/prototype-demo/`](../../tests/fixtures/prototype-demo) is
+`FX-0002`, a validation fixture (#136). It holds the positions of the
+prototype's synthetic demo that contract 2.1.0 and these rules can hold, and
+a parameter set with the categories and rows they use; every category, row
+and band cites S-01 with the locators verified in #132. Seven positions are
+left out and named in the fixture: four derivative inputs, since these rules
+hold no derivatives table; two positions on rows whose factor the competent
+authority sets; and one with a bucket override, which contract 2.0.0 removed.
+
+Its expected result comes from the prototype's Python reference
+`nsfr_reference.py`, which shares no code with the VBA:
+
+- available stable funding is 4,665,500,000;
+- required stable funding is 2,476,950,000;
+- the ratio is 1.883566.
+
+`python prototype/tests/derivations/prototype/make_fixture.py` writes the
+fixture, and `--check` compares it with the committed one; the description
+records the reference's SHA-256. The `fixtures` gate re-derives every
+weighted amount and total independently. The fixture stays `draft` until I
+review it, and `not-executed` until the engine runs it. Its parameter set is
+`draft`, not the reviewed set of PROD-01.
+
+Of the case plan, `FX-0002` registers the valid case with cited factors and
+part of the classification cases. The demo covers none of the others: the
+parameter mismatches, the zero numerator and denominator, the maturity and
+encumbrance boundaries, the range, the rounding ties, the row order and the
+round trip stay planned under PROD-02 and PROD-03.
 
 <a id="changing-the-rules"></a>
 

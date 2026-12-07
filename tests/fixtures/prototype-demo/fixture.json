@@ -1,0 +1,369 @@
+{
+ "fixture_schema_version": 2,
+ "fixture_id": "FX-0002",
+ "title": "Prototype demo: synthetic positions with factors cited from S-01",
+ "kind": "validation",
+ "contract_version": "2.1.0",
+ "inputs": {
+  "run": "run.csv",
+  "positions": "positions.csv",
+  "parameters": "parameters.json"
+ },
+ "provenance": {
+  "data": "synthetic",
+  "author": "danielep71",
+  "created": "2026-12-07",
+  "sources": [
+   "S-01 Articles 428k to 428ah, consolidated version 02013R0575-20260626, as verified in #132"
+  ],
+  "note": "The 53 positions of the prototype's synthetic demo that contract 2.1.0 and the fixture rules can hold. Left out: A024 (a row whose factor the competent authority sets); A025 (a derivative input); A026 (a derivative input); A027 (a derivative input); A028 (a derivative input); L012 (a row whose factor the competent authority sets); L022 (a bucket or factor override)."
+ },
+ "derivation": {
+  "method": "independent-tool",
+  "independent_of_implementation": true,
+  "description": "Derived by the prototype's Python reference nsfr_reference.py (SHA-256 3742955104f73a249514ac06ee1b3d9390091e028a7cbdd41ee6c7a6ffd1bd31), which shares no code with the VBA, with: python prototype/tests/derivations/prototype/make_fixture.py. Each weighted amount is the reference's amount x factor; the totals are their exact sums by side; the ratio is ASF / RSF rounded half-even once to six decimals.",
+  "weighted": [
+   {
+    "record_id": "A001",
+    "amount": "420000000",
+    "factor": "0",
+    "weighted": "0"
+   },
+   {
+    "record_id": "A002",
+    "amount": "1150000000",
+    "factor": "0",
+    "weighted": "0"
+   },
+   {
+    "record_id": "A003",
+    "amount": "200000000",
+    "factor": "0.5",
+    "weighted": "100000000"
+   },
+   {
+    "record_id": "A004",
+    "amount": "300000000",
+    "factor": "1",
+    "weighted": "300000000"
+   },
+   {
+    "record_id": "A005",
+    "amount": "80000000",
+    "factor": "0.07",
+    "weighted": "5600000"
+   },
+   {
+    "record_id": "A006",
+    "amount": "60000000",
+    "factor": "0.15",
+    "weighted": "9000000"
+   },
+   {
+    "record_id": "A007",
+    "amount": "25000000",
+    "factor": "0.5",
+    "weighted": "12500000"
+   },
+   {
+    "record_id": "A008",
+    "amount": "15000000",
+    "factor": "0.5",
+    "weighted": "7500000"
+   },
+   {
+    "record_id": "A009",
+    "amount": "45000000",
+    "factor": "0.85",
+    "weighted": "38250000"
+   },
+   {
+    "record_id": "A010",
+    "amount": "12000000",
+    "factor": "1",
+    "weighted": "12000000"
+   },
+   {
+    "record_id": "A011",
+    "amount": "14000000",
+    "factor": "0.5",
+    "weighted": "7000000"
+   },
+   {
+    "record_id": "A012",
+    "amount": "90000000",
+    "factor": "0",
+    "weighted": "0"
+   },
+   {
+    "record_id": "A013",
+    "amount": "40000000",
+    "factor": "0.05",
+    "weighted": "2000000"
+   },
+   {
+    "record_id": "A014",
+    "amount": "35000000",
+    "factor": "0.1",
+    "weighted": "3500000"
+   },
+   {
+    "record_id": "A015",
+    "amount": "10000000",
+    "factor": "0.5",
+    "weighted": "5000000"
+   },
+   {
+    "record_id": "A016",
+    "amount": "950000000",
+    "factor": "0.65",
+    "weighted": "617500000"
+   },
+   {
+    "record_id": "A017",
+    "amount": "40000000",
+    "factor": "0.5",
+    "weighted": "20000000"
+   },
+   {
+    "record_id": "A018",
+    "amount": "400000000",
+    "factor": "1",
+    "weighted": "400000000"
+   },
+   {
+    "record_id": "A019",
+    "amount": "520000000",
+    "factor": "0.85",
+    "weighted": "442000000"
+   },
+   {
+    "record_id": "A020",
+    "amount": "130000000",
+    "factor": "0.5",
+    "weighted": "65000000"
+   },
+   {
+    "record_id": "A021",
+    "amount": "210000000",
+    "factor": "0.5",
+    "weighted": "105000000"
+   },
+   {
+    "record_id": "A022",
+    "amount": "75000000",
+    "factor": "0.65",
+    "weighted": "48750000"
+   },
+   {
+    "record_id": "A023",
+    "amount": "18000000",
+    "factor": "0.1",
+    "weighted": "1800000"
+   },
+   {
+    "record_id": "A029",
+    "amount": "11000000",
+    "factor": "0.85",
+    "weighted": "9350000"
+   },
+   {
+    "record_id": "A030",
+    "amount": "5000000",
+    "factor": "0.85",
+    "weighted": "4250000"
+   },
+   {
+    "record_id": "A031",
+    "amount": "22000000",
+    "factor": "0",
+    "weighted": "0"
+   },
+   {
+    "record_id": "A032",
+    "amount": "140000000",
+    "factor": "1",
+    "weighted": "140000000"
+   },
+   {
+    "record_id": "A033",
+    "amount": "95000000",
+    "factor": "1",
+    "weighted": "95000000"
+   },
+   {
+    "record_id": "A034",
+    "amount": "18000000",
+    "factor": "0.5",
+    "weighted": "9000000"
+   },
+   {
+    "record_id": "O001",
+    "amount": "300000000",
+    "factor": "0.05",
+    "weighted": "15000000"
+   },
+   {
+    "record_id": "O002",
+    "amount": "24000000",
+    "factor": "0.075",
+    "weighted": "1800000"
+   },
+   {
+    "record_id": "O003",
+    "amount": "3000000",
+    "factor": "0.05",
+    "weighted": "150000"
+   },
+   {
+    "record_id": "L001",
+    "amount": "480000000",
+    "factor": "1",
+    "weighted": "480000000"
+   },
+   {
+    "record_id": "L002",
+    "amount": "100000000",
+    "factor": "1",
+    "weighted": "100000000"
+   },
+   {
+    "record_id": "L003",
+    "amount": "20000000",
+    "factor": "0.5",
+    "weighted": "10000000"
+   },
+   {
+    "record_id": "L004",
+    "amount": "1600000000",
+    "factor": "0.95",
+    "weighted": "1520000000"
+   },
+   {
+    "record_id": "L005",
+    "amount": "150000000",
+    "factor": "1",
+    "weighted": "150000000"
+   },
+   {
+    "record_id": "L006",
+    "amount": "700000000",
+    "factor": "0.9",
+    "weighted": "630000000"
+   },
+   {
+    "record_id": "L007",
+    "amount": "120000000",
+    "factor": "1",
+    "weighted": "120000000"
+   },
+   {
+    "record_id": "L008",
+    "amount": "560000000",
+    "factor": "0.5",
+    "weighted": "280000000"
+   },
+   {
+    "record_id": "L009",
+    "amount": "90000000",
+    "factor": "0.5",
+    "weighted": "45000000"
+   },
+   {
+    "record_id": "L010",
+    "amount": "70000000",
+    "factor": "0.5",
+    "weighted": "35000000"
+   },
+   {
+    "record_id": "L011",
+    "amount": "25000000",
+    "factor": "0.5",
+    "weighted": "12500000"
+   },
+   {
+    "record_id": "L013",
+    "amount": "250000000",
+    "factor": "1",
+    "weighted": "250000000"
+   },
+   {
+    "record_id": "L014",
+    "amount": "180000000",
+    "factor": "0",
+    "weighted": "0"
+   },
+   {
+    "record_id": "L015",
+    "amount": "60000000",
+    "factor": "0.5",
+    "weighted": "30000000"
+   },
+   {
+    "record_id": "L016",
+    "amount": "40000000",
+    "factor": "0.5",
+    "weighted": "20000000"
+   },
+   {
+    "record_id": "L017",
+    "amount": "900000000",
+    "factor": "1",
+    "weighted": "900000000"
+   },
+   {
+    "record_id": "L018",
+    "amount": "150000000",
+    "factor": "0.5",
+    "weighted": "75000000"
+   },
+   {
+    "record_id": "L019",
+    "amount": "110000000",
+    "factor": "0",
+    "weighted": "0"
+   },
+   {
+    "record_id": "L020",
+    "amount": "15000000",
+    "factor": "0",
+    "weighted": "0"
+   },
+   {
+    "record_id": "L021",
+    "amount": "8000000",
+    "factor": "1",
+    "weighted": "8000000"
+   },
+   {
+    "record_id": "L023",
+    "amount": "60000000",
+    "factor": "0",
+    "weighted": "0"
+   }
+  ],
+  "available_stable_funding": "4665500000.00000000",
+  "required_stable_funding": "2476950000.00000000"
+ },
+ "expected": {
+  "status": "ok",
+  "input_fingerprint": "38aa6213c6739714fd7ae25ff1c1c46655c5d89dc73c74592dee557e12692fd6",
+  "available_stable_funding": "4665500000.00000000",
+  "required_stable_funding": "2476950000.00000000",
+  "ratio": "1.883566",
+  "diagnostics": []
+ },
+ "comparison": {
+  "default": "exact",
+  "exceptions": []
+ },
+ "review": {
+  "status": "draft",
+  "reviewer": null,
+  "date": null
+ },
+ "execution": {
+  "status": "not-executed",
+  "runs": []
+ }
+}
