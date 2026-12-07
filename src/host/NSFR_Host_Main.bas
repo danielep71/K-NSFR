@@ -44,7 +44,8 @@ Option Explicit
 '   Workbook buttons and tools/lo_regression.py call the public procedures
 '   by name. The cleanup in each error handler cannot fail by construction
 '   (a file or workbook is closed only once the procedure has opened it;
-'   EndOperation contains its own errors): LibreOffice Basic, which runs
+'   EndOperation reports a setting it could not restore instead of
+'   raising): LibreOffice Basic, which runs
 '   the regression, does not suppress an error raised inside an active
 '   handler, even under On Error Resume Next
 '
@@ -99,6 +100,12 @@ Option Explicit
     Private Const DT_POSITIVE_FV        As Long = 4                         'positive_fair_value; 5 to 7 follow
     Private Const DT_SOURCE_RECORD      As Long = 8                         'source_record
     Private Const DT_COLUMNS            As Long = 8                         'Width of the derivatives table
+
+    'Settings RestoreSetting restores
+    Private Const RS_CALCULATION        As Long = 1                         'Calculation
+    Private Const RS_EVENTS             As Long = 2                         'EnableEvents
+    Private Const RS_SCREEN             As Long = 3                         'ScreenUpdating
+    Private Const RS_RECALCULATE        As Long = 4                         'Application.Calculate
 
 '------------------------------------------------------------------------------
 ' PRIVATE STATE
@@ -260,6 +267,7 @@ Public Function RunNSFR_Silent() As String
     Dim Result                  As CRunResult   'Typed result of NSFR_API_Run
     Dim ErrorNumber             As Long         'Captured error number
     Dim ErrorDescription        As String       'Captured error description
+    Dim RestoreNote             As String       'Settings EndOperation could not restore
 
 '------------------------------------------------------------------------------
 ' INITIALIZE
@@ -365,8 +373,8 @@ Public Function RunNSFR_Silent() As String
 '------------------------------------------------------------------------------
 ' EXIT PROCEDURE
 '------------------------------------------------------------------------------
-    'Restore the application settings
-        EndOperation
+    'Restore the application settings and report any not restored
+        RunNSFR_Silent = RunNSFR_Silent & EndOperation()
     'Release the request and the result
         Set Request = Nothing
         Set Result = Nothing
@@ -384,13 +392,13 @@ ErrorHandler:
     'Suppress cleanup errors
         On Error Resume Next
     'Restore the application settings and release the request and the result
-        EndOperation
+        RestoreNote = EndOperation()
         Set Request = Nothing
         Set Result = Nothing
     'Restore normal error handling
         On Error GoTo 0
     'Return the error instead of the summary
-        RunNSFR_Silent = "FAIL: " & ErrorDescription & " (" & ErrorNumber & ")"
+        RunNSFR_Silent = "FAIL: " & ErrorDescription & " (" & ErrorNumber & ")" & RestoreNote
 
 End Function
 
@@ -437,6 +445,7 @@ Public Sub ClearOutputs()
 
     Dim ErrorNumber             As Long         'Captured error number
     Dim ErrorDescription        As String       'Captured error description
+    Dim RestoreNote             As String       'Settings EndOperation could not restore
 
 '------------------------------------------------------------------------------
 ' INITIALIZE
@@ -455,8 +464,9 @@ Public Sub ClearOutputs()
 '------------------------------------------------------------------------------
 ' EXIT PROCEDURE
 '------------------------------------------------------------------------------
-    'Restore the application settings
-        EndOperation
+    'Restore the application settings and report any not restored
+        RestoreNote = EndOperation()
+        If Len(RestoreNote) > 0 Then MsgBox "Outputs cleared" & RestoreNote, vbExclamation, APP_TITLE
     'Exit before the error handler
         Exit Sub
 
@@ -471,11 +481,11 @@ ErrorHandler:
     'Suppress cleanup errors
         On Error Resume Next
     'Restore the application settings
-        EndOperation
+        RestoreNote = EndOperation()
     'Restore normal error handling
         On Error GoTo 0
     'Show the error
-        MsgBox "Clear stopped: " & ErrorDescription & " (" & ErrorNumber & ")", vbExclamation, APP_TITLE
+        MsgBox "Clear stopped: " & ErrorDescription & " (" & ErrorNumber & ")" & RestoreNote, vbExclamation, APP_TITLE
 
 End Sub
 
@@ -730,6 +740,7 @@ Public Function ImportBankWorkbookFrom( _
     Dim Seen                    As String       'Templates already imported
     Dim ErrorNumber             As Long         'Captured error number
     Dim ErrorDescription        As String       'Captured error description
+    Dim RestoreNote             As String       'Settings EndOperation could not restore
 
 '------------------------------------------------------------------------------
 ' INITIALIZE
@@ -823,8 +834,8 @@ Public Function ImportBankWorkbookFrom( _
 '------------------------------------------------------------------------------
 ' EXIT PROCEDURE
 '------------------------------------------------------------------------------
-    'Restore the application settings
-        EndOperation
+    'Restore the application settings and report any not restored
+        ImportBankWorkbookFrom = ImportBankWorkbookFrom & EndOperation()
     'Exit before the error handler
         Exit Function
 
@@ -841,11 +852,11 @@ ErrorHandler:
     'Close the bank workbook if the import opened it, then restore the application settings
         If OpenedHere And Not Book Is Nothing Then Book.Close SaveChanges:=False
         Set Book = Nothing
-        EndOperation
+        RestoreNote = EndOperation()
     'Restore normal error handling
         On Error GoTo 0
     'Return the error instead of the summary
-        ImportBankWorkbookFrom = "FAIL: " & ErrorDescription & " (" & ErrorNumber & ")"
+        ImportBankWorkbookFrom = "FAIL: " & ErrorDescription & " (" & ErrorNumber & ")" & RestoreNote
 
 End Function
 
@@ -915,6 +926,7 @@ Public Function ImportBankCsvFrom( _
     Dim BadText                 As String       'First malformed lines
     Dim ErrorNumber             As Long         'Captured error number
     Dim ErrorDescription        As String       'Captured error description
+    Dim RestoreNote             As String       'Settings EndOperation could not restore
 
 '------------------------------------------------------------------------------
 ' INITIALIZE
@@ -970,8 +982,8 @@ Public Function ImportBankCsvFrom( _
 '------------------------------------------------------------------------------
 ' EXIT PROCEDURE
 '------------------------------------------------------------------------------
-    'Restore the application settings
-        EndOperation
+    'Restore the application settings and report any not restored
+        ImportBankCsvFrom = ImportBankCsvFrom & EndOperation()
     'Exit before the error handler
         Exit Function
 
@@ -987,11 +999,11 @@ ErrorHandler:
         On Error Resume Next
     'Close the file if it is still open, then restore the application settings
         If FileOpen Then Close #FileNumber
-        EndOperation
+        RestoreNote = EndOperation()
     'Restore normal error handling
         On Error GoTo 0
     'Return the error instead of the summary
-        ImportBankCsvFrom = "FAIL: " & ErrorDescription & " (" & ErrorNumber & ")"
+        ImportBankCsvFrom = "FAIL: " & ErrorDescription & " (" & ErrorNumber & ")" & RestoreNote
 
 End Function
 
@@ -1270,7 +1282,7 @@ Private Function NamedCell( _
 '   Raises ERR_HOST naming the missing name
 '
 ' UPDATED
-'   2026-11-05
+'   2026-12-07
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -1278,18 +1290,22 @@ Private Function NamedCell( _
 '------------------------------------------------------------------------------
     Const PROC_NAME             As String = "NSFR_Host_Main.NamedCell"
 
+    Dim Item                    As Name         'A workbook name
     Dim Found                   As Range        'Referenced cell
 
 '------------------------------------------------------------------------------
 ' FIND THE CELL
 '------------------------------------------------------------------------------
-    'Look the name up; a missing name is reported below
-        On Error Resume Next
-        Set Found = ThisWorkbook.Names(NameText).RefersToRange
-        On Error GoTo 0
+    'Look the name up among the workbook names, so that a missing name raises nothing here
+        For Each Item In ThisWorkbook.Names
+            If StrComp(Item.Name, NameText, vbTextCompare) = 0 Then
+                Set Found = Item.RefersToRange
+                Exit For
+            End If
+        Next Item
     'Fail on a missing name
         If Found Is Nothing Then
-            Err.Raise ERR_HOST, "NamedCell", _
+            Err.Raise ERR_HOST, PROC_NAME, _
                 "Workbook name '" & NameText & "' is missing: rebuild the template."
         End If
 
@@ -1971,7 +1987,7 @@ Private Sub BeginOperation()
 
 End Sub
 
-Private Sub EndOperation()
+Private Function EndOperation() As String
 
 '
 '------------------------------------------------------------------------------
@@ -1980,27 +1996,126 @@ Private Sub EndOperation()
 ' PURPOSE
 '   Restore the captured settings, each independently, and recalculate
 '
+' RETURNS
+'   An empty text when every setting is restored; otherwise
+'   " | settings not restored: " and the settings that failed, for the
+'   caller to append to its result
+'
 ' ERROR POLICY
-'   Best-effort: each restore is attempted even if another fails; does
-'   nothing when no settings are captured
+'   Contained: RestoreSetting attempts each restore even if another fails
+'   and reports a failure instead of raising; does nothing when no settings
+'   are captured
+'
+' DEPENDENCIES
+'   RestoreSetting
 '
 ' UPDATED
-'   2026-11-05
+'   2026-12-07
 '------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Dim Failed                  As String       'Settings not restored, comma-led
 
 '------------------------------------------------------------------------------
 ' RESTORE
 '------------------------------------------------------------------------------
     'Do nothing unless BeginOperation captured the settings
-        If Not mStateCaptured Then Exit Sub
+        If Not mStateCaptured Then Exit Function
     'Attempt each restore even if another fails, then recalculate
-        On Error Resume Next
-        Application.Calculation = mSavedCalc
-        Application.EnableEvents = mSavedEvents
-        Application.ScreenUpdating = mSavedScreen
-        Application.Calculate
-        On Error GoTo 0
+        If Not RestoreSetting(RS_CALCULATION) Then Failed = Failed & ", Calculation"
+        If Not RestoreSetting(RS_EVENTS) Then Failed = Failed & ", EnableEvents"
+        If Not RestoreSetting(RS_SCREEN) Then Failed = Failed & ", ScreenUpdating"
+        If Not RestoreSetting(RS_RECALCULATE) Then Failed = Failed & ", recalculation"
     'Mark the settings as restored
         mStateCaptured = False
 
-End Sub
+'------------------------------------------------------------------------------
+' RETURN VALUE
+'------------------------------------------------------------------------------
+    'Name the settings that failed
+        If Len(Failed) > 0 Then EndOperation = " | settings not restored: " & Mid$(Failed, 3)
+
+End Function
+
+Private Function RestoreSetting( _
+    ByVal Setting As Long) As Boolean
+'
+'------------------------------------------------------------------------------
+'                       RESTORE ONE APPLICATION SETTING
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Restore one captured setting, or recalculate
+'
+' WHY THIS EXISTS
+'   Each restore needs its own handler, so that one failure neither stops
+'   the others nor needs On Error Resume Next outside an error handler
+'
+' INPUTS
+'   Setting
+'     RS_CALCULATION, RS_EVENTS, RS_SCREEN or RS_RECALCULATE
+'
+' RETURNS
+'   True when the setting is restored
+'
+' BEHAVIOR
+'   Writes the value BeginOperation captured, or recalculates
+'
+' ERROR POLICY
+'   Contained: a failure returns False for EndOperation to report
+'
+' DEPENDENCIES
+'   The settings captured by BeginOperation
+'
+' NOTES
+'   None
+'
+' UPDATED
+'   2026-12-07
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Const PROC_NAME             As String = "NSFR_Host_Main.RestoreSetting"
+
+'------------------------------------------------------------------------------
+' INITIALIZE
+'------------------------------------------------------------------------------
+    'Contain a failed restore
+        On Error GoTo ErrorHandler
+
+'------------------------------------------------------------------------------
+' RESTORE
+'------------------------------------------------------------------------------
+    'Restore the setting named by the caller
+        Select Case Setting
+            Case RS_CALCULATION
+                Application.Calculation = mSavedCalc
+            Case RS_EVENTS
+                Application.EnableEvents = mSavedEvents
+            Case RS_SCREEN
+                Application.ScreenUpdating = mSavedScreen
+            Case RS_RECALCULATE
+                Application.Calculate
+            Case Else
+                Err.Raise ERR_HOST, PROC_NAME, "Unknown setting " & Setting
+        End Select
+
+'------------------------------------------------------------------------------
+' EXIT PROCEDURE
+'------------------------------------------------------------------------------
+    'Report the restore
+        RestoreSetting = True
+    'Exit before the error handler
+        Exit Function
+
+'------------------------------------------------------------------------------
+' ERROR HANDLER
+'------------------------------------------------------------------------------
+ErrorHandler:
+    'Report the failed restore
+        RestoreSetting = False
+
+End Function

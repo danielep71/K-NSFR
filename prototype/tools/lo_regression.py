@@ -3,7 +3,7 @@
 Not a substitute for Excel: LibreOffice runs the exported VBA with
 `Option VBASupport 1`, which is close to, but not, the VBE. It is the check
 that runs without Excel: it loads templates/NSFR_Template.xlsx, inserts the
-modules of src/ into the document's Basic library and runs these cases:
+modules of the repository's src/ into the document's Basic library and runs these cases:
 
 1. demo      NSFR_Host_Main.RunNSFR_Silent on the demo, after a stale
              value is left on Checks below any earlier limit; Results, C80,
@@ -69,6 +69,8 @@ from com.sun.star.beans import PropertyValue  # type: ignore[import-not-found,un
 from com.sun.star.script import ModuleInfo  # type: ignore[import-not-found,unused-ignore]
 
 ROOT = Path(__file__).resolve().parents[1]
+# The admitted modules are in the repository's src/ (#137), in the order LibreOffice needs.
+REPO = ROOT.parent
 MODULES = ["src/core/NSFR_Core_Config.bas", "src/core/NSFR_Core_Util.bas", "src/core/NSFR_Core_Engine.bas",
            "src/core/NSFR_Core_Reconcile.bas", "src/core/NSFR_Core_Import.bas", "src/api/CRunRequest.cls",
            "src/api/CRunResult.cls", "src/api/NSFR_API_Functions.bas", "src/host/NSFR_Host_Main.bas"]
@@ -130,7 +132,7 @@ class Office:
         lib = doc.BasicLibraries.getByName("Standard") if doc.BasicLibraries.hasByName("Standard") \
             else doc.BasicLibraries.createLibrary("Standard")
         for module in MODULES:
-            source = (ROOT / module).read_text(encoding="ascii")
+            source = (REPO / module).read_text(encoding="ascii")
             name = re.search(r'Attribute VB_Name = "([^"]+)"', source)
             assert name is not None, module
             if module.endswith(".cls"):

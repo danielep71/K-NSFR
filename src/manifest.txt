@@ -5,3 +5,12 @@
 NSFR_Host_Sync src/host/NSFR_Host_Sync.bas
 Test_NSFR_Harness tests/core/Test_NSFR_Harness.bas
 Test_NSFR_HarnessSelfTest tests/core/Test_NSFR_HarnessSelfTest.bas
+NSFR_Core_Config src/core/NSFR_Core_Config.bas
+NSFR_Core_Engine src/core/NSFR_Core_Engine.bas
+NSFR_Core_Import src/core/NSFR_Core_Import.bas
+NSFR_Core_Reconcile src/core/NSFR_Core_Reconcile.bas
+NSFR_Core_Util src/core/NSFR_Core_Util.bas
+CRunRequest src/api/CRunRequest.cls
+CRunResult src/api/CRunResult.cls
+NSFR_API_Functions src/api/NSFR_API_Functions.bas
+NSFR_Host_Main src/host/NSFR_Host_Main.bas
