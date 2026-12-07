@@ -233,8 +233,10 @@ stops and writes no record. For each fixture it writes the workbook in a
 staging folder outside the repository, opens it in Excel, saves it as
 `.xlsm`, imports CR LF copies of every component of `src/manifest.txt`,
 compiles the project, runs `NSFR_Host_Main.RunNSFR_Silent` and reads the
-Results sheet. It then closes the workbook without saving, quits Excel and
-checks that the worktree is still clean.
+Results sheet. It then closes the workbook without saving, quits Excel,
+checks that the worktree is still clean, writes the record and validates it
+with `check_host_evidence.py`. It exits with 1 when a fixture did not pass or
+the gate rejects the record: do not propose a rejected record.
 
 The gate compares `observed` with the fixture's expected result at the
 candidate again: the outcome must begin

@@ -29,9 +29,10 @@
          ratio as the fixture writes them;
        - cleanup: the workbook is closed without saving;
     4. quits Excel and checks that the worktree is still clean;
-    5. writes tests/evidence/fixtures/<SHA>.json and, when Python validates
-       it, runs tools/check_host_evidence.py; prints a summary and removes
-       the staging folder unless -Keep is given.
+    5. writes tests/evidence/fixtures/<SHA>.json, validates it with
+       tools/check_host_evidence.py, prints a summary and removes the
+       staging folder unless -Keep is given. The script exits with 1 when a
+       fixture did not pass or the gate rejects the record.
 
     Excel writes each total to a worksheet cell, which holds 15 significant
     digits: a total with more cannot be compared exactly and fails.
@@ -410,11 +411,15 @@ Write-Host "Record written to tests\evidence\fixtures\$sha.json"
 
 $validation = Invoke-Python @('tools/check_host_evidence.py')
 Write-Host $validation.Text
-Write-Host 'Propose the record in a pull request that adds only the record.'
+if ($validation.Code -eq 0) {
+    Write-Host 'Propose the record in a pull request that adds only the record.'
+} else {
+    Write-Warning 'The host-evidence gate rejects the record: do not propose it until the findings above are fixed.'
+}
 
 if ($Keep) {
     Write-Host "Staging folder kept: $script:Staging"
 } else {
     Remove-Item -Path $script:Staging -Recurse -Force
 }
-if ($result -ne 'PASS') { exit 1 }
+if ($result -ne 'PASS' -or $validation.Code -ne 0) { exit 1 }

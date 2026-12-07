@@ -550,7 +550,8 @@ class HostEvidenceTests(unittest.TestCase):
         for needed in ("tests\\evidence\\fixtures\\$sha.json", "tools/build_fixture_workbook.py",
                        "src\\manifest.txt", "NSFR_Host_Main.RunNSFR_Silent", "'resValues'",
                        "ConvertTo-Json -InputObject $record", "New-Object Text.UTF8Encoding $false",
-                       "$workbook.Close($false)", "if ($result -ne 'PASS') { exit 1 }"):
+                       "$workbook.Close($false)",
+                       "if ($result -ne 'PASS' -or $validation.Code -ne 0) { exit 1 }"):
             self.assertIn(needed, script)
         # It never changes Trust Center or macro settings.
         for forbidden in ("AccessVBOM", "Set-ItemProperty", "New-ItemProperty", "Remove-ItemProperty",
