@@ -1,0 +1,3332 @@
+{
+ "description": "Verification of regulatory-tables.json against the source register (#132): each factor with its S-01 locator, the standard factor of the R-02 template, and a status.",
+ "verified_on": "2026-12-07",
+ "sources": {
+  "S-01": "Regulation (EU) No 575/2013, consolidated version 02013R0575-20260626, Part Six Title IV",
+  "S-03": "Regulation (EU) 2025/1215: Article 510 as amended sets no factor; paragraphs 7 and 8 are deleted",
+  "R-02": "Implementing Regulation (EU) 2024/3117, Annex I, templates C 80.00, C 81.00 and C 84.00 (OJ L, 27.12.2024, pp. 177-179)"
+ },
+ "buckets": [
+  "<6M",
+  "6M-1Y",
+  ">=1Y",
+  "HQLA"
+ ],
+ "statuses": {
+  "verified": "Every factor equals the S-01 provision named in locators, and the R-02 standard factor",
+  "verified; differs from R-02": "Every factor equals S-01; the R-02 standard factor differs, see note",
+  "competent-authority": "S-01 leaves the factor to the competent authority",
+  "unresolved": "No S-01 provision fixes the factor; not used by any expected result",
+  "memo": "No factor of its own",
+  "aggregate": "Sum of its children; no factor"
+ },
+ "rows": [
+  {
+   "template": "C 80.00",
+   "row": "0010",
+   "id": "1",
+   "kind": "AGG",
+   "factors": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "r02_standard": null,
+   "status": "aggregate"
+  },
+  {
+   "template": "C 80.00",
+   "row": "0020",
+   "id": "1.1",
+   "kind": "AGG",
+   "factors": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "r02_standard": null,
+   "status": "aggregate"
+  },
+  {
+   "template": "C 80.00",
+   "row": "0030",
+   "id": "1.1.1",
+   "kind": "AGG",
+   "factors": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "r02_standard": null,
+   "status": "aggregate"
+  },
+  {
+   "template": "C 80.00",
+   "row": "0040",
+   "id": "1.1.1.1",
+   "kind": "LEAF",
+   "factors": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "r02_standard": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "locators": [
+    "S-01 Article 428r(1), points (a), (c) and (d); S-01 Article 428p(4), third sentence",
+    "S-01 Article 428r(1), points (a), (c) and (d); S-01 Article 428p(4), third sentence",
+    "S-01 Article 428r(1), points (a), (c) and (d); S-01 Article 428p(4), third sentence",
+    "S-01 Article 428r(1), points (a), (c) and (d); S-01 Article 428p(4), third sentence"
+   ],
+   "status": "verified"
+  },
+  {
+   "template": "C 80.00",
+   "row": "0050",
+   "id": "1.1.1.2",
+   "kind": "LEAF",
+   "factors": [
+    0.5,
+    0.5,
+    0.5,
+    0.5
+   ],
+   "r02_standard": [
+    0.5,
+    0.5,
+    0.5,
+    0.5
+   ],
+   "locators": [
+    "S-01 Article 428ad, point (f)",
+    "S-01 Article 428ad, point (f)",
+    "S-01 Article 428ad, point (f)",
+    "S-01 Article 428ad, point (f)"
+   ],
+   "status": "verified"
+  },
+  {
+   "template": "C 80.00",
+   "row": "0060",
+   "id": "1.1.1.3",
+   "kind": "LEAF",
+   "factors": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "r02_standard": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "locators": [
+    "S-01 Article 428ah(1), point (a)",
+    "S-01 Article 428ah(1), point (a)",
+    "S-01 Article 428ah(1), point (a)",
+    "S-01 Article 428ah(1), point (a)"
+   ],
+   "status": "verified"
+  },
+  {
+   "template": "C 80.00",
+   "row": "0070",
+   "id": "1.1.2",
+   "kind": "LEAF",
+   "factors": [
+    0,
+    0.5,
+    1,
+    null
+   ],
+   "r02_standard": [
+    0,
+    0.5,
+    1,
+    null
+   ],
+   "locators": [
+    "S-01 Article 428r(1), point (d)",
+    "S-01 Article 428ad, point (d)(i) and (ii)",
+    "S-01 Article 428ah(1), point (b)",
+    null
+   ],
+   "status": "verified"
+  },
+  {
+   "template": "C 80.00",
+   "row": "0080",
+   "id": "1.2",
+   "kind": "AGG",
+   "factors": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "r02_standard": null,
+   "status": "aggregate"
+  },
+  {
+   "template": "C 80.00",
+   "row": "0090",
+   "id": "1.2.1",
+   "kind": "AGG",
+   "factors": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "r02_standard": null,
+   "status": "aggregate"
+  },
+  {
+   "template": "C 80.00",
+   "row": "0100",
+   "id": "1.2.1.1",
+   "kind": "LEAF",
+   "factors": [
+    null,
+    null,
+    null,
+    0
+   ],
+   "r02_standard": [
+    null,
+    null,
+    null,
+    0
+   ],
+   "locators": [
+    null,
+    null,
+    null,
+    "S-01 Article 428r(1), points (a) and (b); S-01 Article 428p(4), third sentence"
+   ],
+   "status": "verified"
+  },
+  {
+   "template": "C 80.00",
+   "row": "0110",
+   "id": "1.2.1.2",
+   "kind": "LEAF",
+   "factors": [
+    null,
+    null,
+    null,
+    0.5
+   ],
+   "r02_standard": [
+    null,
+    null,
+    null,
+    0.5
+   ],
+   "locators": [
+    null,
+    null,
+    null,
+    "S-01 Article 428ad, point (f)"
+   ],
+   "status": "verified"
+  },
+  {
+   "template": "C 80.00",
+   "row": "0120",
+   "id": "1.2.1.3",
+   "kind": "LEAF",
+   "factors": [
+    null,
+    null,
+    null,
+    1
+   ],
+   "r02_standard": [
+    null,
+    null,
+    null,
+    1
+   ],
+   "locators": [
+    null,
+    null,
+    null,
+    "S-01 Article 428ah(1), point (a)"
+   ],
+   "status": "verified"
+  },
+  {
+   "template": "C 80.00",
+   "row": "0130",
+   "id": "1.2.2",
+   "kind": "AGG",
+   "factors": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "r02_standard": null,
+   "status": "aggregate"
+  },
+  {
+   "template": "C 80.00",
+   "row": "0140",
+   "id": "1.2.2.1",
+   "kind": "LEAF",
+   "factors": [
+    null,
+    null,
+    null,
+    0.05
+   ],
+   "r02_standard": [
+    null,
+    null,
+    null,
+    0.05
+   ],
+   "locators": [
+    null,
+    null,
+    null,
+    "S-01 Article 428s(1), point (a); S-01 Article 428p(4), third sentence"
+   ],
+   "status": "verified"
+  },
+  {
+   "template": "C 80.00",
+   "row": "0150",
+   "id": "1.2.2.2",
+   "kind": "LEAF",
+   "factors": [
+    null,
+    null,
+    null,
+    0.5
+   ],
+   "r02_standard": [
+    null,
+    null,
+    null,
+    0.5
+   ],
+   "locators": [
+    null,
+    null,
+    null,
+    "S-01 Article 428ad, point (f)"
+   ],
+   "status": "verified"
+  },
+  {
+   "template": "C 80.00",
+   "row": "0160",
+   "id": "1.2.2.3",
+   "kind": "LEAF",
+   "factors": [
+    null,
+    null,
+    null,
+    1
+   ],
+   "r02_standard": [
+    null,
+    null,
+    null,
+    1
+   ],
+   "locators": [
+    null,
+    null,
+    null,
+    "S-01 Article 428ah(1), point (a)"
+   ],
+   "status": "verified"
+  },
+  {
+   "template": "C 80.00",
+   "row": "0170",
+   "id": "1.2.3",
+   "kind": "AGG",
+   "factors": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "r02_standard": null,
+   "status": "aggregate"
+  },
+  {
+   "template": "C 80.00",
+   "row": "0180",
+   "id": "1.2.3.1",
+   "kind": "LEAF",
+   "factors": [
+    null,
+    null,
+    null,
+    0.07
+   ],
+   "r02_standard": [
+    null,
+    null,
+    null,
+    0.07
+   ],
+   "locators": [
+    null,
+    null,
+    null,
+    "S-01 Article 428t; S-01 Article 428p(4), third sentence"
+   ],
+   "status": "verified"
+  },
+  {
+   "template": "C 80.00",
+   "row": "0190",
+   "id": "1.2.3.2",
+   "kind": "LEAF",
+   "factors": [
+    null,
+    null,
+    null,
+    0.5
+   ],
+   "r02_standard": [
+    null,
+    null,
+    null,
+    0.5
+   ],
+   "locators": [
+    null,
+    null,
+    null,
+    "S-01 Article 428ad, point (f)"
+   ],
+   "status": "verified"
+  },
+  {
+   "template": "C 80.00",
+   "row": "0200",
+   "id": "1.2.3.3",
+   "kind": "LEAF",
+   "factors": [
+    null,
+    null,
+    null,
+    1
+   ],
+   "r02_standard": [
+    null,
+    null,
+    null,
+    1
+   ],
+   "locators": [
+    null,
+    null,
+    null,
+    "S-01 Article 428ah(1), point (a)"
+   ],
+   "status": "verified"
+  },
+  {
+   "template": "C 80.00",
+   "row": "0210",
+   "id": "1.2.4",
+   "kind": "AGG",
+   "factors": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "r02_standard": null,
+   "status": "aggregate"
+  },
+  {
+   "template": "C 80.00",
+   "row": "0220",
+   "id": "1.2.4.1",
+   "kind": "LEAF",
+   "factors": [
+    null,
+    null,
+    null,
+    0.12
+   ],
+   "r02_standard": [
+    null,
+    null,
+    null,
+    0.12
+   ],
+   "locators": [
+    null,
+    null,
+    null,
+    "S-01 Article 428w; S-01 Article 428p(4), third sentence"
+   ],
+   "status": "verified"
+  },
+  {
+   "template": "C 80.00",
+   "row": "0230",
+   "id": "1.2.4.2",
+   "kind": "LEAF",
+   "factors": [
+    null,
+    null,
+    null,
+    0.5
+   ],
+   "r02_standard": [
+    null,
+    null,
+    null,
+    0.5
+   ],
+   "locators": [
+    null,
+    null,
+    null,
+    "S-01 Article 428ad, point (f)"
+   ],
+   "status": "verified"
+  },
+  {
+   "template": "C 80.00",
+   "row": "0240",
+   "id": "1.2.4.3",
+   "kind": "LEAF",
+   "factors": [
+    null,
+    null,
+    null,
+    1
+   ],
+   "r02_standard": [
+    null,
+    null,
+    null,
+    1
+   ],
+   "locators": [
+    null,
+    null,
+    null,
+    "S-01 Article 428ah(1), point (a)"
+   ],
+   "status": "verified"
+  },
+  {
+   "template": "C 80.00",
+   "row": "0250",
+   "id": "1.2.5",
+   "kind": "AGG",
+   "factors": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "r02_standard": null,
+   "status": "aggregate"
+  },
+  {
+   "template": "C 80.00",
+   "row": "0260",
+   "id": "1.2.5.1",
+   "kind": "LEAF",
+   "factors": [
+    null,
+    null,
+    null,
+    0.15
+   ],
+   "r02_standard": [
+    null,
+    null,
+    null,
+    0.15
+   ],
+   "locators": [
+    null,
+    null,
+    null,
+    "S-01 Article 428x; S-01 Article 428p(4), third sentence"
+   ],
+   "status": "verified"
+  },
+  {
+   "template": "C 80.00",
+   "row": "0270",
+   "id": "1.2.5.2",
+   "kind": "LEAF",
+   "factors": [
+    null,
+    null,
+    null,
+    0.5
+   ],
+   "r02_standard": [
+    null,
+    null,
+    null,
+    0.5
+   ],
+   "locators": [
+    null,
+    null,
+    null,
+    "S-01 Article 428ad, point (f)"
+   ],
+   "status": "verified"
+  },
+  {
+   "template": "C 80.00",
+   "row": "0280",
+   "id": "1.2.5.3",
+   "kind": "LEAF",
+   "factors": [
+    null,
+    null,
+    null,
+    1
+   ],
+   "r02_standard": [
+    null,
+    null,
+    null,
+    1
+   ],
+   "locators": [
+    null,
+    null,
+    null,
+    "S-01 Article 428ah(1), point (a)"
+   ],
+   "status": "verified"
+  },
+  {
+   "template": "C 80.00",
+   "row": "0290",
+   "id": "1.2.6",
+   "kind": "AGG",
+   "factors": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "r02_standard": null,
+   "status": "aggregate"
+  },
+  {
+   "template": "C 80.00",
+   "row": "0300",
+   "id": "1.2.6.1",
+   "kind": "LEAF",
+   "factors": [
+    null,
+    null,
+    null,
+    0.2
+   ],
+   "r02_standard": [
+    null,
+    null,
+    null,
+    0.2
+   ],
+   "locators": [
+    null,
+    null,
+    null,
+    "S-01 Article 428y; S-01 Article 428p(4), third sentence"
+   ],
+   "status": "verified"
+  },
+  {
+   "template": "C 80.00",
+   "row": "0310",
+   "id": "1.2.6.2",
+   "kind": "LEAF",
+   "factors": [
+    null,
+    null,
+    null,
+    0.5
+   ],
+   "r02_standard": [
+    null,
+    null,
+    null,
+    0.5
+   ],
+   "locators": [
+    null,
+    null,
+    null,
+    "S-01 Article 428ad, point (f)"
+   ],
+   "status": "verified"
+  },
+  {
+   "template": "C 80.00",
+   "row": "0320",
+   "id": "1.2.6.3",
+   "kind": "LEAF",
+   "factors": [
+    null,
+    null,
+    null,
+    1
+   ],
+   "r02_standard": [
+    null,
+    null,
+    null,
+    1
+   ],
+   "locators": [
+    null,
+    null,
+    null,
+    "S-01 Article 428ah(1), point (a)"
+   ],
+   "status": "verified"
+  },
+  {
+   "template": "C 80.00",
+   "row": "0330",
+   "id": "1.2.7",
+   "kind": "AGG",
+   "factors": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "r02_standard": null,
+   "status": "aggregate"
+  },
+  {
+   "template": "C 80.00",
+   "row": "0340",
+   "id": "1.2.7.1",
+   "kind": "LEAF",
+   "factors": [
+    null,
+    null,
+    null,
+    0.25
+   ],
+   "r02_standard": [
+    null,
+    null,
+    null,
+    0.25
+   ],
+   "locators": [
+    null,
+    null,
+    null,
+    "S-01 Article 428z; S-01 Article 428p(4), third sentence"
+   ],
+   "status": "verified"
+  },
+  {
+   "template": "C 80.00",
+   "row": "0350",
+   "id": "1.2.7.2",
+   "kind": "LEAF",
+   "factors": [
+    null,
+    null,
+    null,
+    0.5
+   ],
+   "r02_standard": [
+    null,
+    null,
+    null,
+    0.5
+   ],
+   "locators": [
+    null,
+    null,
+    null,
+    "S-01 Article 428ad, point (f)"
+   ],
+   "status": "verified"
+  },
+  {
+   "template": "C 80.00",
+   "row": "0360",
+   "id": "1.2.7.3",
+   "kind": "LEAF",
+   "factors": [
+    null,
+    null,
+    null,
+    1
+   ],
+   "r02_standard": [
+    null,
+    null,
+    null,
+    1
+   ],
+   "locators": [
+    null,
+    null,
+    null,
+    "S-01 Article 428ah(1), point (a)"
+   ],
+   "status": "verified"
+  },
+  {
+   "template": "C 80.00",
+   "row": "0370",
+   "id": "1.2.8",
+   "kind": "AGG",
+   "factors": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "r02_standard": null,
+   "status": "aggregate"
+  },
+  {
+   "template": "C 80.00",
+   "row": "0380",
+   "id": "1.2.8.1",
+   "kind": "LEAF",
+   "factors": [
+    null,
+    null,
+    null,
+    0.3
+   ],
+   "r02_standard": [
+    null,
+    null,
+    null,
+    0.3
+   ],
+   "locators": [
+    null,
+    null,
+    null,
+    "S-01 Article 428aa; S-01 Article 428p(4), third sentence"
+   ],
+   "status": "verified"
+  },
+  {
+   "template": "C 80.00",
+   "row": "0390",
+   "id": "1.2.8.2",
+   "kind": "LEAF",
+   "factors": [
+    null,
+    null,
+    null,
+    0.5
+   ],
+   "r02_standard": [
+    null,
+    null,
+    null,
+    0.5
+   ],
+   "locators": [
+    null,
+    null,
+    null,
+    "S-01 Article 428ad, point (f)"
+   ],
+   "status": "verified"
+  },
+  {
+   "template": "C 80.00",
+   "row": "0400",
+   "id": "1.2.8.3",
+   "kind": "LEAF",
+   "factors": [
+    null,
+    null,
+    null,
+    1
+   ],
+   "r02_standard": [
+    null,
+    null,
+    null,
+    1
+   ],
+   "locators": [
+    null,
+    null,
+    null,
+    "S-01 Article 428ah(1), point (a)"
+   ],
+   "status": "verified"
+  },
+  {
+   "template": "C 80.00",
+   "row": "0410",
+   "id": "1.2.9",
+   "kind": "AGG",
+   "factors": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "r02_standard": null,
+   "status": "aggregate"
+  },
+  {
+   "template": "C 80.00",
+   "row": "0420",
+   "id": "1.2.9.1",
+   "kind": "LEAF",
+   "factors": [
+    null,
+    null,
+    null,
+    0.35
+   ],
+   "r02_standard": [
+    null,
+    null,
+    null,
+    0.35
+   ],
+   "locators": [
+    null,
+    null,
+    null,
+    "S-01 Article 428ab; S-01 Article 428p(4), third sentence"
+   ],
+   "status": "verified"
+  },
+  {
+   "template": "C 80.00",
+   "row": "0430",
+   "id": "1.2.9.2",
+   "kind": "LEAF",
+   "factors": [
+    null,
+    null,
+    null,
+    0.5
+   ],
+   "r02_standard": [
+    null,
+    null,
+    null,
+    0.5
+   ],
+   "locators": [
+    null,
+    null,
+    null,
+    "S-01 Article 428ad, point (f)"
+   ],
+   "status": "verified"
+  },
+  {
+   "template": "C 80.00",
+   "row": "0440",
+   "id": "1.2.9.3",
+   "kind": "LEAF",
+   "factors": [
+    null,
+    null,
+    null,
+    1
+   ],
+   "r02_standard": [
+    null,
+    null,
+    null,
+    1
+   ],
+   "locators": [
+    null,
+    null,
+    null,
+    "S-01 Article 428ah(1), point (a)"
+   ],
+   "status": "verified"
+  },
+  {
+   "template": "C 80.00",
+   "row": "0450",
+   "id": "1.2.10",
+   "kind": "AGG",
+   "factors": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "r02_standard": null,
+   "status": "aggregate"
+  },
+  {
+   "template": "C 80.00",
+   "row": "0460",
+   "id": "1.2.10.1",
+   "kind": "LEAF",
+   "factors": [
+    null,
+    null,
+    null,
+    0.4
+   ],
+   "r02_standard": [
+    null,
+    null,
+    null,
+    0.4
+   ],
+   "locators": [
+    null,
+    null,
+    null,
+    "S-01 Article 428ac; S-01 Article 428p(4), third sentence"
+   ],
+   "status": "verified"
+  },
+  {
+   "template": "C 80.00",
+   "row": "0470",
+   "id": "1.2.10.2",
+   "kind": "LEAF",
+   "factors": [
+    null,
+    null,
+    null,
+    0.5
+   ],
+   "r02_standard": [
+    null,
+    null,
+    null,
+    0.5
+   ],
+   "locators": [
+    null,
+    null,
+    null,
+    "S-01 Article 428ad, point (f)"
+   ],
+   "status": "verified"
+  },
+  {
+   "template": "C 80.00",
+   "row": "0480",
+   "id": "1.2.10.3",
+   "kind": "LEAF",
+   "factors": [
+    null,
+    null,
+    null,
+    1
+   ],
+   "r02_standard": [
+    null,
+    null,
+    null,
+    1
+   ],
+   "locators": [
+    null,
+    null,
+    null,
+    "S-01 Article 428ah(1), point (a)"
+   ],
+   "status": "verified"
+  },
+  {
+   "template": "C 80.00",
+   "row": "0490",
+   "id": "1.2.11",
+   "kind": "AGG",
+   "factors": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "r02_standard": null,
+   "status": "aggregate"
+  },
+  {
+   "template": "C 80.00",
+   "row": "0500",
+   "id": "1.2.11.1",
+   "kind": "LEAF",
+   "factors": [
+    null,
+    null,
+    null,
+    0.5
+   ],
+   "r02_standard": [
+    null,
+    null,
+    null,
+    0.5
+   ],
+   "locators": [
+    null,
+    null,
+    null,
+    "S-01 Article 428ad, point (a); S-01 Article 428p(4), third sentence"
+   ],
+   "status": "verified"
+  },
+  {
+   "template": "C 80.00",
+   "row": "0510",
+   "id": "1.2.11.2",
+   "kind": "LEAF",
+   "factors": [
+    null,
+    null,
+    null,
+    1
+   ],
+   "r02_standard": [
+    null,
+    null,
+    null,
+    1
+   ],
+   "locators": [
+    null,
+    null,
+    null,
+    "S-01 Article 428ah(1), point (a)"
+   ],
+   "status": "verified"
+  },
+  {
+   "template": "C 80.00",
+   "row": "0520",
+   "id": "1.2.12",
+   "kind": "AGG",
+   "factors": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "r02_standard": null,
+   "status": "aggregate"
+  },
+  {
+   "template": "C 80.00",
+   "row": "0530",
+   "id": "1.2.12.1",
+   "kind": "LEAF",
+   "factors": [
+    null,
+    null,
+    null,
+    0.55
+   ],
+   "r02_standard": [
+    null,
+    null,
+    null,
+    0.55
+   ],
+   "locators": [
+    null,
+    null,
+    null,
+    "S-01 Article 428ae; S-01 Article 428p(4), third sentence"
+   ],
+   "status": "verified"
+  },
+  {
+   "template": "C 80.00",
+   "row": "0540",
+   "id": "1.2.12.2",
+   "kind": "LEAF",
+   "factors": [
+    null,
+    null,
+    null,
+    1
+   ],
+   "r02_standard": [
+    null,
+    null,
+    null,
+    1
+   ],
+   "locators": [
+    null,
+    null,
+    null,
+    "S-01 Article 428ah(1), point (a)"
+   ],
+   "status": "verified"
+  },
+  {
+   "template": "C 80.00",
+   "row": "0550",
+   "id": "1.2.13",
+   "kind": "LEAF",
+   "factors": [
+    null,
+    null,
+    null,
+    0.85
+   ],
+   "r02_standard": [
+    null,
+    null,
+    null,
+    0.85
+   ],
+   "locators": [
+    null,
+    null,
+    null,
+    "S-01 Article 428ag, point (h)"
+   ],
+   "status": "verified"
+  },
+  {
+   "template": "C 80.00",
+   "row": "0560",
+   "id": "1.3",
+   "kind": "AGG",
+   "factors": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "r02_standard": null,
+   "status": "aggregate"
+  },
+  {
+   "template": "C 80.00",
+   "row": "0570",
+   "id": "1.3.1",
+   "kind": "AGG",
+   "factors": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "r02_standard": null,
+   "status": "aggregate"
+  },
+  {
+   "template": "C 80.00",
+   "row": "0580",
+   "id": "1.3.1.1",
+   "kind": "LEAF",
+   "factors": [
+    0.5,
+    0.5,
+    0.85,
+    null
+   ],
+   "r02_standard": [
+    0.5,
+    0.5,
+    0.85,
+    null
+   ],
+   "locators": [
+    "S-01 Article 428ad, point (g)",
+    "S-01 Article 428ad, point (g)",
+    "S-01 Article 428ag, point (e)",
+    null
+   ],
+   "status": "verified"
+  },
+  {
+   "template": "C 80.00",
+   "row": "0590",
+   "id": "1.3.1.2",
+   "kind": "LEAF",
+   "factors": [
+    1,
+    1,
+    1,
+    null
+   ],
+   "r02_standard": [
+    1,
+    1,
+    1,
+    null
+   ],
+   "locators": [
+    "S-01 Article 428ah(1), point (a)",
+    "S-01 Article 428ah(1), point (a)",
+    "S-01 Article 428ah(1), point (a)",
+    null
+   ],
+   "status": "verified"
+  },
+  {
+   "template": "C 80.00",
+   "row": "0600",
+   "id": "1.3.2",
+   "kind": "LEAF",
+   "factors": [
+    null,
+    null,
+    1,
+    null
+   ],
+   "r02_standard": [
+    null,
+    null,
+    1,
+    null
+   ],
+   "locators": [
+    null,
+    null,
+    "S-01 Article 428ah(1), point (b)",
+    null
+   ],
+   "status": "verified"
+  },
+  {
+   "template": "C 80.00",
+   "row": "0610",
+   "id": "1.3.3",
+   "kind": "LEAF",
+   "factors": [
+    0.85,
+    0.85,
+    0.85,
+    null
+   ],
+   "r02_standard": [
+    0.85,
+    0.85,
+    0.85,
+    null
+   ],
+   "locators": [
+    "S-01 Article 428ag, point (h)",
+    "S-01 Article 428ag, point (h)",
+    "S-01 Article 428ag, point (h)",
+    null
+   ],
+   "status": "verified"
+  },
+  {
+   "template": "C 80.00",
+   "row": "0620",
+   "id": "1.4",
+   "kind": "AGG",
+   "factors": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "r02_standard": null,
+   "status": "aggregate"
+  },
+  {
+   "template": "C 80.00",
+   "row": "0630",
+   "id": "1.4.1",
+   "kind": "LEAF",
+   "factors": [
+    0.5,
+    0.5,
+    0.5,
+    null
+   ],
+   "r02_standard": [
+    0.5,
+    0.5,
+    1,
+    null
+   ],
+   "locators": [
+    "S-01 Article 428ad, point (b)",
+    "S-01 Article 428ad, point (b)",
+    "S-01 Article 428ad, point (b)",
+    null
+   ],
+   "status": "verified; differs from R-02",
+   "note": "R-02 shows 100% at >=1Y; S-01 Article 428ad, point (b), gives 50% to operational deposits without a maturity limit. The prototype follows S-01 since #132."
+  },
+  {
+   "template": "C 80.00",
+   "row": "0640",
+   "id": "1.4.2",
+   "kind": "AGG",
+   "factors": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "r02_standard": null,
+   "status": "aggregate"
+  },
+  {
+   "template": "C 80.00",
+   "row": "0650",
+   "id": "1.4.2.1",
+   "kind": "AGG",
+   "factors": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "r02_standard": null,
+   "status": "aggregate"
+  },
+  {
+   "template": "C 80.00",
+   "row": "0660",
+   "id": "1.4.2.1.1",
+   "kind": "LEAF",
+   "factors": [
+    0,
+    0.5,
+    1,
+    null
+   ],
+   "r02_standard": [
+    0,
+    0.5,
+    1,
+    null
+   ],
+   "locators": [
+    "S-01 Article 428r(1), point (g)",
+    "S-01 Article 428ad, point (d)(iii)",
+    "S-01 Article 428ah(1), point (b)",
+    null
+   ],
+   "status": "verified"
+  },
+  {
+   "template": "C 80.00",
+   "row": "0670",
+   "id": "1.4.2.1.2",
+   "kind": "LEAF",
+   "factors": [
+    0.5,
+    0.5,
+    1,
+    null
+   ],
+   "r02_standard": [
+    0.5,
+    0.5,
+    1,
+    null
+   ],
+   "locators": [
+    "S-01 Article 428ad, point (f)",
+    "S-01 Article 428ad, point (f)",
+    "S-01 Article 428ad, point (f), with S-01 Article 428ah(1), point (b)",
+    null
+   ],
+   "status": "verified"
+  },
+  {
+   "template": "C 80.00",
+   "row": "0680",
+   "id": "1.4.2.1.3",
+   "kind": "LEAF",
+   "factors": [
+    1,
+    1,
+    1,
+    null
+   ],
+   "r02_standard": [
+    1,
+    1,
+    1,
+    null
+   ],
+   "locators": [
+    "S-01 Article 428ah(1), point (a)",
+    "S-01 Article 428ah(1), point (a)",
+    "S-01 Article 428ah(1), point (a)",
+    null
+   ],
+   "status": "verified"
+  },
+  {
+   "template": "C 80.00",
+   "row": "0690",
+   "id": "1.4.2.2",
+   "kind": "AGG",
+   "factors": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "r02_standard": null,
+   "status": "aggregate"
+  },
+  {
+   "template": "C 80.00",
+   "row": "0700",
+   "id": "1.4.2.2.1",
+   "kind": "LEAF",
+   "factors": [
+    0.05,
+    0.5,
+    1,
+    null
+   ],
+   "r02_standard": [
+    0.05,
+    0.5,
+    1,
+    null
+   ],
+   "locators": [
+    "S-01 Article 428s(1), point (b)",
+    "S-01 Article 428ad, point (d)(iii)",
+    "S-01 Article 428ah(1), point (b)",
+    null
+   ],
+   "status": "verified"
+  },
+  {
+   "template": "C 80.00",
+   "row": "0710",
+   "id": "1.4.2.2.2",
+   "kind": "LEAF",
+   "factors": [
+    0.5,
+    0.5,
+    1,
+    null
+   ],
+   "r02_standard": [
+    0.5,
+    0.5,
+    1,
+    null
+   ],
+   "locators": [
+    "S-01 Article 428ad, point (f)",
+    "S-01 Article 428ad, point (f)",
+    "S-01 Article 428ad, point (f), with S-01 Article 428ah(1), point (b)",
+    null
+   ],
+   "status": "verified"
+  },
+  {
+   "template": "C 80.00",
+   "row": "0720",
+   "id": "1.4.2.2.3",
+   "kind": "LEAF",
+   "factors": [
+    1,
+    1,
+    1,
+    null
+   ],
+   "r02_standard": [
+    1,
+    1,
+    1,
+    null
+   ],
+   "locators": [
+    "S-01 Article 428ah(1), point (a)",
+    "S-01 Article 428ah(1), point (a)",
+    "S-01 Article 428ah(1), point (a)",
+    null
+   ],
+   "status": "verified"
+  },
+  {
+   "template": "C 80.00",
+   "row": "0730",
+   "id": "1.4.3",
+   "kind": "LEAF",
+   "factors": [
+    0.1,
+    0.5,
+    1,
+    null
+   ],
+   "r02_standard": [
+    0.1,
+    0.5,
+    1,
+    null
+   ],
+   "locators": [
+    "S-01 Article 428v, point (a)",
+    "S-01 Article 428ad, point (d)(iii)",
+    "S-01 Article 428ah(1), point (b)",
+    null
+   ],
+   "status": "verified"
+  },
+  {
+   "template": "C 80.00",
+   "row": "0740",
+   "id": "1.4.4",
+   "kind": "LEAF",
+   "factors": [
+    0.85,
+    0.85,
+    0.85,
+    null
+   ],
+   "r02_standard": [
+    0.85,
+    0.85,
+    0.85,
+    null
+   ],
+   "locators": [
+    "S-01 Article 428ag, point (h)",
+    "S-01 Article 428ag, point (h)",
+    "S-01 Article 428ag, point (h)",
+    null
+   ],
+   "status": "verified"
+  },
+  {
+   "template": "C 80.00",
+   "row": "0750",
+   "id": "1.4.5",
+   "kind": "AGG",
+   "factors": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "r02_standard": null,
+   "status": "aggregate"
+  },
+  {
+   "template": "C 80.00",
+   "row": "0760",
+   "id": "1.4.5.0.1",
+   "kind": "MEMO",
+   "factors": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "r02_standard": null,
+   "status": "memo",
+   "note": "A memo row takes the factor of its main row; it has no factor of its own."
+  },
+  {
+   "template": "C 80.00",
+   "row": "0770",
+   "id": "1.4.5.1",
+   "kind": "LEAF",
+   "factors": [
+    0.5,
+    0.5,
+    0.65,
+    null
+   ],
+   "r02_standard": [
+    0.5,
+    0.5,
+    0.65,
+    null
+   ],
+   "locators": [
+    "S-01 Article 428ad, point (c)",
+    "S-01 Article 428ad, point (c)",
+    "S-01 Article 428af",
+    null
+   ],
+   "status": "verified"
+  },
+  {
+   "template": "C 80.00",
+   "row": "0780",
+   "id": "1.4.5.2",
+   "kind": "LEAF",
+   "factors": [
+    0.5,
+    0.5,
+    0.65,
+    null
+   ],
+   "r02_standard": [
+    0.5,
+    0.5,
+    0.65,
+    null
+   ],
+   "locators": [
+    "S-01 Article 428ad, point (f)",
+    "S-01 Article 428ad, point (f)",
+    "S-01 Article 428ad, point (f), with S-01 Article 428af",
+    null
+   ],
+   "status": "verified"
+  },
+  {
+   "template": "C 80.00",
+   "row": "0790",
+   "id": "1.4.5.3",
+   "kind": "LEAF",
+   "factors": [
+    1,
+    1,
+    1,
+    null
+   ],
+   "r02_standard": [
+    1,
+    1,
+    1,
+    null
+   ],
+   "locators": [
+    "S-01 Article 428ah(1), point (a)",
+    "S-01 Article 428ah(1), point (a)",
+    "S-01 Article 428ah(1), point (a)",
+    null
+   ],
+   "status": "verified"
+  },
+  {
+   "template": "C 80.00",
+   "row": "0800",
+   "id": "1.4.6",
+   "kind": "AGG",
+   "factors": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "r02_standard": null,
+   "status": "aggregate"
+  },
+  {
+   "template": "C 80.00",
+   "row": "0810",
+   "id": "1.4.6.0.1",
+   "kind": "MEMO",
+   "factors": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "r02_standard": null,
+   "status": "memo",
+   "note": "A memo row takes the factor of its main row; it has no factor of its own."
+  },
+  {
+   "template": "C 80.00",
+   "row": "0820",
+   "id": "1.4.6.1",
+   "kind": "LEAF",
+   "factors": [
+    0.5,
+    0.5,
+    0.85,
+    null
+   ],
+   "r02_standard": [
+    0.5,
+    0.5,
+    0.85,
+    null
+   ],
+   "locators": [
+    "S-01 Article 428ad, point (c)",
+    "S-01 Article 428ad, point (c)",
+    "S-01 Article 428ag, point (c)",
+    null
+   ],
+   "status": "verified"
+  },
+  {
+   "template": "C 80.00",
+   "row": "0830",
+   "id": "1.4.6.2",
+   "kind": "LEAF",
+   "factors": [
+    1,
+    1,
+    1,
+    null
+   ],
+   "r02_standard": [
+    1,
+    1,
+    1,
+    null
+   ],
+   "locators": [
+    "S-01 Article 428ah(1), point (a)",
+    "S-01 Article 428ah(1), point (a)",
+    "S-01 Article 428ah(1), point (a)",
+    null
+   ],
+   "status": "verified"
+  },
+  {
+   "template": "C 80.00",
+   "row": "0840",
+   "id": "1.4.7",
+   "kind": "LEAF",
+   "factors": [
+    0.1,
+    0.5,
+    0.85,
+    null
+   ],
+   "r02_standard": [
+    0.1,
+    0.5,
+    0.85,
+    null
+   ],
+   "locators": [
+    "S-01 Article 428v, point (b)",
+    "S-01 Article 428ad, point (e)",
+    "S-01 Article 428ag, point (d)",
+    null
+   ],
+   "status": "verified"
+  },
+  {
+   "template": "C 80.00",
+   "row": "0850",
+   "id": "1.5",
+   "kind": "AGG",
+   "factors": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "r02_standard": null,
+   "status": "aggregate"
+  },
+  {
+   "template": "C 80.00",
+   "row": "0860",
+   "id": "1.5.1",
+   "kind": "LEAF",
+   "factors": [
+    0,
+    0,
+    0,
+    null
+   ],
+   "r02_standard": [
+    0,
+    0,
+    0,
+    null
+   ],
+   "locators": [
+    "S-01 Article 428r(1), point (f)",
+    "S-01 Article 428r(1), point (f)",
+    "S-01 Article 428r(1), point (f)",
+    null
+   ],
+   "status": "verified"
+  },
+  {
+   "template": "C 80.00",
+   "row": "0870",
+   "id": "1.5.2",
+   "kind": "LEAF",
+   "factors": [
+    0,
+    0,
+    0,
+    null
+   ],
+   "r02_standard": [
+    0,
+    0,
+    0,
+    null
+   ],
+   "locators": [
+    "S-01 Article 428r(1), point (f)",
+    "S-01 Article 428r(1), point (f)",
+    "S-01 Article 428r(1), point (f)",
+    null
+   ],
+   "status": "verified"
+  },
+  {
+   "template": "C 80.00",
+   "row": "0880",
+   "id": "1.5.3",
+   "kind": "LEAF",
+   "factors": [
+    0,
+    0,
+    0,
+    null
+   ],
+   "r02_standard": [
+    0,
+    0,
+    0,
+    null
+   ],
+   "locators": [
+    "S-01 Article 428r(1), point (f)",
+    "S-01 Article 428r(1), point (f)",
+    "S-01 Article 428r(1), point (f)",
+    null
+   ],
+   "status": "verified"
+  },
+  {
+   "template": "C 80.00",
+   "row": "0890",
+   "id": "1.5.4",
+   "kind": "LEAF",
+   "factors": [
+    0,
+    0,
+    0,
+    null
+   ],
+   "r02_standard": [
+    0,
+    0,
+    0,
+    null
+   ],
+   "locators": [
+    "S-01 Article 428r(1), point (f)",
+    "S-01 Article 428r(1), point (f)",
+    "S-01 Article 428r(1), point (f)",
+    null
+   ],
+   "status": "verified"
+  },
+  {
+   "template": "C 80.00",
+   "row": "0900",
+   "id": "1.5.5",
+   "kind": "LEAF",
+   "factors": [
+    0,
+    0,
+    0,
+    null
+   ],
+   "r02_standard": [
+    0,
+    0,
+    0,
+    null
+   ],
+   "locators": [
+    "S-01 Article 428r(1), point (f)",
+    "S-01 Article 428r(1), point (f)",
+    "S-01 Article 428r(1), point (f)",
+    null
+   ],
+   "status": "verified"
+  },
+  {
+   "template": "C 80.00",
+   "row": "0910",
+   "id": "1.6",
+   "kind": "APPL",
+   "factors": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "r02_standard": null,
+   "status": "competent-authority",
+   "locators": [
+    "S-01 Article 428h",
+    "S-01 Article 428h",
+    "S-01 Article 428h",
+    null
+   ],
+   "note": "The competent authority sets the factor under this article; the demo's applied factor is a synthetic assumption."
+  },
+  {
+   "template": "C 80.00",
+   "row": "0920",
+   "id": "1.7",
+   "kind": "AGG",
+   "factors": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "r02_standard": null,
+   "status": "aggregate"
+  },
+  {
+   "template": "C 80.00",
+   "row": "0930",
+   "id": "1.7.1",
+   "kind": "LEAF",
+   "factors": [
+    0.05,
+    null,
+    null,
+    null
+   ],
+   "r02_standard": [
+    0.05,
+    null,
+    null,
+    null
+   ],
+   "locators": [
+    "S-01 Article 428s(2)",
+    null,
+    null,
+    null
+   ],
+   "status": "verified"
+  },
+  {
+   "template": "C 80.00",
+   "row": "0940",
+   "id": "1.7.2",
+   "kind": "LEAF",
+   "factors": [
+    1,
+    null,
+    null,
+    null
+   ],
+   "r02_standard": [
+    1,
+    null,
+    null,
+    null
+   ],
+   "locators": [
+    "S-01 Article 428ah(2)",
+    null,
+    null,
+    null
+   ],
+   "status": "verified"
+  },
+  {
+   "template": "C 80.00",
+   "row": "0950",
+   "id": "1.7.3",
+   "kind": "LEAF",
+   "factors": [
+    0.85,
+    0.85,
+    0.85,
+    0.85
+   ],
+   "r02_standard": [
+    0.85,
+    0.85,
+    0.85,
+    0.85
+   ],
+   "locators": [
+    "S-01 Article 428ag, point (a)",
+    "S-01 Article 428ag, point (a)",
+    "S-01 Article 428ag, point (a)",
+    "S-01 Article 428ag, point (a)"
+   ],
+   "status": "verified"
+  },
+  {
+   "template": "C 80.00",
+   "row": "0960",
+   "id": "1.8",
+   "kind": "LEAF",
+   "factors": [
+    0.85,
+    0.85,
+    0.85,
+    0.85
+   ],
+   "r02_standard": [
+    0.85,
+    0.85,
+    0.85,
+    0.85
+   ],
+   "locators": [
+    "S-01 Article 428ag, point (b)",
+    "S-01 Article 428ag, point (b)",
+    "S-01 Article 428ag, point (b)",
+    "S-01 Article 428ag, point (b)"
+   ],
+   "status": "verified"
+  },
+  {
+   "template": "C 80.00",
+   "row": "0970",
+   "id": "1.9",
+   "kind": "AGG",
+   "factors": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "r02_standard": null,
+   "status": "aggregate"
+  },
+  {
+   "template": "C 80.00",
+   "row": "0980",
+   "id": "1.9.1",
+   "kind": "AGG",
+   "factors": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "r02_standard": null,
+   "status": "aggregate"
+  },
+  {
+   "template": "C 80.00",
+   "row": "0990",
+   "id": "1.9.1.1",
+   "kind": "LEAF",
+   "factors": [
+    null,
+    null,
+    0.85,
+    null
+   ],
+   "r02_standard": [
+    null,
+    null,
+    0.85,
+    null
+   ],
+   "locators": [
+    null,
+    null,
+    "S-01 Article 428ag, point (g)",
+    null
+   ],
+   "status": "verified"
+  },
+  {
+   "template": "C 80.00",
+   "row": "1000",
+   "id": "1.9.1.2",
+   "kind": "LEAF",
+   "factors": [
+    null,
+    null,
+    1,
+    null
+   ],
+   "r02_standard": [
+    null,
+    null,
+    1,
+    null
+   ],
+   "locators": [
+    null,
+    null,
+    "S-01 Article 428ah(1), point (a)",
+    null
+   ],
+   "status": "verified"
+  },
+  {
+   "template": "C 80.00",
+   "row": "1010",
+   "id": "1.9.2",
+   "kind": "LEAF",
+   "factors": [
+    0,
+    null,
+    null,
+    null
+   ],
+   "r02_standard": [
+    0,
+    null,
+    null,
+    null
+   ],
+   "locators": [
+    "S-01 Article 428r(1), point (e)",
+    null,
+    null,
+    null
+   ],
+   "status": "verified"
+  },
+  {
+   "template": "C 80.00",
+   "row": "1020",
+   "id": "1.9.3",
+   "kind": "LEAF",
+   "factors": [
+    1,
+    1,
+    1,
+    null
+   ],
+   "r02_standard": [
+    1,
+    1,
+    1,
+    null
+   ],
+   "locators": [
+    "S-01 Article 428ah(1), point (b)",
+    "S-01 Article 428ah(1), point (b)",
+    "S-01 Article 428ah(1), point (b)",
+    null
+   ],
+   "status": "verified"
+  },
+  {
+   "template": "C 80.00",
+   "row": "1030",
+   "id": "1.9.4",
+   "kind": "LEAF",
+   "factors": [
+    0.5,
+    0.5,
+    1,
+    null
+   ],
+   "r02_standard": [
+    0.5,
+    0.5,
+    1,
+    null
+   ],
+   "locators": [
+    "S-01 Article 428ad, point (g)",
+    "S-01 Article 428ad, point (g)",
+    "S-01 Article 428ah(1), point (b)",
+    null
+   ],
+   "status": "verified"
+  },
+  {
+   "template": "C 80.00",
+   "row": "1040",
+   "id": "1.10",
+   "kind": "AGG",
+   "factors": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "r02_standard": null,
+   "status": "aggregate"
+  },
+  {
+   "template": "C 80.00",
+   "row": "1050",
+   "id": "1.10.1",
+   "kind": "APPL",
+   "factors": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "r02_standard": null,
+   "status": "competent-authority",
+   "locators": [
+    "S-01 Article 428h",
+    "S-01 Article 428h",
+    "S-01 Article 428h",
+    null
+   ],
+   "note": "The competent authority sets the factor under this article; the demo's applied factor is a synthetic assumption."
+  },
+  {
+   "template": "C 80.00",
+   "row": "1060",
+   "id": "1.10.2",
+   "kind": "LEAF",
+   "factors": [
+    0.05,
+    0.05,
+    0.05,
+    null
+   ],
+   "r02_standard": [
+    0.05,
+    0.05,
+    0.05,
+    null
+   ],
+   "locators": [
+    "S-01 Article 428s(1), point (c)",
+    "S-01 Article 428s(1), point (c)",
+    "S-01 Article 428s(1), point (c)",
+    null
+   ],
+   "status": "verified"
+  },
+  {
+   "template": "C 80.00",
+   "row": "1070",
+   "id": "1.10.3",
+   "kind": "LEAF",
+   "factors": [
+    0.05,
+    0.075,
+    0.1,
+    null
+   ],
+   "r02_standard": [
+    0.05,
+    0.075,
+    0.1,
+    null
+   ],
+   "locators": [
+    "S-01 Article 428s(1), point (d)",
+    "S-01 Article 428u",
+    "S-01 Article 428v, point (c)",
+    null
+   ],
+   "status": "verified"
+  },
+  {
+   "template": "C 80.00",
+   "row": "1080",
+   "id": "1.10.4",
+   "kind": "LEAF",
+   "factors": [
+    1,
+    1,
+    1,
+    null
+   ],
+   "r02_standard": [
+    1,
+    1,
+    1,
+    null
+   ],
+   "status": "unresolved",
+   "note": "S-01 names non-performing exposures among the assets of Article 428ah(1), point (b), and gives no factor for non-performing off-balance-sheet items; the definition of an exposure as an asset or an off-balance-sheet item (Article 5) applies to Part Three only. R-02 shows a standard factor of 100%. Unresolved: the demo does not use the row."
+  },
+  {
+   "template": "C 80.00",
+   "row": "1090",
+   "id": "1.10.5",
+   "kind": "APPL",
+   "factors": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "r02_standard": null,
+   "status": "competent-authority",
+   "locators": [
+    "S-01 Article 428p(10)",
+    "S-01 Article 428p(10)",
+    "S-01 Article 428p(10)",
+    null
+   ],
+   "note": "The competent authority sets the factor under this article; the demo's applied factor is a synthetic assumption."
+  },
+  {
+   "template": "C 81.00",
+   "row": "0010",
+   "id": "2",
+   "kind": "AGG",
+   "factors": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "r02_standard": null,
+   "status": "aggregate"
+  },
+  {
+   "template": "C 81.00",
+   "row": "0020",
+   "id": "2.1",
+   "kind": "AGG",
+   "factors": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "r02_standard": null,
+   "status": "aggregate"
+  },
+  {
+   "template": "C 81.00",
+   "row": "0030",
+   "id": "2.1.1",
+   "kind": "LEAF",
+   "factors": [
+    null,
+    null,
+    1,
+    null
+   ],
+   "r02_standard": [
+    null,
+    null,
+    1,
+    null
+   ],
+   "locators": [
+    null,
+    null,
+    "S-01 Article 428o, point (a)",
+    null
+   ],
+   "status": "verified"
+  },
+  {
+   "template": "C 81.00",
+   "row": "0040",
+   "id": "2.1.2",
+   "kind": "LEAF",
+   "factors": [
+    0,
+    0.5,
+    1,
+    null
+   ],
+   "r02_standard": [
+    0,
+    0,
+    1,
+    null
+   ],
+   "locators": [
+    "S-01 Article 428k(3), point (d)",
+    "S-01 Article 428l, point (d)",
+    "S-01 Article 428o, point (b)",
+    null
+   ],
+   "status": "verified; differs from R-02",
+   "note": "R-02 shows a standard factor of 0% at 6M-1Y; S-01 Article 428l, point (d), gives 50% to capital instruments with a residual maturity of six months to one year. The prototype follows S-01."
+  },
+  {
+   "template": "C 81.00",
+   "row": "0050",
+   "id": "2.1.3",
+   "kind": "LEAF",
+   "factors": [
+    0,
+    0.5,
+    1,
+    null
+   ],
+   "r02_standard": [
+    0,
+    0,
+    1,
+    null
+   ],
+   "locators": [
+    "S-01 Article 428k(3), point (d)",
+    "S-01 Article 428l, point (d)",
+    "S-01 Article 428o, point (c)",
+    null
+   ],
+   "status": "verified; differs from R-02",
+   "note": "R-02 shows a standard factor of 0% at 6M-1Y; S-01 Article 428l, point (d), gives 50% to capital instruments with a residual maturity of six months to one year. The prototype follows S-01."
+  },
+  {
+   "template": "C 81.00",
+   "row": "0060",
+   "id": "2.1.4",
+   "kind": "LEAF",
+   "factors": [
+    0,
+    0.5,
+    1,
+    null
+   ],
+   "r02_standard": [
+    0,
+    0,
+    1,
+    null
+   ],
+   "locators": [
+    "S-01 Article 428k(3), point (d)",
+    "S-01 Article 428l, point (d)",
+    "S-01 Article 428o, point (d)",
+    null
+   ],
+   "status": "verified; differs from R-02",
+   "note": "R-02 shows a standard factor of 0% at 6M-1Y; S-01 Article 428l, point (d), gives 50% to capital instruments with a residual maturity of six months to one year. The prototype follows S-01."
+  },
+  {
+   "template": "C 81.00",
+   "row": "0070",
+   "id": "2.2",
+   "kind": "AGG",
+   "factors": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "r02_standard": null,
+   "status": "aggregate"
+  },
+  {
+   "template": "C 81.00",
+   "row": "0080",
+   "id": "2.2.0.1",
+   "kind": "MEMO",
+   "factors": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "r02_standard": null,
+   "status": "memo",
+   "note": "A memo row takes the factor of its main row; it has no factor of its own."
+  },
+  {
+   "template": "C 81.00",
+   "row": "0090",
+   "id": "2.2.1",
+   "kind": "LEAF",
+   "factors": [
+    0.95,
+    0.95,
+    1,
+    null
+   ],
+   "r02_standard": [
+    0.95,
+    0.95,
+    1,
+    null
+   ],
+   "locators": [
+    "S-01 Article 428n",
+    "S-01 Article 428n",
+    "S-01 Article 428o, point (e)",
+    null
+   ],
+   "status": "verified"
+  },
+  {
+   "template": "C 81.00",
+   "row": "0100",
+   "id": "2.2.0.2",
+   "kind": "MEMO",
+   "factors": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "r02_standard": [
+    null,
+    null,
+    1,
+    null
+   ],
+   "status": "memo",
+   "note": "A memo row takes the factor of its main row; it has no factor of its own."
+  },
+  {
+   "template": "C 81.00",
+   "row": "0110",
+   "id": "2.2.2",
+   "kind": "LEAF",
+   "factors": [
+    0.9,
+    0.9,
+    1,
+    null
+   ],
+   "r02_standard": [
+    0.9,
+    0.9,
+    1,
+    null
+   ],
+   "locators": [
+    "S-01 Article 428m",
+    "S-01 Article 428m",
+    "S-01 Article 428o, point (e)",
+    null
+   ],
+   "status": "verified"
+  },
+  {
+   "template": "C 81.00",
+   "row": "0120",
+   "id": "2.2.0.3",
+   "kind": "MEMO",
+   "factors": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "r02_standard": [
+    null,
+    null,
+    1,
+    null
+   ],
+   "status": "memo",
+   "note": "A memo row takes the factor of its main row; it has no factor of its own."
+  },
+  {
+   "template": "C 81.00",
+   "row": "0130",
+   "id": "2.3",
+   "kind": "AGG",
+   "factors": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "r02_standard": null,
+   "status": "aggregate"
+  },
+  {
+   "template": "C 81.00",
+   "row": "0140",
+   "id": "2.3.0.1",
+   "kind": "MEMO",
+   "factors": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "r02_standard": null,
+   "status": "memo",
+   "note": "A memo row takes the factor of its main row; it has no factor of its own."
+  },
+  {
+   "template": "C 81.00",
+   "row": "0150",
+   "id": "2.3.0.2",
+   "kind": "MEMO",
+   "factors": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "r02_standard": null,
+   "status": "memo",
+   "note": "A memo row takes the factor of its main row; it has no factor of its own."
+  },
+  {
+   "template": "C 81.00",
+   "row": "0160",
+   "id": "2.3.1",
+   "kind": "LEAF",
+   "factors": [
+    0.5,
+    0.5,
+    1,
+    null
+   ],
+   "r02_standard": [
+    0.5,
+    0.5,
+    1,
+    null
+   ],
+   "locators": [
+    "S-01 Article 428l, point (b)(i)",
+    "S-01 Article 428l, point (b)(i)",
+    "S-01 Article 428o, point (e)",
+    null
+   ],
+   "status": "verified"
+  },
+  {
+   "template": "C 81.00",
+   "row": "0170",
+   "id": "2.3.2",
+   "kind": "LEAF",
+   "factors": [
+    0.5,
+    0.5,
+    1,
+    null
+   ],
+   "r02_standard": [
+    0.5,
+    0.5,
+    1,
+    null
+   ],
+   "locators": [
+    "S-01 Article 428l, point (b)(ii)",
+    "S-01 Article 428l, point (b)(ii)",
+    "S-01 Article 428o, point (e)",
+    null
+   ],
+   "status": "verified"
+  },
+  {
+   "template": "C 81.00",
+   "row": "0180",
+   "id": "2.3.3",
+   "kind": "LEAF",
+   "factors": [
+    0.5,
+    0.5,
+    1,
+    null
+   ],
+   "r02_standard": [
+    0.5,
+    0.5,
+    1,
+    null
+   ],
+   "locators": [
+    "S-01 Article 428l, point (b)(iii)",
+    "S-01 Article 428l, point (b)(iii)",
+    "S-01 Article 428o, point (e)",
+    null
+   ],
+   "status": "verified"
+  },
+  {
+   "template": "C 81.00",
+   "row": "0190",
+   "id": "2.3.4",
+   "kind": "LEAF",
+   "factors": [
+    0.5,
+    0.5,
+    1,
+    null
+   ],
+   "r02_standard": [
+    0.5,
+    0.5,
+    1,
+    null
+   ],
+   "locators": [
+    "S-01 Article 428l, point (b)(iv)",
+    "S-01 Article 428l, point (b)(iv)",
+    "S-01 Article 428o, point (e)",
+    null
+   ],
+   "status": "verified"
+  },
+  {
+   "template": "C 81.00",
+   "row": "0200",
+   "id": "2.3.5",
+   "kind": "LEAF",
+   "factors": [
+    0.5,
+    0.5,
+    1,
+    null
+   ],
+   "r02_standard": [
+    0.5,
+    0.5,
+    1,
+    null
+   ],
+   "locators": [
+    "S-01 Article 428l, point (b)(v)",
+    "S-01 Article 428l, point (b)(v)",
+    "S-01 Article 428o, point (e)",
+    null
+   ],
+   "status": "verified"
+  },
+  {
+   "template": "C 81.00",
+   "row": "0210",
+   "id": "2.3.6",
+   "kind": "LEAF",
+   "factors": [
+    0.5,
+    0.5,
+    1,
+    null
+   ],
+   "r02_standard": [
+    0.5,
+    0.5,
+    1,
+    null
+   ],
+   "locators": [
+    "S-01 Article 428l, point (b)(vi)",
+    "S-01 Article 428l, point (b)(vi)",
+    "S-01 Article 428o, point (e)",
+    null
+   ],
+   "status": "verified"
+  },
+  {
+   "template": "C 81.00",
+   "row": "0220",
+   "id": "2.4",
+   "kind": "APPL",
+   "factors": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "r02_standard": null,
+   "status": "competent-authority",
+   "locators": [
+    "S-01 Article 428h",
+    "S-01 Article 428h",
+    "S-01 Article 428h",
+    null
+   ],
+   "note": "The competent authority sets the factor under this article; the demo's applied factor is a synthetic assumption."
+  },
+  {
+   "template": "C 81.00",
+   "row": "0230",
+   "id": "2.5",
+   "kind": "AGG",
+   "factors": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "r02_standard": null,
+   "status": "aggregate"
+  },
+  {
+   "template": "C 81.00",
+   "row": "0240",
+   "id": "2.5.0.1",
+   "kind": "MEMO",
+   "factors": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "r02_standard": null,
+   "status": "memo",
+   "note": "A memo row takes the factor of its main row; it has no factor of its own."
+  },
+  {
+   "template": "C 81.00",
+   "row": "0250",
+   "id": "2.5.1",
+   "kind": "LEAF",
+   "factors": [
+    0,
+    0.5,
+    1,
+    null
+   ],
+   "r02_standard": [
+    0,
+    0.5,
+    1,
+    null
+   ],
+   "locators": [
+    "S-01 Article 428k(3), point (c)(i)",
+    "S-01 Article 428l, point (c)(i)",
+    "S-01 Article 428o, point (e)",
+    null
+   ],
+   "status": "verified"
+  },
+  {
+   "template": "C 81.00",
+   "row": "0260",
+   "id": "2.5.2",
+   "kind": "LEAF",
+   "factors": [
+    0,
+    0.5,
+    1,
+    null
+   ],
+   "r02_standard": [
+    0,
+    0.5,
+    1,
+    null
+   ],
+   "locators": [
+    "S-01 Article 428k(3), point (c)(ii)",
+    "S-01 Article 428l, point (c)(ii)",
+    "S-01 Article 428o, point (e)",
+    null
+   ],
+   "status": "verified"
+  },
+  {
+   "template": "C 81.00",
+   "row": "0270",
+   "id": "2.5.3",
+   "kind": "AGG",
+   "factors": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "r02_standard": null,
+   "status": "aggregate"
+  },
+  {
+   "template": "C 81.00",
+   "row": "0280",
+   "id": "2.5.3.1",
+   "kind": "LEAF",
+   "factors": [
+    0.5,
+    0.5,
+    0.5,
+    null
+   ],
+   "r02_standard": [
+    0.5,
+    0.5,
+    1,
+    null
+   ],
+   "locators": [
+    "S-01 Article 428l, point (a)",
+    "S-01 Article 428l, point (a)",
+    "S-01 Article 428l, point (a)",
+    null
+   ],
+   "status": "verified; differs from R-02",
+   "note": "R-02 shows 100% at >=1Y; S-01 Article 428l, point (a), gives 50% to operational deposits without a maturity limit. The prototype follows S-01 since #132."
+  },
+  {
+   "template": "C 81.00",
+   "row": "0290",
+   "id": "2.5.3.2",
+   "kind": "LEAF",
+   "factors": [
+    0,
+    0.5,
+    1,
+    null
+   ],
+   "r02_standard": [
+    0,
+    0.5,
+    1,
+    null
+   ],
+   "locators": [
+    "S-01 Article 428k(3), point (c)(iii)",
+    "S-01 Article 428l, point (c)(iii)",
+    "S-01 Article 428o, point (e)",
+    null
+   ],
+   "status": "verified"
+  },
+  {
+   "template": "C 81.00",
+   "row": "0300",
+   "id": "2.5.3.3",
+   "kind": "LEAF",
+   "factors": [
+    0,
+    0.5,
+    1,
+    null
+   ],
+   "r02_standard": [
+    0,
+    0.5,
+    1,
+    null
+   ],
+   "locators": [
+    "S-01 Article 428k(3), point (c)(iii)",
+    "S-01 Article 428l, point (c)(iii)",
+    "S-01 Article 428o, point (e)",
+    null
+   ],
+   "status": "verified"
+  },
+  {
+   "template": "C 81.00",
+   "row": "0310",
+   "id": "2.6",
+   "kind": "LEAF",
+   "factors": [
+    0,
+    0.5,
+    1,
+    null
+   ],
+   "r02_standard": [
+    0,
+    0.5,
+    1,
+    null
+   ],
+   "locators": [
+    "S-01 Article 428k(3), point (d)",
+    "S-01 Article 428l, point (d)",
+    "S-01 Article 428o, point (e)",
+    null
+   ],
+   "status": "verified"
+  },
+  {
+   "template": "C 81.00",
+   "row": "0320",
+   "id": "2.7",
+   "kind": "LEAF",
+   "factors": [
+    0,
+    null,
+    null,
+    null
+   ],
+   "r02_standard": [
+    0,
+    0,
+    0,
+    null
+   ],
+   "locators": [
+    "S-01 Article 428k(4)",
+    null,
+    null,
+    null
+   ],
+   "status": "verified"
+  },
+  {
+   "template": "C 81.00",
+   "row": "0330",
+   "id": "2.8",
+   "kind": "AGG",
+   "factors": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "r02_standard": null,
+   "status": "aggregate"
+  },
+  {
+   "template": "C 81.00",
+   "row": "0340",
+   "id": "2.8.1",
+   "kind": "LEAF",
+   "factors": [
+    0,
+    0,
+    0,
+    null
+   ],
+   "r02_standard": [
+    0,
+    0,
+    0,
+    null
+   ],
+   "locators": [
+    "S-01 Article 428k(3), point (b)",
+    "S-01 Article 428k(3), point (b)",
+    "S-01 Article 428k(3), point (b)",
+    null
+   ],
+   "status": "verified"
+  },
+  {
+   "template": "C 81.00",
+   "row": "0350",
+   "id": "2.8.2",
+   "kind": "LEAF",
+   "factors": [
+    0,
+    0,
+    0,
+    null
+   ],
+   "r02_standard": [
+    0,
+    0,
+    0,
+    null
+   ],
+   "locators": [
+    "S-01 Article 428k(3), point (b)",
+    "S-01 Article 428k(3), point (b)",
+    "S-01 Article 428k(3), point (b)",
+    null
+   ],
+   "status": "verified"
+  },
+  {
+   "template": "C 81.00",
+   "row": "0360",
+   "id": "2.8.3",
+   "kind": "LEAF",
+   "factors": [
+    0,
+    0,
+    0,
+    null
+   ],
+   "r02_standard": [
+    0,
+    0,
+    0,
+    null
+   ],
+   "locators": [
+    "S-01 Article 428k(3), point (b)",
+    "S-01 Article 428k(3), point (b)",
+    "S-01 Article 428k(3), point (b)",
+    null
+   ],
+   "status": "verified"
+  },
+  {
+   "template": "C 81.00",
+   "row": "0370",
+   "id": "2.8.4",
+   "kind": "LEAF",
+   "factors": [
+    0,
+    0,
+    0,
+    null
+   ],
+   "r02_standard": [
+    0,
+    0,
+    0,
+    null
+   ],
+   "locators": [
+    "S-01 Article 428k(3), point (b)",
+    "S-01 Article 428k(3), point (b)",
+    "S-01 Article 428k(3), point (b)",
+    null
+   ],
+   "status": "verified"
+  },
+  {
+   "template": "C 81.00",
+   "row": "0380",
+   "id": "2.8.5",
+   "kind": "LEAF",
+   "factors": [
+    0,
+    0,
+    0,
+    null
+   ],
+   "r02_standard": [
+    0,
+    0,
+    0,
+    null
+   ],
+   "locators": [
+    "S-01 Article 428k(3), point (b)",
+    "S-01 Article 428k(3), point (b)",
+    "S-01 Article 428k(3), point (b)",
+    null
+   ],
+   "status": "verified"
+  },
+  {
+   "template": "C 81.00",
+   "row": "0390",
+   "id": "2.9",
+   "kind": "AGG",
+   "factors": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "r02_standard": null,
+   "status": "aggregate"
+  },
+  {
+   "template": "C 81.00",
+   "row": "0400",
+   "id": "2.9.1",
+   "kind": "LEAF",
+   "factors": [
+    0,
+    0,
+    0,
+    null
+   ],
+   "r02_standard": [
+    0,
+    0,
+    0,
+    null
+   ],
+   "locators": [
+    "S-01 Article 428k(3), point (a)",
+    "S-01 Article 428k(3), point (a)",
+    "S-01 Article 428k(3), point (a)",
+    null
+   ],
+   "status": "verified"
+  },
+  {
+   "template": "C 81.00",
+   "row": "0410",
+   "id": "2.9.2",
+   "kind": "LEAF",
+   "factors": [
+    0,
+    0.5,
+    1,
+    null
+   ],
+   "r02_standard": [
+    0,
+    0.5,
+    1,
+    null
+   ],
+   "locators": [
+    "S-01 Article 428k(1), point (a), and 428k(2), point (a)",
+    "S-01 Article 428k(1), point (a), and 428k(2), point (b)",
+    "S-01 Article 428k(1), point (a), and 428k(2), point (c)",
+    null
+   ],
+   "status": "verified"
+  },
+  {
+   "template": "C 81.00",
+   "row": "0420",
+   "id": "2.9.3",
+   "kind": "LEAF",
+   "factors": [
+    0,
+    0.5,
+    1,
+    null
+   ],
+   "r02_standard": [
+    0,
+    0.5,
+    1,
+    null
+   ],
+   "locators": [
+    "S-01 Article 428k(1), point (b), and 428k(2), point (a)",
+    "S-01 Article 428k(1), point (b), and 428k(2), point (b)",
+    "S-01 Article 428k(1), point (b), and 428k(2), point (c)",
+    null
+   ],
+   "status": "verified"
+  },
+  {
+   "template": "C 81.00",
+   "row": "0430",
+   "id": "2.9.4",
+   "kind": "LEAF",
+   "factors": [
+    0,
+    0.5,
+    1,
+    null
+   ],
+   "r02_standard": [
+    0,
+    0.5,
+    1,
+    null
+   ],
+   "locators": [
+    "S-01 Article 428k(3), point (d)",
+    "S-01 Article 428l, point (d)",
+    "S-01 Article 428o, point (e)",
+    null
+   ],
+   "status": "verified"
+  }
+ ]
+}

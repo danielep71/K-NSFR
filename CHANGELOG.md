@@ -84,6 +84,9 @@ compliance.
   exact comparisons unless a tolerance is entered, and an exact CSV import
   that rejects malformed amounts (#134, #226). Contract 2.1.0 adds
   `NSFR-E023` for an input beyond the numeric range.
+- The prototype's regulatory tables are verified against S-01 and the R-02
+  templates: each factor has its locator, operational deposits of one year or
+  more take 50%, and the source register records the open items (#132).
 
 <a id="v010"></a>
 
