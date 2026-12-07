@@ -8,7 +8,8 @@
 
 > [!WARNING]
 > Nothing in this directory is admitted ([ADR-011](../docs/DECISIONS.md#recorded-decisions)).
-> It is my benchmark prototype, stored as I delivered it. Its factors are
+> It is my benchmark prototype, stored as I delivered it; its VBA modules left
+> for the repository's `src/` in #137. Its factors are
 > verified against the [source register](../docs/methodology/SOURCE_REGISTER.md)
 > (#132), except one unresolved row, but form no parameter set. Its VBA has run in
 > LibreOffice only, never in Excel. Do not use it for regulatory reporting, and
@@ -27,7 +28,6 @@ each piece under its own issue.
 
 | Path | Holds |
 | --- | --- |
-| `src/core/`, `src/api/`, `src/host/` | The seven VBA modules and the two class modules of the prototype |
 | `tools/build_template.py` | Generates the macro-free workbook `prototype/templates/NSFR_Template.xlsx`, which is ignored and never committed |
 | `templates/README.md` | Keeps the output directory, which the generator does not create |
 | `tools/lo_regression.py` | Headless regression of the VBA in LibreOffice |
@@ -44,7 +44,8 @@ commands from here, for example `python tools/build_template.py`.
 - The byte and Markdown checks of Repository integrity apply here as to
   every other file.
 - The VBA static checks skip this directory, and only this directory
-  (`NOT_ADMITTED` in `tools/check_vba.py`, with a test). Ruff and mypy check
+  (`NOT_ADMITTED` in `tools/check_vba.py`, with a test); since #137 it holds
+  no VBA. Ruff and mypy check
   `tools/` only, and the contract and fixture checks read only their own
   files under `docs/` and `tests/fixtures/`, so the prototype's Python and data
   are outside them too.
@@ -94,7 +95,12 @@ commands from here, for example `python tools/build_template.py`.
   writes the replica and C 84.00 rows from the Params tables;
   `tools/build_template.py` subclasses that template's builder and fills it
   with the demo, whose minority interest L022 took a nearest possible
-  maturity instead of its bucket override. The regression replaces `CDec` by `CDbl`,
+  maturity instead of its bucket override. Last (#137), the seven modules
+  and two classes moved to the repository's `src/core/`, `src/api/` and
+  `src/host/` and into `src/manifest.txt`; `NamedCell` and `EndOperation`
+  lost their `On Error Resume Next`, a restore that fails is reported, and
+  the citations name the source register's entries.
+  `tools/lo_regression.py` loads the modules from there. The regression replaces `CDec` by `CDbl`,
   because LibreOffice Basic has no `Decimal`, and gained the malformed-CSV,
   range, import and unbooked-derivative cases. Every other file is
   byte for byte as delivered, apart from Git's line-end normalization of the

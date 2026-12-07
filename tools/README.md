@@ -142,7 +142,8 @@ the gate also checks the source manifest `src/manifest.txt` (rule `manifest`):
 it lists every admitted VBA file once, as `name path`, under the name the file
 declares in `Attribute VB_Name`. The one
 exception is `prototype/`: it is not admitted ([ADR-011](../docs/DECISIONS.md#recorded-decisions)),
-so its VBA is not checked and the summary line counts it as not checked. Every
+so any VBA in it is not checked and the summary line counts it as not checked.
+Since #137 it holds none: its modules are in `src/`. Every
 conditional-compilation branch is checked, so a rule holds in each compile
 environment, including branches the target never compiles.
 

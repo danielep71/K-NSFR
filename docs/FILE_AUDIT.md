@@ -157,17 +157,14 @@ record for it.
 
 ### Prototype, not admitted
 
-All 17 files are mine, incorporated by #131 as delivered, under ADR-011. They
+The files are mine, incorporated by #131 as delivered, under ADR-011. They
 stay until each piece is admitted or replaced by the v0.2.0 issues (#132 to
-#138).
+#138). The VBA modules left for `src/` in #137.
 
 | Path | Purpose |
 | --- | --- |
 | `prototype/README.md` | What the directory holds and how the repository treats it |
 | `prototype/docs/methodology/PROTOTYPE.md` | Specification |
-| `prototype/src/api/NSFR_API_Functions.bas` | API module |
-| `prototype/src/core/NSFR_Core_Config.bas`, `NSFR_Core_Engine.bas`, `NSFR_Core_Import.bas`, `NSFR_Core_Reconcile.bas`, `NSFR_Core_Util.bas` | Core modules |
-| `prototype/src/host/NSFR_Host_Main.bas` | Host module |
 | `prototype/templates/README.md` | Keeps the generator's output directory |
 | `prototype/tests/derivations/prototype/regulatory-tables.json` | Transcribed tables, not verified (#132) |
 | `prototype/tests/derivations/prototype/demo-positions.json`, `demo-bank-cells.json`, `demo.expected.json` | Synthetic demo, its bank figures and expected values |

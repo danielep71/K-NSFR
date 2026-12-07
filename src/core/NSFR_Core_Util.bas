@@ -710,7 +710,9 @@ Public Function MaturityBucket( _
 ' NOTES
 '   Months are calendar months with the day clamped to the month's end
 '   (DateAdd).
-'   Reference: PROTOTYPE.md, Maturity and encumbrance
+'   Reference: PROTOTYPE.md, Maturity and encumbrance; S-01 Article 428q
+'   for the residual maturity and Articles 428k to 428o and 428r to 428ah
+'   for the bands, as verified in #132
 '
 ' UPDATED
 '   2026-11-05

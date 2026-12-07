@@ -109,6 +109,12 @@ compliance.
   the prototype's builder fills the template with the demo. The demo's
   minority interest takes a maturity date instead of a bucket override, so
   `FX-0002` now holds 54 positions (ratio 1.890026) (#137).
+- The prototype's seven VBA modules and two classes are admitted into
+  `src/core/`, `src/api/` and `src/host/` and listed in `src/manifest.txt`;
+  the `vba-static` gate checks them without exception. The host no longer
+  uses `On Error Resume Next` outside an error handler, and a run reports an
+  application setting it could not restore; the modules cite S-01 and R-02
+  by their register IDs (#137).
 
 <a id="v010"></a>
 

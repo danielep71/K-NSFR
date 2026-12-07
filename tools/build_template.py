@@ -5,8 +5,8 @@ This Source Code Form is subject to the terms of the Mozilla Public
 License, v. 2.0. If a copy of the MPL was not distributed with this
 file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-Writes templates/NSFR_Template.xlsx with the layout of the non-admitted
-prototype (prototype/tools/build_template.py): its sheets, formats, output
+Writes templates/NSFR_Template.xlsx with the layout that the admitted modules
+of src/ read (#137), taken from the prototype (prototype/tools/build_template.py): its sheets, formats, output
 regions and validations, every table located through the name of its first
 header cell (hdr*), and each row-dependent output area through the name of
 its first value cell (resSummaryValues, c80Values, c81Values), to whose left
@@ -16,7 +16,7 @@ sheets and the bank settings carry the contract's field names. It leaves out
 what is
 not admitted: the regulatory factors and template rows, the demo data and
 bank figures, the expected results, and the macro buttons. The parameter set
-(PROD-01) and the admitted modules (#137) bring them; the prototype's builder
+(PROD-01) and the workbook's macros bring them; the prototype's builder
 fills this layout with its demo by subclassing Builder.
 
 The file is reproducible: XlsxWriter writes every ZIP member with a fixed
