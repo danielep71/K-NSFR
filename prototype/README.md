@@ -81,7 +81,9 @@ commands from here, for example `python tools/build_template.py`.
   locator in `regulatory-tables.verification.json`, the `reference` of each
   row cites it, operational deposits of one year or more take S-01's 50%,
   and the demo's non-performing off-balance-sheet position became a
-  committed facility, because that row's factor is unresolved. The regression replaces `CDec` by `CDbl`,
+  committed facility, because that row's factor is unresolved. On the same
+  day (#136) `make_fixture.py` was added: it writes the demo, as far as
+  contract 2.1.0 can hold it, as the validation fixture `FX-0002`. The regression replaces `CDec` by `CDbl`,
   because LibreOffice Basic has no `Decimal`, and gained the malformed-CSV
   and range cases. Every other file is
   byte for byte as delivered, apart from Git's line-end normalization of the

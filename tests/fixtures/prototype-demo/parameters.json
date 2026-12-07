@@ -1,0 +1,1154 @@
+{
+ "parameter_set_id": "prototype-demo",
+ "parameter_set_version": 1,
+ "profile_id": "eu-crr-standard",
+ "register_version": 1,
+ "effective_from": "2026-09-30",
+ "review_status": "draft",
+ "bands": {
+  "months": [
+   6,
+   12
+  ],
+  "source_id": "S-01",
+  "locator": "Article 428q (residual maturity) and Articles 428k to 428o and 428r to 428ah (less than six months, six months to less than one year, one year or more)"
+ },
+ "categories": [
+  {
+   "category": "CAP_CET1",
+   "side": "asf",
+   "description": "Common Equity Tier 1 items",
+   "template": "C 81.00",
+   "bucket_rule": "FIXED3",
+   "undated_bucket": "",
+   "rows": [
+    "2.1.1",
+    "2.1.1",
+    "2.1.1"
+   ],
+   "source_id": "S-01",
+   "locator": "Article 428o, point (a) (1 year or more)"
+  },
+  {
+   "category": "CAP_T2",
+   "side": "asf",
+   "description": "Tier 2 instruments",
+   "template": "C 81.00",
+   "bucket_rule": "MATURITY",
+   "undated_bucket": "ge_1y",
+   "rows": [
+    "2.1.3",
+    "2.1.3",
+    "2.1.3"
+   ],
+   "source_id": "S-01",
+   "locator": "Article 428k(3), point (d) (below 6 months); Article 428l, point (d) (6 months to 1 year); Article 428o, point (c) (1 year or more)"
+  },
+  {
+   "category": "CB_ECB",
+   "side": "asf",
+   "description": "Liabilities to the ECB or a Member State central bank",
+   "template": "C 81.00",
+   "bucket_rule": "MATURITY",
+   "undated_bucket": "lt_6m",
+   "rows": [
+    "2.5.1",
+    "2.5.1",
+    "2.5.1"
+   ],
+   "source_id": "S-01",
+   "locator": "Article 428k(3), point (c)(i) (below 6 months); Article 428l, point (c)(i) (6 months to 1 year); Article 428o, point (e) (1 year or more)"
+  },
+  {
+   "category": "CB_HQLA",
+   "side": "rsf",
+   "description": "Cash, central bank reserves and HQLA exposures to central banks",
+   "template": "C 80.00",
+   "bucket_rule": "HQLA",
+   "undated_bucket": "",
+   "rows": [
+    "1.1.1.1",
+    "1.1.1.2",
+    "1.1.1.3"
+   ],
+   "source_id": "S-01",
+   "locator": "Article 428r(1), points (a), (c) and (d); Article 428p(4), third sentence (below 6 months); Article 428r(1), points (a), (c) and (d); Article 428p(4), third sentence (6 months to 1 year); Article 428r(1), points (a), (c) and (d); Article 428p(4), third sentence (1 year or more); Article 428r(1), points (a), (c) and (d); Article 428p(4), third sentence (HQLA)"
+  },
+  {
+   "category": "CCP_DEFAULT_FUND_HQLA",
+   "side": "rsf",
+   "description": "Contributions to a CCP default fund, HQLA",
+   "template": "C 80.00",
+   "bucket_rule": "HQLA",
+   "undated_bucket": "",
+   "rows": [
+    "1.8",
+    "1.8",
+    "1.8"
+   ],
+   "source_id": "S-01",
+   "locator": "Article 428ag, point (b) (below 6 months); Article 428ag, point (b) (6 months to 1 year); Article 428ag, point (b) (1 year or more); Article 428ag, point (b) (HQLA)"
+  },
+  {
+   "category": "DEP_OPERATIONAL",
+   "side": "rsf",
+   "description": "Operational deposits held at other financial institutions",
+   "template": "C 80.00",
+   "bucket_rule": "MATURITY",
+   "undated_bucket": "lt_6m",
+   "rows": [
+    "1.4.1",
+    "1.4.1",
+    "1.4.1"
+   ],
+   "source_id": "S-01",
+   "locator": "Article 428ad, point (b) (below 6 months); Article 428ad, point (b) (6 months to 1 year); Article 428ad, point (b) (1 year or more)"
+  },
+  {
+   "category": "DRV_IM_POSTED",
+   "side": "rsf",
+   "description": "Initial margin posted, non-HQLA",
+   "template": "C 80.00",
+   "bucket_rule": "MATURITY",
+   "undated_bucket": "lt_6m",
+   "rows": [
+    "1.7.3",
+    "1.7.3",
+    "1.7.3"
+   ],
+   "source_id": "S-01",
+   "locator": "Article 428ag, point (a) (below 6 months); Article 428ag, point (a) (6 months to 1 year); Article 428ag, point (a) (1 year or more); Article 428ag, point (a) (HQLA)"
+  },
+  {
+   "category": "DTL",
+   "side": "asf",
+   "description": "Deferred tax liabilities (nearest possible maturity)",
+   "template": "C 81.00",
+   "bucket_rule": "MATURITY",
+   "undated_bucket": "",
+   "rows": [
+    "2.9.2",
+    "2.9.2",
+    "2.9.2"
+   ],
+   "source_id": "S-01",
+   "locator": "Article 428k(1), point (a), and 428k(2), point (a) (below 6 months); Article 428k(1), point (a), and 428k(2), point (b) (6 months to 1 year); Article 428k(1), point (a), and 428k(2), point (c) (1 year or more)"
+  },
+  {
+   "category": "EQ_NONTRADED",
+   "side": "rsf",
+   "description": "Non-HQLA non-exchange traded equities",
+   "template": "C 80.00",
+   "bucket_rule": "FIXED3",
+   "undated_bucket": "",
+   "rows": [
+    "1.3.2",
+    "1.3.2",
+    "1.3.2"
+   ],
+   "source_id": "S-01",
+   "locator": "Article 428ah(1), point (b) (1 year or more)"
+  },
+  {
+   "category": "FC_OPDEP",
+   "side": "asf",
+   "description": "Operational deposits of financial customers",
+   "template": "C 81.00",
+   "bucket_rule": "MATURITY",
+   "undated_bucket": "lt_6m",
+   "rows": [
+    "2.5.3.1",
+    "2.5.3.1",
+    "2.5.3.1"
+   ],
+   "source_id": "S-01",
+   "locator": "Article 428l, point (a) (below 6 months); Article 428l, point (a) (6 months to 1 year); Article 428l, point (a) (1 year or more)"
+  },
+  {
+   "category": "FC_OTHER",
+   "side": "asf",
+   "description": "Other liabilities to financial customers",
+   "template": "C 81.00",
+   "bucket_rule": "MATURITY",
+   "undated_bucket": "lt_6m",
+   "rows": [
+    "2.5.3.3",
+    "2.5.3.3",
+    "2.5.3.3"
+   ],
+   "source_id": "S-01",
+   "locator": "Article 428k(3), point (c)(iii) (below 6 months); Article 428l, point (c)(iii) (6 months to 1 year); Article 428o, point (e) (1 year or more)"
+  },
+  {
+   "category": "HQLA_L1_0",
+   "side": "rsf",
+   "description": "Level 1 assets, 0% LCR haircut",
+   "template": "C 80.00",
+   "bucket_rule": "HQLA",
+   "undated_bucket": "",
+   "rows": [
+    "1.2.1.1",
+    "1.2.1.2",
+    "1.2.1.3"
+   ],
+   "source_id": "S-01",
+   "locator": "Article 428r(1), points (a) and (b); Article 428p(4), third sentence (HQLA)"
+  },
+  {
+   "category": "HQLA_L1_CB7",
+   "side": "rsf",
+   "description": "Level 1 extremely high quality covered bonds, 7% LCR haircut",
+   "template": "C 80.00",
+   "bucket_rule": "HQLA",
+   "undated_bucket": "",
+   "rows": [
+    "1.2.3.1",
+    "1.2.3.2",
+    "1.2.3.3"
+   ],
+   "source_id": "S-01",
+   "locator": "Article 428t; Article 428p(4), third sentence (HQLA)"
+  },
+  {
+   "category": "HQLA_L2A_15",
+   "side": "rsf",
+   "description": "Level 2A assets, 15% LCR haircut",
+   "template": "C 80.00",
+   "bucket_rule": "HQLA",
+   "undated_bucket": "",
+   "rows": [
+    "1.2.5.1",
+    "1.2.5.2",
+    "1.2.5.3"
+   ],
+   "source_id": "S-01",
+   "locator": "Article 428x; Article 428p(4), third sentence (HQLA)"
+  },
+  {
+   "category": "HQLA_L2B_50",
+   "side": "rsf",
+   "description": "Level 2B assets, 50% LCR haircut",
+   "template": "C 80.00",
+   "bucket_rule": "HQLA",
+   "undated_bucket": "",
+   "rows": [
+    "1.2.11.1",
+    "1.2.11.1",
+    "1.2.11.2"
+   ],
+   "source_id": "S-01",
+   "locator": "Article 428ad, point (a); Article 428p(4), third sentence (HQLA)"
+  },
+  {
+   "category": "LOAN_FC_OTHER",
+   "side": "rsf",
+   "description": "Other loans and advances to financial customers",
+   "template": "C 80.00",
+   "bucket_rule": "MATURITY",
+   "undated_bucket": "lt_6m",
+   "rows": [
+    "1.4.3",
+    "1.4.3",
+    "1.4.3"
+   ],
+   "source_id": "S-01",
+   "locator": "Article 428v, point (a) (below 6 months); Article 428ad, point (d)(iii) (6 months to 1 year); Article 428ah(1), point (b) (1 year or more)"
+  },
+  {
+   "category": "LOAN_NFC_OTHER",
+   "side": "rsf",
+   "description": "Other loans to non-financial customers",
+   "template": "C 80.00",
+   "bucket_rule": "MATURITY",
+   "undated_bucket": "",
+   "rows": [
+    "1.4.6.1",
+    "1.4.6.1",
+    "1.4.6.2"
+   ],
+   "source_id": "S-01",
+   "locator": "Article 428ad, point (c) (below 6 months); Article 428ad, point (c) (6 months to 1 year); Article 428ag, point (c) (1 year or more)"
+  },
+  {
+   "category": "LOAN_NFC_RW35",
+   "side": "rsf",
+   "description": "Loans to non-financial customers, risk weight 35% or less",
+   "template": "C 80.00",
+   "bucket_rule": "MATURITY",
+   "undated_bucket": "",
+   "rows": [
+    "1.4.5.1",
+    "1.4.5.2",
+    "1.4.5.3"
+   ],
+   "source_id": "S-01",
+   "locator": "Article 428ad, point (c) (below 6 months); Article 428ad, point (c) (6 months to 1 year); Article 428af (1 year or more)"
+  },
+  {
+   "category": "MORTGAGE_RW35",
+   "side": "rsf",
+   "description": "Residential mortgages, risk weight 35% or less",
+   "template": "C 80.00",
+   "bucket_rule": "MATURITY",
+   "undated_bucket": "",
+   "rows": [
+    "1.4.5.1",
+    "1.4.5.2",
+    "1.4.5.3"
+   ],
+   "source_id": "S-01",
+   "locator": "Article 428ad, point (c) (below 6 months); Article 428ad, point (c) (6 months to 1 year); Article 428af (1 year or more)"
+  },
+  {
+   "category": "NFC_CORP",
+   "side": "asf",
+   "description": "Liabilities to non-financial corporates",
+   "template": "C 81.00",
+   "bucket_rule": "MATURITY",
+   "undated_bucket": "lt_6m",
+   "rows": [
+    "2.3.5",
+    "2.3.5",
+    "2.3.5"
+   ],
+   "source_id": "S-01",
+   "locator": "Article 428l, point (b)(v) (below 6 months); Article 428l, point (b)(v) (6 months to 1 year); Article 428o, point (e) (1 year or more)"
+  },
+  {
+   "category": "NFC_CORP_OPDEP",
+   "side": "asf",
+   "description": "Operational deposits of non-financial corporates",
+   "template": "C 81.00",
+   "bucket_rule": "MATURITY",
+   "undated_bucket": "lt_6m",
+   "rows": [
+    "2.3.5",
+    "2.3.5",
+    "2.3.5"
+   ],
+   "source_id": "S-01",
+   "locator": "Article 428l, point (b)(v) (below 6 months); Article 428l, point (b)(v) (6 months to 1 year); Article 428o, point (e) (1 year or more)"
+  },
+  {
+   "category": "NFC_RGLA",
+   "side": "asf",
+   "description": "Liabilities to regional governments and local authorities",
+   "template": "C 81.00",
+   "bucket_rule": "MATURITY",
+   "undated_bucket": "lt_6m",
+   "rows": [
+    "2.3.2",
+    "2.3.2",
+    "2.3.2"
+   ],
+   "source_id": "S-01",
+   "locator": "Article 428l, point (b)(ii) (below 6 months); Article 428l, point (b)(ii) (6 months to 1 year); Article 428o, point (e) (1 year or more)"
+  },
+  {
+   "category": "NFC_SOV",
+   "side": "asf",
+   "description": "Liabilities to central governments",
+   "template": "C 81.00",
+   "bucket_rule": "MATURITY",
+   "undated_bucket": "lt_6m",
+   "rows": [
+    "2.3.1",
+    "2.3.1",
+    "2.3.1"
+   ],
+   "source_id": "S-01",
+   "locator": "Article 428l, point (b)(i) (below 6 months); Article 428l, point (b)(i) (6 months to 1 year); Article 428o, point (e) (1 year or more)"
+  },
+  {
+   "category": "NPE",
+   "side": "rsf",
+   "description": "Non-performing assets",
+   "template": "C 80.00",
+   "bucket_rule": "MATURITY",
+   "undated_bucket": "ge_1y",
+   "rows": [
+    "1.9.3",
+    "1.9.3",
+    "1.9.3"
+   ],
+   "source_id": "S-01",
+   "locator": "Article 428ah(1), point (b) (below 6 months); Article 428ah(1), point (b) (6 months to 1 year); Article 428ah(1), point (b) (1 year or more)"
+  },
+  {
+   "category": "OBS_COMMITTED",
+   "side": "rsf",
+   "description": "Committed credit and liquidity facilities",
+   "template": "C 80.00",
+   "bucket_rule": "MATURITY",
+   "undated_bucket": "lt_6m",
+   "rows": [
+    "1.10.2",
+    "1.10.2",
+    "1.10.2"
+   ],
+   "source_id": "S-01",
+   "locator": "Article 428s(1), point (c) (below 6 months); Article 428s(1), point (c) (6 months to 1 year); Article 428s(1), point (c) (1 year or more)"
+  },
+  {
+   "category": "OBS_TRADE_FIN",
+   "side": "rsf",
+   "description": "Trade finance off-balance-sheet items",
+   "template": "C 80.00",
+   "bucket_rule": "MATURITY",
+   "undated_bucket": "lt_6m",
+   "rows": [
+    "1.10.3",
+    "1.10.3",
+    "1.10.3"
+   ],
+   "source_id": "S-01",
+   "locator": "Article 428s(1), point (d) (below 6 months); Article 428u (6 months to 1 year); Article 428v, point (c) (1 year or more)"
+  },
+  {
+   "category": "OTHER_ASSET",
+   "side": "rsf",
+   "description": "Other assets",
+   "template": "C 80.00",
+   "bucket_rule": "MATURITY",
+   "undated_bucket": "ge_1y",
+   "rows": [
+    "1.9.4",
+    "1.9.4",
+    "1.9.4"
+   ],
+   "source_id": "S-01",
+   "locator": "Article 428ad, point (g) (below 6 months); Article 428ad, point (g) (6 months to 1 year); Article 428ah(1), point (b) (1 year or more)"
+  },
+  {
+   "category": "OTHER_LIAB",
+   "side": "asf",
+   "description": "Other liabilities",
+   "template": "C 81.00",
+   "bucket_rule": "MATURITY",
+   "undated_bucket": "",
+   "rows": [
+    "2.9.4",
+    "2.9.4",
+    "2.9.4"
+   ],
+   "source_id": "S-01",
+   "locator": "Article 428k(3), point (d) (below 6 months); Article 428l, point (d) (6 months to 1 year); Article 428o, point (e) (1 year or more)"
+  },
+  {
+   "category": "RET_BOND",
+   "side": "asf",
+   "description": "Retail bonds",
+   "template": "C 81.00",
+   "bucket_rule": "MATURITY",
+   "undated_bucket": "",
+   "rows": [
+    "2.2.2",
+    "2.2.2",
+    "2.2.2"
+   ],
+   "source_id": "S-01",
+   "locator": "Article 428m (below 6 months); Article 428m (6 months to 1 year); Article 428o, point (e) (1 year or more)"
+  },
+  {
+   "category": "RET_OTHER",
+   "side": "asf",
+   "description": "Other retail deposits",
+   "template": "C 81.00",
+   "bucket_rule": "MATURITY",
+   "undated_bucket": "lt_6m",
+   "rows": [
+    "2.2.2",
+    "2.2.2",
+    "2.2.2"
+   ],
+   "source_id": "S-01",
+   "locator": "Article 428m (below 6 months); Article 428m (6 months to 1 year); Article 428o, point (e) (1 year or more)"
+  },
+  {
+   "category": "RET_STABLE",
+   "side": "asf",
+   "description": "Stable retail deposits",
+   "template": "C 81.00",
+   "bucket_rule": "MATURITY",
+   "undated_bucket": "lt_6m",
+   "rows": [
+    "2.2.1",
+    "2.2.1",
+    "2.2.1"
+   ],
+   "source_id": "S-01",
+   "locator": "Article 428n (below 6 months); Article 428n (6 months to 1 year); Article 428o, point (e) (1 year or more)"
+  },
+  {
+   "category": "RET_STABLE_PENALTY",
+   "side": "asf",
+   "description": "Stable retail deposits with a material early withdrawal penalty",
+   "template": "C 81.00",
+   "bucket_rule": "MATURITY",
+   "undated_bucket": "lt_6m",
+   "rows": [
+    "2.2.1",
+    "2.2.1",
+    "2.2.1"
+   ],
+   "source_id": "S-01",
+   "locator": "Article 428n (below 6 months); Article 428n (6 months to 1 year); Article 428o, point (e) (1 year or more)"
+  },
+  {
+   "category": "SEC_NONHQLA",
+   "side": "rsf",
+   "description": "Non-HQLA securities and exchange traded equities",
+   "template": "C 80.00",
+   "bucket_rule": "MATURITY",
+   "undated_bucket": "ge_1y",
+   "rows": [
+    "1.3.1.1",
+    "1.3.1.1",
+    "1.3.1.2"
+   ],
+   "source_id": "S-01",
+   "locator": "Article 428ad, point (g) (below 6 months); Article 428ad, point (g) (6 months to 1 year); Article 428ag, point (e) (1 year or more)"
+  },
+  {
+   "category": "SFT_FC_L1",
+   "side": "rsf",
+   "description": "SFTs with financial customers collateralised by Level 1 (0% haircut) assets",
+   "template": "C 80.00",
+   "bucket_rule": "MATURITY",
+   "undated_bucket": "",
+   "rows": [
+    "1.4.2.1.1",
+    "1.4.2.1.2",
+    "1.4.2.1.3"
+   ],
+   "source_id": "S-01",
+   "locator": "Article 428r(1), point (g) (below 6 months); Article 428ad, point (d)(iii) (6 months to 1 year); Article 428ah(1), point (b) (1 year or more)"
+  },
+  {
+   "category": "SFT_FC_OTHER",
+   "side": "rsf",
+   "description": "SFTs with financial customers collateralised by other assets",
+   "template": "C 80.00",
+   "bucket_rule": "MATURITY",
+   "undated_bucket": "",
+   "rows": [
+    "1.4.2.2.1",
+    "1.4.2.2.2",
+    "1.4.2.2.3"
+   ],
+   "source_id": "S-01",
+   "locator": "Article 428s(1), point (b) (below 6 months); Article 428ad, point (d)(iii) (6 months to 1 year); Article 428ah(1), point (b) (1 year or more)"
+  },
+  {
+   "category": "TRADE_DATE_PAY",
+   "side": "asf",
+   "description": "Trade date payables",
+   "template": "C 81.00",
+   "bucket_rule": "MATURITY",
+   "undated_bucket": "lt_6m",
+   "rows": [
+    "2.9.1",
+    "2.9.1",
+    "2.9.1"
+   ],
+   "source_id": "S-01",
+   "locator": "Article 428k(3), point (a) (below 6 months); Article 428k(3), point (a) (6 months to 1 year); Article 428k(3), point (a) (1 year or more)"
+  },
+  {
+   "category": "TRADE_DATE_RECV",
+   "side": "rsf",
+   "description": "Trade date receivables",
+   "template": "C 80.00",
+   "bucket_rule": "FIXED1",
+   "undated_bucket": "",
+   "rows": [
+    "1.9.2",
+    "1.9.2",
+    "1.9.2"
+   ],
+   "source_id": "S-01",
+   "locator": "Article 428r(1), point (e) (below 6 months)"
+  },
+  {
+   "category": "TRADE_FIN_ONBS",
+   "side": "rsf",
+   "description": "Trade finance on-balance-sheet products",
+   "template": "C 80.00",
+   "bucket_rule": "MATURITY",
+   "undated_bucket": "",
+   "rows": [
+    "1.4.7",
+    "1.4.7",
+    "1.4.7"
+   ],
+   "source_id": "S-01",
+   "locator": "Article 428v, point (b) (below 6 months); Article 428ad, point (e) (6 months to 1 year); Article 428ag, point (d) (1 year or more)"
+  },
+  {
+   "category": "UNDETERMINED",
+   "side": "asf",
+   "description": "Liabilities whose counterparty cannot be determined",
+   "template": "C 81.00",
+   "bucket_rule": "MATURITY",
+   "undated_bucket": "",
+   "rows": [
+    "2.6",
+    "2.6",
+    "2.6"
+   ],
+   "source_id": "S-01",
+   "locator": "Article 428k(3), point (d) (below 6 months); Article 428l, point (d) (6 months to 1 year); Article 428o, point (e) (1 year or more)"
+  }
+ ],
+ "rows": [
+  {
+   "template": "C 80.00",
+   "row_id": "1.1.1.1",
+   "factors": {
+    "lt_6m": "0",
+    "6m_1y": "0",
+    "ge_1y": "0",
+    "hqla": "0"
+   },
+   "source_id": "S-01",
+   "locator": "Article 428r(1), points (a), (c) and (d); Article 428p(4), third sentence (below 6 months); Article 428r(1), points (a), (c) and (d); Article 428p(4), third sentence (6 months to 1 year); Article 428r(1), points (a), (c) and (d); Article 428p(4), third sentence (1 year or more); Article 428r(1), points (a), (c) and (d); Article 428p(4), third sentence (HQLA)"
+  },
+  {
+   "template": "C 80.00",
+   "row_id": "1.1.1.2",
+   "factors": {
+    "lt_6m": "0.5",
+    "6m_1y": "0.5",
+    "ge_1y": "0.5",
+    "hqla": "0.5"
+   },
+   "source_id": "S-01",
+   "locator": "Article 428ad, point (f) (below 6 months); Article 428ad, point (f) (6 months to 1 year); Article 428ad, point (f) (1 year or more); Article 428ad, point (f) (HQLA)"
+  },
+  {
+   "template": "C 80.00",
+   "row_id": "1.1.1.3",
+   "factors": {
+    "lt_6m": "1",
+    "6m_1y": "1",
+    "ge_1y": "1",
+    "hqla": "1"
+   },
+   "source_id": "S-01",
+   "locator": "Article 428ah(1), point (a) (below 6 months); Article 428ah(1), point (a) (6 months to 1 year); Article 428ah(1), point (a) (1 year or more); Article 428ah(1), point (a) (HQLA)"
+  },
+  {
+   "template": "C 80.00",
+   "row_id": "1.10.2",
+   "factors": {
+    "lt_6m": "0.05",
+    "6m_1y": "0.05",
+    "ge_1y": "0.05"
+   },
+   "source_id": "S-01",
+   "locator": "Article 428s(1), point (c) (below 6 months); Article 428s(1), point (c) (6 months to 1 year); Article 428s(1), point (c) (1 year or more)"
+  },
+  {
+   "template": "C 80.00",
+   "row_id": "1.10.3",
+   "factors": {
+    "lt_6m": "0.05",
+    "6m_1y": "0.075",
+    "ge_1y": "0.1"
+   },
+   "source_id": "S-01",
+   "locator": "Article 428s(1), point (d) (below 6 months); Article 428u (6 months to 1 year); Article 428v, point (c) (1 year or more)"
+  },
+  {
+   "template": "C 80.00",
+   "row_id": "1.2.1.1",
+   "factors": {
+    "hqla": "0"
+   },
+   "source_id": "S-01",
+   "locator": "Article 428r(1), points (a) and (b); Article 428p(4), third sentence (HQLA)"
+  },
+  {
+   "template": "C 80.00",
+   "row_id": "1.2.1.2",
+   "factors": {
+    "hqla": "0.5"
+   },
+   "source_id": "S-01",
+   "locator": "Article 428ad, point (f) (HQLA)"
+  },
+  {
+   "template": "C 80.00",
+   "row_id": "1.2.1.3",
+   "factors": {
+    "hqla": "1"
+   },
+   "source_id": "S-01",
+   "locator": "Article 428ah(1), point (a) (HQLA)"
+  },
+  {
+   "template": "C 80.00",
+   "row_id": "1.2.11.1",
+   "factors": {
+    "hqla": "0.5"
+   },
+   "source_id": "S-01",
+   "locator": "Article 428ad, point (a); Article 428p(4), third sentence (HQLA)"
+  },
+  {
+   "template": "C 80.00",
+   "row_id": "1.2.11.2",
+   "factors": {
+    "hqla": "1"
+   },
+   "source_id": "S-01",
+   "locator": "Article 428ah(1), point (a) (HQLA)"
+  },
+  {
+   "template": "C 80.00",
+   "row_id": "1.2.3.1",
+   "factors": {
+    "hqla": "0.07"
+   },
+   "source_id": "S-01",
+   "locator": "Article 428t; Article 428p(4), third sentence (HQLA)"
+  },
+  {
+   "template": "C 80.00",
+   "row_id": "1.2.3.2",
+   "factors": {
+    "hqla": "0.5"
+   },
+   "source_id": "S-01",
+   "locator": "Article 428ad, point (f) (HQLA)"
+  },
+  {
+   "template": "C 80.00",
+   "row_id": "1.2.3.3",
+   "factors": {
+    "hqla": "1"
+   },
+   "source_id": "S-01",
+   "locator": "Article 428ah(1), point (a) (HQLA)"
+  },
+  {
+   "template": "C 80.00",
+   "row_id": "1.2.5.1",
+   "factors": {
+    "hqla": "0.15"
+   },
+   "source_id": "S-01",
+   "locator": "Article 428x; Article 428p(4), third sentence (HQLA)"
+  },
+  {
+   "template": "C 80.00",
+   "row_id": "1.2.5.2",
+   "factors": {
+    "hqla": "0.5"
+   },
+   "source_id": "S-01",
+   "locator": "Article 428ad, point (f) (HQLA)"
+  },
+  {
+   "template": "C 80.00",
+   "row_id": "1.2.5.3",
+   "factors": {
+    "hqla": "1"
+   },
+   "source_id": "S-01",
+   "locator": "Article 428ah(1), point (a) (HQLA)"
+  },
+  {
+   "template": "C 80.00",
+   "row_id": "1.3.1.1",
+   "factors": {
+    "lt_6m": "0.5",
+    "6m_1y": "0.5",
+    "ge_1y": "0.85"
+   },
+   "source_id": "S-01",
+   "locator": "Article 428ad, point (g) (below 6 months); Article 428ad, point (g) (6 months to 1 year); Article 428ag, point (e) (1 year or more)"
+  },
+  {
+   "template": "C 80.00",
+   "row_id": "1.3.1.2",
+   "factors": {
+    "lt_6m": "1",
+    "6m_1y": "1",
+    "ge_1y": "1"
+   },
+   "source_id": "S-01",
+   "locator": "Article 428ah(1), point (a) (below 6 months); Article 428ah(1), point (a) (6 months to 1 year); Article 428ah(1), point (a) (1 year or more)"
+  },
+  {
+   "template": "C 80.00",
+   "row_id": "1.3.2",
+   "factors": {
+    "ge_1y": "1"
+   },
+   "source_id": "S-01",
+   "locator": "Article 428ah(1), point (b) (1 year or more)"
+  },
+  {
+   "template": "C 80.00",
+   "row_id": "1.4.1",
+   "factors": {
+    "lt_6m": "0.5",
+    "6m_1y": "0.5",
+    "ge_1y": "0.5"
+   },
+   "source_id": "S-01",
+   "locator": "Article 428ad, point (b) (below 6 months); Article 428ad, point (b) (6 months to 1 year); Article 428ad, point (b) (1 year or more)"
+  },
+  {
+   "template": "C 80.00",
+   "row_id": "1.4.2.1.1",
+   "factors": {
+    "lt_6m": "0",
+    "6m_1y": "0.5",
+    "ge_1y": "1"
+   },
+   "source_id": "S-01",
+   "locator": "Article 428r(1), point (g) (below 6 months); Article 428ad, point (d)(iii) (6 months to 1 year); Article 428ah(1), point (b) (1 year or more)"
+  },
+  {
+   "template": "C 80.00",
+   "row_id": "1.4.2.1.2",
+   "factors": {
+    "lt_6m": "0.5",
+    "6m_1y": "0.5",
+    "ge_1y": "1"
+   },
+   "source_id": "S-01",
+   "locator": "Article 428ad, point (f) (below 6 months); Article 428ad, point (f) (6 months to 1 year); Article 428ad, point (f), with Article 428ah(1), point (b) (1 year or more)"
+  },
+  {
+   "template": "C 80.00",
+   "row_id": "1.4.2.1.3",
+   "factors": {
+    "lt_6m": "1",
+    "6m_1y": "1",
+    "ge_1y": "1"
+   },
+   "source_id": "S-01",
+   "locator": "Article 428ah(1), point (a) (below 6 months); Article 428ah(1), point (a) (6 months to 1 year); Article 428ah(1), point (a) (1 year or more)"
+  },
+  {
+   "template": "C 80.00",
+   "row_id": "1.4.2.2.1",
+   "factors": {
+    "lt_6m": "0.05",
+    "6m_1y": "0.5",
+    "ge_1y": "1"
+   },
+   "source_id": "S-01",
+   "locator": "Article 428s(1), point (b) (below 6 months); Article 428ad, point (d)(iii) (6 months to 1 year); Article 428ah(1), point (b) (1 year or more)"
+  },
+  {
+   "template": "C 80.00",
+   "row_id": "1.4.2.2.2",
+   "factors": {
+    "lt_6m": "0.5",
+    "6m_1y": "0.5",
+    "ge_1y": "1"
+   },
+   "source_id": "S-01",
+   "locator": "Article 428ad, point (f) (below 6 months); Article 428ad, point (f) (6 months to 1 year); Article 428ad, point (f), with Article 428ah(1), point (b) (1 year or more)"
+  },
+  {
+   "template": "C 80.00",
+   "row_id": "1.4.2.2.3",
+   "factors": {
+    "lt_6m": "1",
+    "6m_1y": "1",
+    "ge_1y": "1"
+   },
+   "source_id": "S-01",
+   "locator": "Article 428ah(1), point (a) (below 6 months); Article 428ah(1), point (a) (6 months to 1 year); Article 428ah(1), point (a) (1 year or more)"
+  },
+  {
+   "template": "C 80.00",
+   "row_id": "1.4.3",
+   "factors": {
+    "lt_6m": "0.1",
+    "6m_1y": "0.5",
+    "ge_1y": "1"
+   },
+   "source_id": "S-01",
+   "locator": "Article 428v, point (a) (below 6 months); Article 428ad, point (d)(iii) (6 months to 1 year); Article 428ah(1), point (b) (1 year or more)"
+  },
+  {
+   "template": "C 80.00",
+   "row_id": "1.4.5.1",
+   "factors": {
+    "lt_6m": "0.5",
+    "6m_1y": "0.5",
+    "ge_1y": "0.65"
+   },
+   "source_id": "S-01",
+   "locator": "Article 428ad, point (c) (below 6 months); Article 428ad, point (c) (6 months to 1 year); Article 428af (1 year or more)"
+  },
+  {
+   "template": "C 80.00",
+   "row_id": "1.4.5.2",
+   "factors": {
+    "lt_6m": "0.5",
+    "6m_1y": "0.5",
+    "ge_1y": "0.65"
+   },
+   "source_id": "S-01",
+   "locator": "Article 428ad, point (f) (below 6 months); Article 428ad, point (f) (6 months to 1 year); Article 428ad, point (f), with Article 428af (1 year or more)"
+  },
+  {
+   "template": "C 80.00",
+   "row_id": "1.4.5.3",
+   "factors": {
+    "lt_6m": "1",
+    "6m_1y": "1",
+    "ge_1y": "1"
+   },
+   "source_id": "S-01",
+   "locator": "Article 428ah(1), point (a) (below 6 months); Article 428ah(1), point (a) (6 months to 1 year); Article 428ah(1), point (a) (1 year or more)"
+  },
+  {
+   "template": "C 80.00",
+   "row_id": "1.4.6.1",
+   "factors": {
+    "lt_6m": "0.5",
+    "6m_1y": "0.5",
+    "ge_1y": "0.85"
+   },
+   "source_id": "S-01",
+   "locator": "Article 428ad, point (c) (below 6 months); Article 428ad, point (c) (6 months to 1 year); Article 428ag, point (c) (1 year or more)"
+  },
+  {
+   "template": "C 80.00",
+   "row_id": "1.4.6.2",
+   "factors": {
+    "lt_6m": "1",
+    "6m_1y": "1",
+    "ge_1y": "1"
+   },
+   "source_id": "S-01",
+   "locator": "Article 428ah(1), point (a) (below 6 months); Article 428ah(1), point (a) (6 months to 1 year); Article 428ah(1), point (a) (1 year or more)"
+  },
+  {
+   "template": "C 80.00",
+   "row_id": "1.4.7",
+   "factors": {
+    "lt_6m": "0.1",
+    "6m_1y": "0.5",
+    "ge_1y": "0.85"
+   },
+   "source_id": "S-01",
+   "locator": "Article 428v, point (b) (below 6 months); Article 428ad, point (e) (6 months to 1 year); Article 428ag, point (d) (1 year or more)"
+  },
+  {
+   "template": "C 80.00",
+   "row_id": "1.7.3",
+   "factors": {
+    "lt_6m": "0.85",
+    "6m_1y": "0.85",
+    "ge_1y": "0.85",
+    "hqla": "0.85"
+   },
+   "source_id": "S-01",
+   "locator": "Article 428ag, point (a) (below 6 months); Article 428ag, point (a) (6 months to 1 year); Article 428ag, point (a) (1 year or more); Article 428ag, point (a) (HQLA)"
+  },
+  {
+   "template": "C 80.00",
+   "row_id": "1.8",
+   "factors": {
+    "lt_6m": "0.85",
+    "6m_1y": "0.85",
+    "ge_1y": "0.85",
+    "hqla": "0.85"
+   },
+   "source_id": "S-01",
+   "locator": "Article 428ag, point (b) (below 6 months); Article 428ag, point (b) (6 months to 1 year); Article 428ag, point (b) (1 year or more); Article 428ag, point (b) (HQLA)"
+  },
+  {
+   "template": "C 80.00",
+   "row_id": "1.9.2",
+   "factors": {
+    "lt_6m": "0"
+   },
+   "source_id": "S-01",
+   "locator": "Article 428r(1), point (e) (below 6 months)"
+  },
+  {
+   "template": "C 80.00",
+   "row_id": "1.9.3",
+   "factors": {
+    "lt_6m": "1",
+    "6m_1y": "1",
+    "ge_1y": "1"
+   },
+   "source_id": "S-01",
+   "locator": "Article 428ah(1), point (b) (below 6 months); Article 428ah(1), point (b) (6 months to 1 year); Article 428ah(1), point (b) (1 year or more)"
+  },
+  {
+   "template": "C 80.00",
+   "row_id": "1.9.4",
+   "factors": {
+    "lt_6m": "0.5",
+    "6m_1y": "0.5",
+    "ge_1y": "1"
+   },
+   "source_id": "S-01",
+   "locator": "Article 428ad, point (g) (below 6 months); Article 428ad, point (g) (6 months to 1 year); Article 428ah(1), point (b) (1 year or more)"
+  },
+  {
+   "template": "C 81.00",
+   "row_id": "2.1.1",
+   "factors": {
+    "ge_1y": "1"
+   },
+   "source_id": "S-01",
+   "locator": "Article 428o, point (a) (1 year or more)"
+  },
+  {
+   "template": "C 81.00",
+   "row_id": "2.1.3",
+   "factors": {
+    "lt_6m": "0",
+    "6m_1y": "0.5",
+    "ge_1y": "1"
+   },
+   "source_id": "S-01",
+   "locator": "Article 428k(3), point (d) (below 6 months); Article 428l, point (d) (6 months to 1 year); Article 428o, point (c) (1 year or more)"
+  },
+  {
+   "template": "C 81.00",
+   "row_id": "2.2.1",
+   "factors": {
+    "lt_6m": "0.95",
+    "6m_1y": "0.95",
+    "ge_1y": "1"
+   },
+   "source_id": "S-01",
+   "locator": "Article 428n (below 6 months); Article 428n (6 months to 1 year); Article 428o, point (e) (1 year or more)"
+  },
+  {
+   "template": "C 81.00",
+   "row_id": "2.2.2",
+   "factors": {
+    "lt_6m": "0.9",
+    "6m_1y": "0.9",
+    "ge_1y": "1"
+   },
+   "source_id": "S-01",
+   "locator": "Article 428m (below 6 months); Article 428m (6 months to 1 year); Article 428o, point (e) (1 year or more)"
+  },
+  {
+   "template": "C 81.00",
+   "row_id": "2.3.1",
+   "factors": {
+    "lt_6m": "0.5",
+    "6m_1y": "0.5",
+    "ge_1y": "1"
+   },
+   "source_id": "S-01",
+   "locator": "Article 428l, point (b)(i) (below 6 months); Article 428l, point (b)(i) (6 months to 1 year); Article 428o, point (e) (1 year or more)"
+  },
+  {
+   "template": "C 81.00",
+   "row_id": "2.3.2",
+   "factors": {
+    "lt_6m": "0.5",
+    "6m_1y": "0.5",
+    "ge_1y": "1"
+   },
+   "source_id": "S-01",
+   "locator": "Article 428l, point (b)(ii) (below 6 months); Article 428l, point (b)(ii) (6 months to 1 year); Article 428o, point (e) (1 year or more)"
+  },
+  {
+   "template": "C 81.00",
+   "row_id": "2.3.5",
+   "factors": {
+    "lt_6m": "0.5",
+    "6m_1y": "0.5",
+    "ge_1y": "1"
+   },
+   "source_id": "S-01",
+   "locator": "Article 428l, point (b)(v) (below 6 months); Article 428l, point (b)(v) (6 months to 1 year); Article 428o, point (e) (1 year or more)"
+  },
+  {
+   "template": "C 81.00",
+   "row_id": "2.5.1",
+   "factors": {
+    "lt_6m": "0",
+    "6m_1y": "0.5",
+    "ge_1y": "1"
+   },
+   "source_id": "S-01",
+   "locator": "Article 428k(3), point (c)(i) (below 6 months); Article 428l, point (c)(i) (6 months to 1 year); Article 428o, point (e) (1 year or more)"
+  },
+  {
+   "template": "C 81.00",
+   "row_id": "2.5.3.1",
+   "factors": {
+    "lt_6m": "0.5",
+    "6m_1y": "0.5",
+    "ge_1y": "0.5"
+   },
+   "source_id": "S-01",
+   "locator": "Article 428l, point (a) (below 6 months); Article 428l, point (a) (6 months to 1 year); Article 428l, point (a) (1 year or more)"
+  },
+  {
+   "template": "C 81.00",
+   "row_id": "2.5.3.3",
+   "factors": {
+    "lt_6m": "0",
+    "6m_1y": "0.5",
+    "ge_1y": "1"
+   },
+   "source_id": "S-01",
+   "locator": "Article 428k(3), point (c)(iii) (below 6 months); Article 428l, point (c)(iii) (6 months to 1 year); Article 428o, point (e) (1 year or more)"
+  },
+  {
+   "template": "C 81.00",
+   "row_id": "2.6",
+   "factors": {
+    "lt_6m": "0",
+    "6m_1y": "0.5",
+    "ge_1y": "1"
+   },
+   "source_id": "S-01",
+   "locator": "Article 428k(3), point (d) (below 6 months); Article 428l, point (d) (6 months to 1 year); Article 428o, point (e) (1 year or more)"
+  },
+  {
+   "template": "C 81.00",
+   "row_id": "2.9.1",
+   "factors": {
+    "lt_6m": "0",
+    "6m_1y": "0",
+    "ge_1y": "0"
+   },
+   "source_id": "S-01",
+   "locator": "Article 428k(3), point (a) (below 6 months); Article 428k(3), point (a) (6 months to 1 year); Article 428k(3), point (a) (1 year or more)"
+  },
+  {
+   "template": "C 81.00",
+   "row_id": "2.9.2",
+   "factors": {
+    "lt_6m": "0",
+    "6m_1y": "0.5",
+    "ge_1y": "1"
+   },
+   "source_id": "S-01",
+   "locator": "Article 428k(1), point (a), and 428k(2), point (a) (below 6 months); Article 428k(1), point (a), and 428k(2), point (b) (6 months to 1 year); Article 428k(1), point (a), and 428k(2), point (c) (1 year or more)"
+  },
+  {
+   "template": "C 81.00",
+   "row_id": "2.9.4",
+   "factors": {
+    "lt_6m": "0",
+    "6m_1y": "0.5",
+    "ge_1y": "1"
+   },
+   "source_id": "S-01",
+   "locator": "Article 428k(3), point (d) (below 6 months); Article 428l, point (d) (6 months to 1 year); Article 428o, point (e) (1 year or more)"
+  }
+ ]
+}
