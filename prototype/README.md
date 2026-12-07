@@ -9,8 +9,8 @@
 > [!WARNING]
 > Nothing in this directory is admitted ([ADR-011](../docs/DECISIONS.md#recorded-decisions)).
 > It is my benchmark prototype, stored as I delivered it. Its factors are
-> transcribed from the CRR and are not verified against the
-> [source register](../docs/methodology/SOURCE_REGISTER.md). Its VBA has run in
+> verified against the [source register](../docs/methodology/SOURCE_REGISTER.md)
+> (#132), except one unresolved row, but form no parameter set. Its VBA has run in
 > LibreOffice only, never in Excel. Do not use it for regulatory reporting, and
 > do not cite its values as expected results.
 
@@ -76,7 +76,12 @@ commands from here, for example `python tools/build_template.py`.
   are blank), and an exact, locale-free conversion of the CSV amounts
   (#226). `nsfr_reference.py` computes in `Decimal` too; the demo's bank
   NSFR is reported with six decimals, and two of its stable-funding cells
-  lost a floating-point residue. The regression replaces `CDec` by `CDbl`,
+  lost a floating-point residue. On 2026-12-07 (#132) the regulatory tables
+  were verified against the source register: every factor has its S-01
+  locator in `regulatory-tables.verification.json`, the `reference` of each
+  row cites it, operational deposits of one year or more take S-01's 50%,
+  and the demo's non-performing off-balance-sheet position became a
+  committed facility, because that row's factor is unresolved. The regression replaces `CDec` by `CDbl`,
   because LibreOffice Basic has no `Decimal`, and gained the malformed-CSV
   and range cases. Every other file is
   byte for byte as delivered, apart from Git's line-end normalization of the
