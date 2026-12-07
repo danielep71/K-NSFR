@@ -376,13 +376,10 @@ class LayoutTests(unittest.TestCase):
         self.assertEqual(layout(HOST, styled(HOST, "        x = 1: y = 2")), ["statement-separator"])
         self.assertEqual(layout(HOST, styled(HOST, "        For i = 1 To 2", "        Next")),
                          ["next-counter"])
-        self.assertEqual(layout(HOST, styled(HOST, "        x = Len(y) + Trim$(z)")),
-                         ["vba-qualified", "vba-qualified"])
 
-    def test_qualification_exemptions(self) -> None:
-        self.assertEqual(layout(HOST, styled(HOST, "        Mid$(Text, 1, 1) = \"A\"",
-                                             "        Open Path For Random As #1 Len = 10",
-                                             "        x = Item.Len")), [])
+    def test_the_vba_qualifier_is_optional(self) -> None:
+        self.assertEqual(layout(HOST, styled(HOST, "        x = Len(y) + Trim$(z)",
+                                             "        x = VBA.Len(y) + VBA.Trim$(z)")), [])
 
 
 class ExceptionFileTests(unittest.TestCase):

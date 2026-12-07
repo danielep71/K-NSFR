@@ -89,6 +89,8 @@ compliance.
   more take 50%, and the source register records the open items (#132).
 - `FX-0002`, a validation fixture from the prototype's demo, with factors
   cited from S-01 and expected results from the Python reference (#136).
+- The `VBA.` qualifier on library functions is optional (ADR-012 amended);
+  the `vba-static` gate no longer requires it (#137).
 
 <a id="v010"></a>
 

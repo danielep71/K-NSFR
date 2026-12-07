@@ -129,7 +129,7 @@ src/core/NSFR_Core_Example.bas:12: [goto] GoTo is allowed only as On Error GoTo
 | `goto` (any GoTo but `On Error GoTo`), `gosub` (GoSub, Return) | Forbidden | Forbidden | Forbidden |
 | `on-error-resume-next` (`On Error Resume Next` outside the `ERROR HANDLER` section) | Forbidden | Forbidden | Forbidden |
 | `banner` (a banner line not 79 characters), `module-header` (no `' MODULE:`/`' CLASS:` header naming the file, or its nine fields missing or out of order), `procedure-header` (no title banner after a signature, or its fields missing or out of order; a short `Private` procedure may be compact) | Required | Required | Required |
-| `statement-separator` (`:` between statements), `next-counter` (`Next` without its counter), `vba-qualified` (a listed VBA library function without `VBA.`) | Forbidden | Forbidden | Forbidden |
+| `statement-separator` (`:` between statements), `next-counter` (`Next` without its counter) | Forbidden | Forbidden | Forbidden |
 | `declare-ptrsafe` (Declare without PtrSafe) | Forbidden | Forbidden | Forbidden |
 | `declare` (Declare statements) | Forbidden | Reviewed exception | Forbidden |
 | `com-object` (`CreateObject`, `GetObject`, `New` on anything but a project class or `Collection`) | Forbidden | Reviewed exception | Forbidden |
