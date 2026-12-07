@@ -87,6 +87,11 @@ compliance.
 - The prototype's regulatory tables are verified against S-01 and the R-02
   templates: each factor has its locator, operational deposits of one year or
   more take 50%, and the source register records the open items (#132).
+- `FX-0002`, a validation fixture from the prototype's demo, with factors
+  cited from S-01 and expected results from the Python reference (#136).
+- Ruff 0.17.6, PyYAML 6.0.4, markdown-it-py 4.3.0, types-PyYAML
+  6.0.12.20261122, XlsxWriter 3.3.4 and mypy's runtime dependency librt
+  0.17.0 (#243).
 - The CodeQL action 4.39.5 and `actions/setup-node` 7.2.0 in the workflows
   (#242).
 

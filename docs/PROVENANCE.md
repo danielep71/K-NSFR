@@ -33,7 +33,7 @@ copyright ownership or permission to redistribute.
 | README and GOVERNANCE.md | Initial baseline, then rewritten for K-NSFR | Repository history records changes; I confirm notices if external distribution is proposed |
 | SCOPE.md, ARCHITECTURE.md, DECISIONS.md, BACKLOG.md | Authored for issue #2 in this repository | No external code or template was adopted in these files |
 | Workbook engine, regulatory parameters | None admitted; the workbook template holds only the layout (below) | Future source/version, licensing and independent validation required |
-| Numerical fixtures | One neutral synthetic fixture, FX-0001 (#10) | Synthetic data and factors; no regulatory claim |
+| Numerical fixtures | The neutral synthetic fixture FX-0001 (#10), and FX-0002 from the prototype's synthetic demo, derived by its Python reference (#136) | Synthetic data; FX-0001's factors are synthetic, FX-0002's cite S-01 (#132) and form a draft set, no regulatory claim |
 | NSFR benchmark prototype (`prototype/`) | Authored by me; incorporated as delivered in #130, with only the specification's relative links changed and `README.md` and `templates/README.md` added; Git normalized the `.bas` line ends; its seven VBA modules were reformatted to the house style in #223, without behavior change; `NSFR_API_Run` takes a typed request and returns a typed result, two class modules, since #135; its calculation uses `Decimal` since #134; its regulatory tables were verified against the source register in #132; not admitted (ADR-011) | Its factors are verified against S-01 and R-02 (#132), except the unresolved row 1.10.4, and form no parameter set; its demo data are synthetic; its tools need `xlsxwriter`, locked for the workbook template, and `openpyxl` and LibreOffice, which are not locked |
 
 <a id="external-tools-and-future-dependencies"></a>
@@ -111,12 +111,12 @@ are locked. Their licenses are listed in
 | GitHub App token action (`actions/create-github-app-token`) | v3.4.0, commit `f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc` | Short-lived token for the traffic collection |
 | CodeQL action (`github/codeql-action`, init and analyze) | Full SHA in `codeql.yml` | Code scanning |
 | actionlint | 1.7.12 plus archive SHA-256 in workflow | Workflow validation |
-| Ruff | 0.17.4 plus the hashes of its published files | Python lint and complexity |
+| Ruff | 0.17.6 plus the hashes of its published files | Python lint and complexity |
 | mypy and runtime dependencies | 2.4.1 (ast-serialize 0.13.1, with the hashes of its published files); exact transitive pins/hashes in lock | Strict typing |
-| PyYAML | 6.0.3 plus wheel hash | YAML parsing |
-| types-PyYAML | 6.0.12.20261103 plus wheel hash | YAML type stubs |
-| markdown-it-py / mdurl | 4.2.0 plus the hashes of its published files / 0.1.2 plus wheel hash | Markdown parsing and URL handling |
-| XlsxWriter | 3.3.1 plus wheel hash | Workbook template generation |
+| PyYAML | 6.0.4 plus the hashes of its published files | YAML parsing |
+| types-PyYAML | 6.0.12.20261122 plus the hashes of its published files | YAML type stubs |
+| markdown-it-py / mdurl | 4.3.0 plus the hashes of its published files / 0.1.2 plus wheel hash | Markdown parsing and URL handling |
+| XlsxWriter | 3.3.4 plus the hashes of its published files | Workbook template generation |
 
 [Licensing](LICENSING.md#runtime-tool-licenses) gives their licenses and
 upstream sources.
