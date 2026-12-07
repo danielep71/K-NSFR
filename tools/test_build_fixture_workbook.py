@@ -99,6 +99,23 @@ class FixtureWorkbookTests(unittest.TestCase):
         with self.assertRaisesRegex(bfw.FixtureError, "three rows"):
             bfw.Fixture(folder)
 
+    def test_an_amount_a_worksheet_would_round_is_refused(self) -> None:
+        folder = self.copy()
+        positions = folder / "positions.csv"
+        text = positions.read_text(encoding="utf-8")
+        self.assertIn(",75000.1234,", text)
+        positions.write_text(text.replace(",75000.1234,", ",123456789012345.6789,"), encoding="utf-8")
+        with self.assertRaisesRegex(bfw.FixtureError, "r-002 amount 123456789012345.6789 has more than 15"):
+            bfw.Fixture(folder)
+        positions.write_text(text.replace(",75000.1234,", ",12345678901.2345,"), encoding="utf-8")
+        self.assertEqual(len(bfw.Fixture(folder).positions), 6, "15 significant digits are held")
+
+    def test_a_factor_a_worksheet_would_round_is_refused(self) -> None:
+        folder = self.copy()
+        self.edit_parameters(folder, '"ge_1y": "0.2"', '"ge_1y": "0.2000000000000001"')
+        with self.assertRaisesRegex(bfw.FixtureError, "SYN-R5 factor ge_1y"):
+            bfw.Fixture(folder)
+
     def test_a_run_table_without_one_row_is_refused(self) -> None:
         folder = self.copy()
         run = folder / "run.csv"

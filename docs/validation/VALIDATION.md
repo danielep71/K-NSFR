@@ -345,7 +345,8 @@ to run (#138):
 
 The engine measures residual maturity in bands of 6 and 12 months, so the
 writer refuses a parameter set with other bands, and any input the template
-cannot hold. The workbook holds no VBA and is never committed: import the
+cannot hold, such as an amount or a factor of more than 15 significant
+digits, which a worksheet number would round. The workbook holds no VBA and is never committed: import the
 engine's modules before a run. Until #137 admits them into `src/`, they are
 the modules of `prototype/src/`, in the order `prototype/tools/lo_regression.py`
 loads them; `src/manifest.txt` does not list them yet.

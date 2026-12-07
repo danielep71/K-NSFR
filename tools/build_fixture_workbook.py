@@ -18,7 +18,8 @@ subclasses:
 
 The engine measures residual maturity in bands of 6 and 12 months: a parameter
 set with other bands is refused, as is a fixture whose inputs the template
-cannot hold. The workbook holds no VBA: import the engine's modules before a
+cannot hold, such as an amount or factor of more than 15 significant digits,
+which a worksheet number would round. The workbook holds no VBA: import the engine's modules before a
 run. Until #137 admits them into src/, they are those of prototype/src/, in the
 order prototype/tools/lo_regression.py loads them. It is a test input, never
 committed.
@@ -45,6 +46,7 @@ LETTERS = dict(zip(BUCKETS, "123H", strict=True))   # the engine's cell letter o
 UNDATED = {"": "", "lt_6m": "1", "6m_1y": "2", "ge_1y": "3"}
 BANDS = [6, 12]
 SIDES = {"rsf": "C 80.00", "asf": "C 81.00"}
+DIGITS = 15   # significant digits a worksheet number holds exactly
 SUMMARY = (("0010", "1", "Required stable funding", "RSF", "C 80.00"),
            ("0020", "2", "Available stable funding", "ASF", "C 81.00"),
            ("0030", "3", "Net stable funding ratio", "NSFR", ""))
@@ -92,6 +94,13 @@ class Fixture:
         missing = settings - set(self.run)
         if missing:
             raise FixtureError(f"{name}: run settings missing: {sorted(missing)}")
+        numbers = [(f"position {p['record_id']} amount", p["amount"]) for p in self.positions]
+        numbers += [(f"row {r['template']} {r['row_id']} factor {b}", v) for r in self.parameters["rows"]
+                    for b, v in r["factors"].items()]
+        for where, text in numbers:
+            if len(Decimal(text).normalize().as_tuple().digits) > DIGITS:
+                raise FixtureError(f"{name}: {where} {text} has more than {DIGITS} significant digits, "
+                                   "which a worksheet number cannot hold")
 
     def factor_rows(self) -> list[list[Any]]:
         """The factor table: template, row, ID, item, kind, cells, then the factors and the reference."""
