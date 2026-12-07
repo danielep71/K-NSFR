@@ -45,7 +45,7 @@ Option Explicit
 '   Excel VBA7, 64-bit
 '
 ' UPDATED
-'   2026-12-01
+'   2026-12-07
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -62,6 +62,7 @@ Option Explicit
     Public AcceptedCount            As Long     'Positions accepted
     Public RejectedCount            As Long     'Positions rejected
     Public OverrideCount            As Long     'Positions with a factor override
+    Public UnbookedDerivativeRows   As Long     'Derivative rows the factor table cannot book
 
     Public RowAmounts               As Variant  'Decimal (factor row, bucket): benchmark amounts
     Public RowStable                As Variant  'Decimal (factor row, bucket): benchmark stable funding

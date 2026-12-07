@@ -51,4 +51,5 @@ L018,asf,liability,Senior bonds maturing within 1 year,150000000,EUR,dated,2027-
 L019,asf,liability,Certificates of deposit within 6 months,110000000,EUR,dated,2027-01-20,UNDETERMINED,false,,other,none,demo-positions.json:L019
 L020,asf,liability,Trade date payables,15000000,EUR,no_stated_maturity,,TRADE_DATE_PAY,false,,other,none,demo-positions.json:L020
 L021,asf,liability,Deferred tax liabilities,8000000,EUR,dated,2030-12-31,DTL,false,,other,none,demo-positions.json:L021
+L022,asf,liability,Minority interests,16000000,EUR,dated,2031-12-31,MINORITY,false,,other,none,demo-positions.json:L022
 L023,asf,liability,Other liabilities within 6 months,60000000,EUR,dated,2026-12-31,OTHER_LIAB,false,,other,none,demo-positions.json:L023

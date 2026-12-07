@@ -79,7 +79,8 @@ Public Function NSFR_API_Run(ByVal Request As CRunRequest) As CRunResult
 '     (an Excel date or yyyy-mm-dd text), the factor table, the category
 '     table and the summary map of Params, the positions and the bank's
 '     figures (each may hold no rows), with their row counts, and the bank
-'     settings: an amount scale above 0 and tolerances of 0 or more
+'     settings: bank_amount_unit (units, thousands or millions, required
+'     with bank figures) and tolerances of 0 or more
 '
 ' RETURNS
 '   A CRunResult. Status is VALID, NO POSITIONS, INVALID: ... or
@@ -119,7 +120,7 @@ Public Function NSFR_API_Run(ByVal Request As CRunRequest) As CRunResult
 '   and ByRef arguments; the calculation is unchanged
 '
 ' UPDATED
-'   2026-12-01
+'   2026-12-07
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -137,13 +138,13 @@ Public Function NSFR_API_Run(ByVal Request As CRunRequest) As CRunResult
     Dim PositionRows            As Long         'Rows of Positions
     Dim BankCells()             As Variant      'Snapshot: bank figures
     Dim BankRows                As Long         'Rows of BankCells
-    Dim BankSettings(1 To 4)    As Variant      'Snapshot: amount scale and tolerances
+    Dim BankSettings(1 To 4)    As Variant      'Snapshot: bank amount unit and tolerances
     Dim RowAmounts()            As Variant      'Benchmark amount per row and bucket
     Dim RowStable()             As Variant      'Benchmark stable funding per row and bucket
     Dim PositionOut()           As Variant      'PositionCalc rows
     Dim SummaryOut()            As Variant      'C 84.00 values
     Dim Totals()                As Variant      'ASF, RSF, NSFR of the benchmark
-    Dim Counts()                As Long         'Accepted, rejected, overrides
+    Dim Counts()                As Long         'Accepted, rejected, overrides, unbooked derivative rows
     Dim RunClass                As String       'REFERENCE or WHAT-IF
     Dim Lines                   As Variant      'Reconciliation lines
     Dim LineCount               As Long         'Number of reconciliation lines
@@ -157,6 +158,7 @@ Public Function NSFR_API_Run(ByVal Request As CRunRequest) As CRunResult
     Dim WhatIfCount             As Long         'Applied factors differing from the regulatory ones
     Dim Accepted                As Long         'Positions accepted
     Dim Rejected                As Long         'Positions rejected
+    Dim Unbooked                As Long         'Derivative rows not booked
     Dim Overrides               As Long         'Positions with a factor override
     Dim Settings(1 To 4)        As Variant      'Bank settings, converted
     Dim TotalAmt()              As Variant      'Benchmark amount per row
@@ -188,7 +190,7 @@ Public Function NSFR_API_Run(ByVal Request As CRunRequest) As CRunResult
         BankCells = Request.BankCells
         BankRows = Request.BankCellRows
     'Copy the amount scale and the tolerances
-        BankSettings(1) = Request.BankAmountScale
+        BankSettings(1) = Request.BankAmountUnit
         BankSettings(2) = Request.BankAbsTolerance
         BankSettings(3) = Request.BankRelTolerance
         BankSettings(4) = Request.BankFactorTolerance
@@ -198,7 +200,7 @@ Public Function NSFR_API_Run(ByVal Request As CRunRequest) As CRunResult
 '------------------------------------------------------------------------------
     'Start from empty totals and counts, a reference run and no bank figures
         ReDim Totals(1 To 3)
-        ReDim Counts(1 To 3)
+        ReDim Counts(1 To 4)
         RunClass = CLASS_REFERENCE
         LineCount = 0
         HasBankFigures = False
@@ -208,15 +210,15 @@ Public Function NSFR_API_Run(ByVal Request As CRunRequest) As CRunResult
 '------------------------------------------------------------------------------
     'Require the supported profile
         If Request.ProfileId <> PROFILE_ID Then
-            AddDiagnostic Diag, DiagCount, SEV_ERROR, "Params", 0, "ProfileID", _
+            AddDiagnostic Diag, DiagCount, SEV_ERROR, "Params", 0, "profile_id", _
                 "Profile '" & Request.ProfileId & "' is not supported: the prototype runs " & PROFILE_ID & " only."
             Errors = Errors + 1
         End If
     'Require a reporting date
         ReportingDate = DateOf(Request.AsOfDate, Valid)
         If Not Valid Then
-            AddDiagnostic Diag, DiagCount, SEV_ERROR, "Params", 0, "ReportingDate", _
-                "Reporting date is blank or not a date."
+            AddDiagnostic Diag, DiagCount, SEV_ERROR, "Params", 0, "as_of_date", _
+                "The as-of date is blank or not a date."
             Errors = Errors + 1
         End If
     'Require the Params tables, then validate them
@@ -229,21 +231,40 @@ Public Function NSFR_API_Run(ByVal Request As CRunRequest) As CRunResult
             Errors = Errors + ValidateCategories(Factors, FactorRows, Categories, CategoryRows, _
                 Diag, DiagCount)
         End If
-    'Convert the bank settings: a scale above 0, tolerances of 0 or more; a
-    'blank tolerance is 0, an exact comparison
-        For LoopIndex = 1 To 4
-            If LoopIndex > 1 And IsBlankValue(BankSettings(LoopIndex)) Then
+    'Convert the bank amount unit to its scale; blank is allowed only without bank figures
+        Select Case LCase$(TextOf(BankSettings(1)))
+            Case "units"
+                Settings(1) = CDec(1)
+            Case "thousands"
+                Settings(1) = CDec(1000)
+            Case "millions"
+                Settings(1) = CDec(1000000)
+            Case ""
+                Settings(1) = CDec(1)
+                If BankRows > 0 Then
+                    AddDiagnostic Diag, DiagCount, SEV_ERROR, "BankCells", 0, "bank_amount_unit", _
+                        "Required with bank figures: units, thousands or millions."
+                    Errors = Errors + 1
+                End If
+            Case Else
+                Settings(1) = CDec(1)
+                AddDiagnostic Diag, DiagCount, SEV_ERROR, "BankCells", 0, "bank_amount_unit", _
+                    "Must be units, thousands or millions, not '" & TextOf(BankSettings(1)) & "'."
+                Errors = Errors + 1
+        End Select
+    'Convert the tolerances: 0 or more; a blank tolerance is 0, an exact comparison
+        For LoopIndex = 2 To 4
+            If IsBlankValue(BankSettings(LoopIndex)) Then
                 Settings(LoopIndex) = CDec(0)
                 Valid = True
             Else
                 Settings(LoopIndex) = NumberOf(BankSettings(LoopIndex), Valid)
             End If
-            If Not Valid Or Settings(LoopIndex) < 0 Or _
-                (LoopIndex = 1 And Settings(LoopIndex) <= 0) Then
+            If Not Valid Or Settings(LoopIndex) < 0 Then
                 AddDiagnostic Diag, DiagCount, SEV_ERROR, "BankCells", 0, _
-                    Choose(LoopIndex, "AmountScale", "AbsTolerance", "RelTolerance", _
-                    "FactorTolerance"), _
-                    "Setting must be a number" & IIf(LoopIndex = 1, " above 0.", " of 0 or more, or blank.")
+                    Choose(LoopIndex - 1, "bank_abs_tolerance", "bank_rel_tolerance", _
+                    "bank_factor_tolerance"), _
+                    "Setting must be a number of 0 or more, or blank."
                 Errors = Errors + 1
             End If
         Next LoopIndex
@@ -312,7 +333,7 @@ Public Function NSFR_API_Run(ByVal Request As CRunRequest) As CRunResult
         Else
             If CalculateBenchmark(Factors, FactorRows, Categories, CategoryRows, Positions, _
                 PositionRows, ReportingDate, RowAmounts, RowStable, PositionOut, Diag, DiagCount, _
-                Accepted, Rejected, Overrides) Then
+                Accepted, Rejected, Unbooked, Overrides) Then
                 'Total each row over its buckets
                 TotalAmt = DecimalZeros(FactorRows, 0)
                 TotalVal = DecimalZeros(FactorRows, 0)
@@ -346,7 +367,9 @@ Public Function NSFR_API_Run(ByVal Request As CRunRequest) As CRunResult
                         "Required stable funding is zero: the NSFR is not defined."
                 End If
             Else
-                Status = STATUS_INVALID & ": " & Rejected & " position(s) rejected, totals withheld"
+                Status = STATUS_INVALID & ": " & Rejected & " position(s) rejected"
+                If Unbooked > 0 Then Status = Status & ", " & Unbooked & " derivative row(s) not booked"
+                Status = Status & ", totals withheld"
                 ReDim SummaryOut(1 To SummaryRows, 1 To 4)
             End If
             'Withhold the benchmark outputs without usable totals
@@ -364,6 +387,7 @@ Public Function NSFR_API_Run(ByVal Request As CRunRequest) As CRunResult
         Counts(1) = Accepted
         Counts(2) = Rejected
         Counts(3) = Overrides
+        Counts(4) = Unbooked
     'Mark a run with changed factors or overrides as what-if
         If WhatIfCount > 0 Or Overrides > 0 Then RunClass = CLASS_WHATIF
 
@@ -539,7 +563,8 @@ Private Function NewResult( _
 '     (1 To 3): ASF, RSF and NSFR of the benchmark, Empty unless VALID
 '
 '   Counts
-'     (1 To 3): positions accepted, rejected, with a factor override
+'     (1 To 4): positions accepted, rejected, with a factor override;
+'     derivative rows not booked
 '
 '   RowAmounts
 '     The benchmark amount per factor row and bucket
@@ -588,7 +613,7 @@ Private Function NewResult( _
 '   None
 '
 ' UPDATED
-'   2026-12-01
+'   2026-12-07
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -615,6 +640,7 @@ Private Function NewResult( _
         Result.AcceptedCount = Counts(1)
         Result.RejectedCount = Counts(2)
         Result.OverrideCount = Counts(3)
+        Result.UnbookedDerivativeRows = Counts(4)
     'Copy the outputs per row, position and summary row
         Result.RowAmounts = RowAmounts
         Result.RowStable = RowStable

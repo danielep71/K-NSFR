@@ -42,7 +42,11 @@ Option Explicit
 '
 ' NOTES
 '   Workbook buttons and tools/lo_regression.py call the public procedures
-'   by name
+'   by name. The cleanup in each error handler cannot fail by construction
+'   (a file or workbook is closed only once the procedure has opened it;
+'   EndOperation contains its own errors): LibreOffice Basic, which runs
+'   the regression, does not suppress an error raised inside an active
+'   handler, even under On Error Resume Next
 '
 ' PUBLIC SURFACE
 '   Buttons: RunNSFR, ImportBankWorkbook, ImportBankCsv, ClearOutputs,
@@ -58,7 +62,7 @@ Option Explicit
 '   Excel VBA7, 64-bit, Windows. No references beyond the defaults
 '
 ' UPDATED
-'   2026-12-01
+'   2026-12-07
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -71,15 +75,30 @@ Option Explicit
 
     'Sheet names
     Private Const SH_RESULTS            As String = "Results"               'Headline and C 84.00 values
-    Private Const SH_C80                As String = "C80"                   'C 80.00 replica
-    Private Const SH_C81                As String = "C81"                   'C 81.00 replica
     Private Const SH_POSCALC            As String = "PositionCalc"          'Per-position calculation
     Private Const SH_RECON              As String = "Reconciliation"        'Reconciliation lines
     Private Const SH_CHECKS             As String = "Checks"                'Diagnostics list
     Private Const SH_BANK               As String = "BankCells"             'Bank figures
 
-    'Output tables
-    Private Const MAX_ROWS              As Long = 20000                     'Rows cleared below an output header
+    'Positions table of the contract (Positions sheet), column order
+    Private Const PT_RECORD_ID          As Long = 1                         'record_id
+    Private Const PT_DESCRIPTION        As Long = 4                         'description
+    Private Const PT_AMOUNT             As Long = 5                         'amount
+    Private Const PT_CURRENCY           As Long = 6                         'currency
+    Private Const PT_MATURITY_DATE      As Long = 8                         'maturity_date
+    Private Const PT_CATEGORY           As Long = 9                         'category
+    Private Const PT_ENCUMBERED         As Long = 10                        'encumbered: true or false
+    Private Const PT_ENCUMBRANCE_END    As Long = 11                        'encumbrance_end_date
+    Private Const PT_SOURCE_RECORD      As Long = 14                        'source_record
+    Private Const PT_COLUMNS            As Long = 14                        'Width of the positions table
+
+    'Derivatives table of the contract (Derivatives sheet), column order
+    Private Const DT_NETTING_SET_ID     As Long = 1                         'netting_set_id
+    Private Const DT_DESCRIPTION        As Long = 2                         'description
+    Private Const DT_CURRENCY           As Long = 3                         'currency
+    Private Const DT_POSITIVE_FV        As Long = 4                         'positive_fair_value; 5 to 7 follow
+    Private Const DT_SOURCE_RECORD      As Long = 8                         'source_record
+    Private Const DT_COLUMNS            As Long = 8                         'Width of the derivatives table
 
 '------------------------------------------------------------------------------
 ' PRIVATE STATE
@@ -205,7 +224,7 @@ Public Function RunNSFR_Silent() As String
 '   Called by tools/lo_regression.py as NSFR_Host_Main.RunNSFR_Silent
 '
 ' UPDATED
-'   2026-12-01
+'   2026-12-07
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -228,7 +247,7 @@ Public Function RunNSFR_Silent() As String
     Dim PositionOut()           As Variant      'PositionCalc rows
     Dim SummaryOut()            As Variant      'C 84.00 values
     Dim Totals()                As Variant      'ASF, RSF, NSFR
-    Dim Counts()                As Long         'Accepted, rejected, overrides
+    Dim Counts()                As Long         'Accepted, rejected, overrides, unbooked derivative rows
     Dim RunClass                As String       'REFERENCE or WHAT-IF
     Dim Lines                   As Variant      'Reconciliation lines
     Dim LineCount               As Long         'Number of reconciliation lines
@@ -257,8 +276,8 @@ Public Function RunNSFR_Silent() As String
         FactorRows = ReadTable("hdrFactors", FC_COLUMNS, Factors, True)
         CategoryRows = ReadTable("hdrCategories", CC_COLUMNS, Categories, True)
         SummaryRows = ReadTable("hdrSummary", SC_COLUMNS, Summary, True)
-    'Read the positions and the bank figures
-        PositionRows = ReadTable("hdrPositions", PC_COLUMNS, Positions, False)
+    'Read the positions and the derivatives as the engine's position rows, then the bank figures
+        PositionRows = ReadPositions(Positions)
         BankRows = ReadTable("hdrBankCells", BC_COLUMNS, BankCells, False)
 
 '------------------------------------------------------------------------------
@@ -266,8 +285,8 @@ Public Function RunNSFR_Silent() As String
 '------------------------------------------------------------------------------
     'Create the request with the profile and the reporting date
         Set Request = New CRunRequest
-        Request.ProfileId = TextOf(NamedCell("ProfileID").Value)
-        Request.AsOfDate = NamedCell("ReportingDate").Value
+        Request.ProfileId = TextOf(NamedCell("profile_id").Value)
+        Request.AsOfDate = NamedCell("as_of_date").Value
     'Add the Params tables
         Request.FactorTable = Factors
         Request.FactorRows = FactorRows
@@ -280,11 +299,11 @@ Public Function RunNSFR_Silent() As String
         Request.PositionRows = PositionRows
         Request.BankCells = BankCells
         Request.BankCellRows = BankRows
-    'Add the amount scale and the tolerances
-        Request.BankAmountScale = NamedCell("AmountScale").Value
-        Request.BankAbsTolerance = NamedCell("AbsTolerance").Value
-        Request.BankRelTolerance = NamedCell("RelTolerance").Value
-        Request.BankFactorTolerance = NamedCell("FactorTolerance").Value
+    'Add the bank amount unit and the tolerances
+        Request.BankAmountUnit = NamedCell("bank_amount_unit").Value
+        Request.BankAbsTolerance = NamedCell("bank_abs_tolerance").Value
+        Request.BankRelTolerance = NamedCell("bank_rel_tolerance").Value
+        Request.BankFactorTolerance = NamedCell("bank_factor_tolerance").Value
 
 '------------------------------------------------------------------------------
 ' RUN THE ENGINE
@@ -294,10 +313,11 @@ Public Function RunNSFR_Silent() As String
     'Take the status, the class and the counts
         Status = Result.Status
         RunClass = Result.RunClass
-        ReDim Counts(1 To 3)
+        ReDim Counts(1 To 4)
         Counts(1) = Result.AcceptedCount
         Counts(2) = Result.RejectedCount
         Counts(3) = Result.OverrideCount
+        Counts(4) = Result.UnbookedDerivativeRows
     'Take the benchmark totals
         ReDim Totals(1 To 3)
         Totals(1) = Result.AvailableStableFunding
@@ -321,7 +341,7 @@ Public Function RunNSFR_Silent() As String
 '------------------------------------------------------------------------------
     'Replace the previous outputs with the headline of this run
         ClearOutputSheets
-        WriteResults Status, RunClass, Totals, Counts, SummaryOut, SummaryRows, DiagCount, Diag
+        WriteResults Status, RunClass, Totals, Counts, Summary, SummaryOut, SummaryRows, DiagCount, Diag
     'Write the replicas, the positions and the reconciliation unless the run stopped
         If Left$(Status, Len(STATUS_STOPPED)) <> STATUS_STOPPED Then
             WriteTemplates Factors, FactorRows, RowAmounts, RowStable, (Status = STATUS_VALID)
@@ -345,14 +365,11 @@ Public Function RunNSFR_Silent() As String
 '------------------------------------------------------------------------------
 ' EXIT PROCEDURE
 '------------------------------------------------------------------------------
-CleanUp:
     'Restore the application settings
         EndOperation
     'Release the request and the result
         Set Request = Nothing
         Set Result = Nothing
-    'Return a captured error instead of the summary
-        If ErrorNumber <> 0 Then RunNSFR_Silent = "FAIL: " & ErrorDescription & " (" & ErrorNumber & ")"
     'Exit before the error handler
         Exit Function
 
@@ -364,8 +381,16 @@ ErrorHandler:
         ErrorNumber = Err.Number
     'Capture the error description
         ErrorDescription = Err.Description
-    'Restore the settings and return the error on the common exit path
-        Resume CleanUp
+    'Suppress cleanup errors
+        On Error Resume Next
+    'Restore the application settings and release the request and the result
+        EndOperation
+        Set Request = Nothing
+        Set Result = Nothing
+    'Restore normal error handling
+        On Error GoTo 0
+    'Return the error instead of the summary
+        RunNSFR_Silent = "FAIL: " & ErrorDescription & " (" & ErrorNumber & ")"
 
 End Function
 
@@ -393,7 +418,7 @@ Public Sub ClearOutputs()
 '
 ' ERROR POLICY
 '   Contained: a host error is captured, the settings are restored and the
-'   error is shown in a message box
+'   error is shown in a message box as "<description> (<number>)"
 '
 ' DEPENDENCIES
 '   BeginOperation, ClearOutputSheets, EndOperation
@@ -402,7 +427,7 @@ Public Sub ClearOutputs()
 '   None
 '
 ' UPDATED
-'   2026-11-05
+'   2026-12-07
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -430,11 +455,8 @@ Public Sub ClearOutputs()
 '------------------------------------------------------------------------------
 ' EXIT PROCEDURE
 '------------------------------------------------------------------------------
-CleanUp:
     'Restore the application settings
         EndOperation
-    'Show a captured error
-        If ErrorNumber <> 0 Then MsgBox "Clear stopped: " & ErrorDescription, vbExclamation, APP_TITLE
     'Exit before the error handler
         Exit Sub
 
@@ -446,8 +468,14 @@ ErrorHandler:
         ErrorNumber = Err.Number
     'Capture the error description
         ErrorDescription = Err.Description
-    'Restore the settings and show the error on the common exit path
-        Resume CleanUp
+    'Suppress cleanup errors
+        On Error Resume Next
+    'Restore the application settings
+        EndOperation
+    'Restore normal error handling
+        On Error GoTo 0
+    'Show the error
+        MsgBox "Clear stopped: " & ErrorDescription & " (" & ErrorNumber & ")", vbExclamation, APP_TITLE
 
 End Sub
 
@@ -649,22 +677,25 @@ Public Function ImportBankWorkbookFrom( _
 '
 ' RETURNS
 '   "OK: <count> bank figures imported from <path>" followed by one line per
-'   sheet read or skipped, or "FAIL: <description>"
+'   sheet read or skipped, or "FAIL: <description> (<number>)"
 '
 ' BEHAVIOR
-'   Rejects this workbook, opens the bank workbook read-only, and scans each
-'   visible sheet whose template is C 80.00, C 81.00 or C 84.00; a second
-'   sheet of the same template is skipped, and C 82.00 / C 83.00 sheets
-'   (simplified NSFR) are reported as not imported. Closes the workbook
-'   without saving, then replaces the BankCells rows with the figures read
+'   Rejects this workbook. Reads the bank workbook as it is when the user
+'   has it open, otherwise opens it read-only. Scans each visible sheet
+'   whose template is C 80.00, C 81.00 or C 84.00; a second sheet of the
+'   same template is skipped, and C 82.00 / C 83.00 sheets (simplified
+'   NSFR) are reported as not imported. Closes the workbook without saving
+'   only if it opened it, then replaces the BankCells rows with the figures
+'   read
 '
 ' ERROR POLICY
 '   Contained: raises ERR_HOST internally for this workbook or when no
-'   figure is found; any error closes the bank workbook, restores the
-'   application settings and is returned as "FAIL: <description>"
+'   figure is found; any error closes the bank workbook if the import
+'   opened it, restores the application settings and is returned as
+'   "FAIL: <description> (<number>)"
 '
 ' DEPENDENCIES
-'   BeginOperation, EndOperation, SheetValues, TemplateOfSheet,
+'   BeginOperation, EndOperation, BookPath, SheetValues, TemplateOfSheet,
 '   ScanTemplateSheet, ReplaceBankCells
 '
 ' NOTES
@@ -672,11 +703,12 @@ Public Function ImportBankWorkbookFrom( _
 '   NSFR_Host_Main.ImportBankWorkbookFrom
 '
 ' STATE OWNERSHIP
-'   Opens and closes the bank workbook without saving; restores the
-'   application settings
+'   Opens and closes the bank workbook without saving; a workbook the user
+'   already has open is read as it is, unsaved changes included, and left
+'   open. Restores the application settings
 '
 ' UPDATED
-'   2026-11-05
+'   2026-12-07
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -685,6 +717,8 @@ Public Function ImportBankWorkbookFrom( _
     Const PROC_NAME             As String = "NSFR_Host_Main.ImportBankWorkbookFrom"
 
     Dim Book                    As Workbook     'Bank workbook
+    Dim Candidate               As Workbook     'An open workbook
+    Dim OpenedHere              As Boolean      'The import opened the bank workbook
     Dim Sheet                   As Worksheet    'One of its sheets
     Dim Values()                As Variant      'Sheet values from A1
     Dim Cells()                 As Variant      'Imported rows
@@ -707,8 +741,8 @@ Public Function ImportBankWorkbookFrom( _
 ' VALIDATE INPUTS
 '------------------------------------------------------------------------------
     'Reject this workbook
-        If StrComp(Path, ThisWorkbook.FullName, vbTextCompare) = 0 Then
-            Err.Raise ERR_HOST, "ImportBankWorkbookFrom", _
+        If StrComp(Path, BookPath(ThisWorkbook), vbTextCompare) = 0 Then
+            Err.Raise ERR_HOST, PROC_NAME, _
                 "Choose the bank's workbook, not this one."
         End If
 
@@ -717,8 +751,17 @@ Public Function ImportBankWorkbookFrom( _
 '------------------------------------------------------------------------------
     'Switch off screen updating, events and automatic calculation
         BeginOperation
-    'Open the bank workbook read-only, without updating its links
-        Set Book = Workbooks.Open(Filename:=Path, ReadOnly:=True, UpdateLinks:=0)
+    'Read the bank workbook as it is if the user has it open
+        For Each Candidate In Workbooks
+            If StrComp(BookPath(Candidate), Path, vbTextCompare) = 0 Then Set Book = Candidate
+        Next Candidate
+    'Otherwise open it read-only, without updating its links
+        If Book Is Nothing Then
+            Set Book = Workbooks.Open(Filename:=Path, ReadOnly:=True, UpdateLinks:=0)
+            OpenedHere = True
+        Else
+            Report = vbLf & "Read from the open workbook, unsaved changes included; left open"
+        End If
 
 '------------------------------------------------------------------------------
 ' READ THE TEMPLATE SHEETS
@@ -756,8 +799,8 @@ Public Function ImportBankWorkbookFrom( _
 '------------------------------------------------------------------------------
 ' CLOSE THE WORKBOOK
 '------------------------------------------------------------------------------
-    'Close the bank workbook without saving
-        Book.Close SaveChanges:=False
+    'Close the bank workbook without saving, only if the import opened it
+        If OpenedHere Then Book.Close SaveChanges:=False
         Set Book = Nothing
 
 '------------------------------------------------------------------------------
@@ -765,7 +808,7 @@ Public Function ImportBankWorkbookFrom( _
 '------------------------------------------------------------------------------
     'Fail when no figure was found
         If CellCount = 0 Then
-            Err.Raise ERR_HOST, "ImportBankWorkbookFrom", _
+            Err.Raise ERR_HOST, PROC_NAME, _
                 "No C 80.00, C 81.00 or C 84.00 figures found." & Report
         End If
     'Replace the BankCells rows
@@ -780,17 +823,8 @@ Public Function ImportBankWorkbookFrom( _
 '------------------------------------------------------------------------------
 ' EXIT PROCEDURE
 '------------------------------------------------------------------------------
-CleanUp:
-    'Close a bank workbook still open after an error; the primary error is kept
-        If Not Book Is Nothing Then
-            On Error Resume Next
-            Book.Close SaveChanges:=False
-            On Error GoTo 0
-        End If
     'Restore the application settings
         EndOperation
-    'Return a captured error instead of the summary
-        If ErrorNumber <> 0 Then ImportBankWorkbookFrom = "FAIL: " & ErrorDescription
     'Exit before the error handler
         Exit Function
 
@@ -802,8 +836,16 @@ ErrorHandler:
         ErrorNumber = Err.Number
     'Capture the error description
         ErrorDescription = Err.Description
-    'Clean up and return the error on the common exit path
-        Resume CleanUp
+    'Suppress cleanup errors
+        On Error Resume Next
+    'Close the bank workbook if the import opened it, then restore the application settings
+        If OpenedHere And Not Book Is Nothing Then Book.Close SaveChanges:=False
+        Set Book = Nothing
+        EndOperation
+    'Restore normal error handling
+        On Error GoTo 0
+    'Return the error instead of the summary
+        ImportBankWorkbookFrom = "FAIL: " & ErrorDescription & " (" & ErrorNumber & ")"
 
 End Function
 
@@ -827,8 +869,8 @@ Public Function ImportBankCsvFrom( _
 '     Full path of the CSV file
 '
 ' RETURNS
-'   "OK: ..." or "FAIL: ..."; malformed lines are counted and the first
-'   five named
+'   "OK: ..." or "FAIL: <description> (<number>)"; malformed lines are
+'   counted and the first five named
 '
 ' BEHAVIOR
 '   Reads the file line by line; each line ParseCsvLine accepts becomes a
@@ -839,7 +881,7 @@ Public Function ImportBankCsvFrom( _
 ' ERROR POLICY
 '   Contained: raises ERR_HOST internally when no figure is found; any
 '   error closes the file, restores the application settings and is
-'   returned as "FAIL: <description>"
+'   returned as "FAIL: <description> (<number>)"
 '
 ' DEPENDENCIES
 '   BeginOperation, EndOperation, ParseCsvLine, NewRow, ListAdd,
@@ -849,7 +891,7 @@ Public Function ImportBankCsvFrom( _
 '   Called by tools/lo_regression.py as NSFR_Host_Main.ImportBankCsvFrom
 '
 ' UPDATED
-'   2026-12-01
+'   2026-12-07
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -857,7 +899,8 @@ Public Function ImportBankCsvFrom( _
 '------------------------------------------------------------------------------
     Const PROC_NAME             As String = "NSFR_Host_Main.ImportBankCsvFrom"
 
-    Dim FileNumber              As Integer      'Open file
+    Dim FileNumber              As Integer      'File number
+    Dim FileOpen                As Boolean      'The file is open
     Dim LineText                As String       'One line
     Dim LineNumber              As Long         'Number of the line read
     Dim Cells()                 As Variant      'Imported rows
@@ -887,6 +930,7 @@ Public Function ImportBankCsvFrom( _
     'Open the file
         FileNumber = FreeFile
         Open Path For Input As #FileNumber
+        FileOpen = True
     'Keep each accepted line as a BankCells row; count and name the malformed ones
         Do While Not EOF(FileNumber)
             Line Input #FileNumber, LineText
@@ -906,13 +950,13 @@ Public Function ImportBankCsvFrom( _
         Loop
     'Close the file
         Close #FileNumber
-        FileNumber = 0
+        FileOpen = False
 
 '------------------------------------------------------------------------------
 ' STORE THE FIGURES
 '------------------------------------------------------------------------------
     'Fail when no figure was found
-        If CellCount = 0 Then Err.Raise ERR_HOST, "ImportBankCsvFrom", "No figures found in " & Path & BadText
+        If CellCount = 0 Then Err.Raise ERR_HOST, PROC_NAME, "No figures found in " & Path & BadText
     'Replace the BankCells rows
         ReplaceBankCells Cells, CellCount
 
@@ -926,13 +970,8 @@ Public Function ImportBankCsvFrom( _
 '------------------------------------------------------------------------------
 ' EXIT PROCEDURE
 '------------------------------------------------------------------------------
-CleanUp:
-    'Close a file still open after an error
-        If FileNumber <> 0 Then Close #FileNumber
     'Restore the application settings
         EndOperation
-    'Return a captured error instead of the summary
-        If ErrorNumber <> 0 Then ImportBankCsvFrom = "FAIL: " & ErrorDescription
     'Exit before the error handler
         Exit Function
 
@@ -944,8 +983,144 @@ ErrorHandler:
         ErrorNumber = Err.Number
     'Capture the error description
         ErrorDescription = Err.Description
-    'Clean up and return the error on the common exit path
-        Resume CleanUp
+    'Suppress cleanup errors
+        On Error Resume Next
+    'Close the file if it is still open, then restore the application settings
+        If FileOpen Then Close #FileNumber
+        EndOperation
+    'Restore normal error handling
+        On Error GoTo 0
+    'Return the error instead of the summary
+        ImportBankCsvFrom = "FAIL: " & ErrorDescription & " (" & ErrorNumber & ")"
+
+End Function
+
+Private Function ReadPositions( _
+    ByRef Positions() As Variant) As Long
+'
+'------------------------------------------------------------------------------
+'                    READ THE POSITIONS AND THE DERIVATIVES
+'------------------------------------------------------------------------------
+' PURPOSE
+'   The contract's positions and derivatives tables, as the engine's
+'   position rows
+'
+' WHY THIS EXISTS
+'   The workbook follows the contract's layout; NSFR_API_Run takes the
+'   column order of NSFR_Core_Config, with each derivative input as a row
+'   of its category
+'
+' INPUTS
+'   Positions
+'     Output (1 To rows, 1 To PC_COLUMNS): one row per position, then one
+'     per derivative amount; one blank row when there is none
+'
+' RETURNS
+'   The number of rows
+'
+' BEHAVIOR
+'   Maps each position: record_id, description, category, amount,
+'   currency and maturity_date; encumbrance_end_date when encumbered is
+'   true (the text "true" when the date is blank, which the engine
+'   rejects); source_record as the comment. Then gives each non-blank
+'   amount of a netting set its own row: positive_fair_value as
+'   DRV_FV_ASSET, negative_fair_value as DRV_FV_LIAB,
+'   variation_margin_received as DRV_VM_RECEIVED and
+'   variation_margin_posted as DRV_VM_POSTED, with the ID "<netting set>
+'   <field>"
+'
+' ERROR POLICY
+'   No handler: errors propagate to the caller. A value is copied as it is;
+'   the engine validates it
+'
+' DEPENDENCIES
+'   ReadTable; NSFR_Core_Util: NewRow, ListAdd, ListToMatrix, IsBlankValue,
+'   TextOf
+'
+' NOTES
+'   side, item_type, maturity_kind, counterparty_type and transaction_type
+'   are not read: the prototype classifies by category only
+'
+' REFERENCE
+'   CONTRACTS.md, positions and derivatives tables (contract 2.1.0)
+'
+' UPDATED
+'   2026-12-07
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Const PROC_NAME             As String = "NSFR_Host_Main.ReadPositions"
+
+    Dim Records()               As Variant      'Positions table
+    Dim RecordRows              As Long         'Rows of Records
+    Dim Sets()                  As Variant      'Derivatives table
+    Dim SetRows                 As Long         'Rows of Sets
+    Dim Items()                 As Variant      'Engine rows collected
+    Dim ItemCount               As Long         'Number of engine rows
+    Dim RowItem                 As Variant      'One engine row
+    Dim RowIndex                As Long         'Row of a table
+    Dim FieldIndex              As Long         'Amount field of a netting set, 1-4
+
+'------------------------------------------------------------------------------
+' READ THE TABLES
+'------------------------------------------------------------------------------
+    'Read the positions and the netting sets, blank rows skipped
+        RecordRows = ReadTable("hdrPositions", PT_COLUMNS, Records, False)
+        SetRows = ReadTable("hdrDerivatives", DT_COLUMNS, Sets, False)
+
+'------------------------------------------------------------------------------
+' MAP THE POSITIONS
+'------------------------------------------------------------------------------
+    'Copy the fields the engine uses into its column order
+        For RowIndex = 1 To RecordRows
+            RowItem = NewRow(PC_COLUMNS)
+            RowItem(PC_ID) = Records(RowIndex, PT_RECORD_ID)
+            RowItem(PC_DESCRIPTION) = Records(RowIndex, PT_DESCRIPTION)
+            RowItem(PC_CATEGORY) = Records(RowIndex, PT_CATEGORY)
+            RowItem(PC_AMOUNT) = Records(RowIndex, PT_AMOUNT)
+            RowItem(PC_CURRENCY) = Records(RowIndex, PT_CURRENCY)
+            RowItem(PC_MATURITY) = Records(RowIndex, PT_MATURITY_DATE)
+            If LCase$(TextOf(Records(RowIndex, PT_ENCUMBERED))) = "true" Then
+                If IsBlankValue(Records(RowIndex, PT_ENCUMBRANCE_END)) Then
+                    RowItem(PC_ENCUMBERED) = "true"
+                Else
+                    RowItem(PC_ENCUMBERED) = Records(RowIndex, PT_ENCUMBRANCE_END)
+                End If
+            End If
+            RowItem(PC_COMMENT) = Records(RowIndex, PT_SOURCE_RECORD)
+            ListAdd Items, ItemCount, RowItem
+        Next RowIndex
+
+'------------------------------------------------------------------------------
+' MAP THE DERIVATIVES
+'------------------------------------------------------------------------------
+    'Give each non-blank amount of a netting set a row of its derivative category
+        For RowIndex = 1 To SetRows
+            For FieldIndex = 1 To 4
+                If Not IsBlankValue(Sets(RowIndex, DT_POSITIVE_FV + FieldIndex - 1)) Then
+                    RowItem = NewRow(PC_COLUMNS)
+                    RowItem(PC_ID) = TextOf(Sets(RowIndex, DT_NETTING_SET_ID)) & " " & _
+                        Choose(FieldIndex, "positive_fair_value", "negative_fair_value", _
+                        "variation_margin_received", "variation_margin_posted")
+                    RowItem(PC_DESCRIPTION) = Sets(RowIndex, DT_DESCRIPTION)
+                    RowItem(PC_CATEGORY) = Choose(FieldIndex, DRV_FV_ASSET, DRV_FV_LIAB, DRV_VM_RECEIVED, _
+                        DRV_VM_POSTED)
+                    RowItem(PC_AMOUNT) = Sets(RowIndex, DT_POSITIVE_FV + FieldIndex - 1)
+                    RowItem(PC_CURRENCY) = Sets(RowIndex, DT_CURRENCY)
+                    RowItem(PC_COMMENT) = Sets(RowIndex, DT_SOURCE_RECORD)
+                    ListAdd Items, ItemCount, RowItem
+                End If
+            Next FieldIndex
+        Next RowIndex
+
+'------------------------------------------------------------------------------
+' RETURN VALUE
+'------------------------------------------------------------------------------
+    'Return the rows, one blank row when there is none
+        Positions = ListToMatrix(Items, ItemCount, PC_COLUMNS)
+        ReadPositions = ItemCount
 
 End Function
 
@@ -1283,12 +1458,13 @@ Private Sub ClearOutputSheets()
 '   Empty the output areas of every output sheet
 '
 ' BEHAVIOR
-'   Clears the PositionCalc, Reconciliation and Checks tables and the value
-'   areas of Results, C80, C81 and Reconciliation, then writes the "no
-'   results yet" texts
+'   Clears the PositionCalc, Reconciliation and Checks tables, the C 84.00
+'   lines of Results and the rows of C80 and C81, each from three columns
+'   left of its value anchor, and the value areas of Results and
+'   Reconciliation, then writes the "no results yet" texts
 '
 ' UPDATED
-'   2026-11-05
+'   2026-12-07
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -1298,21 +1474,47 @@ Private Sub ClearOutputSheets()
         ClearBelow NamedCell("hdrPositionCalc"), PO_COLUMNS
         ClearBelow NamedCell("hdrRecon"), RL_COLUMNS
         ClearBelow NamedCell("hdrChecks"), DG_COLUMNS
+    'Clear the C 84.00 lines and the replica rows, labels included
+        ClearBelow NamedCell("resSummaryValues").Offset(-1, -3), 7
+        ClearBelow NamedCell("c80Values").Offset(-1, -3), 16
+        ClearBelow NamedCell("c81Values").Offset(-1, -3), 13
 
 '------------------------------------------------------------------------------
 ' CLEAR THE VALUE AREAS
 '------------------------------------------------------------------------------
-    'Clear the values of Results, the replicas and the attribution
+    'Clear the headline of Results and the attribution
         NamedCell("resValues").ClearContents
-        NamedCell("resSummaryValues").ClearContents
-        NamedCell("c80Values").ClearContents
-        NamedCell("c81Values").ClearContents
         NamedCell("recHeadline").ClearContents
     'Say that there are no results yet
         NamedCell("recStatus").Value = "No reconciliation yet: enter or import bank figures on BankCells, then run."
         NamedCell("resRunInfo").Value = "No results yet: press Run benchmark."
 
 End Sub
+
+Private Function BookPath( _
+    ByVal Book As Workbook) As String
+'
+'------------------------------------------------------------------------------
+'                           FULL PATH OF A WORKBOOK
+'------------------------------------------------------------------------------
+' PURPOSE
+'   The full path of a workbook, built from its folder and its name
+'
+' NOTES
+'   Not FullName: LibreOffice Basic, which runs the regression, returns
+'   only the file name there. For a saved workbook in Excel both agree
+'
+' UPDATED
+'   2026-12-07
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' RETURN VALUE
+'------------------------------------------------------------------------------
+    'Join the folder and the name
+        BookPath = Book.Path & Application.PathSeparator & Book.Name
+
+End Function
 
 Private Function WithSheet( _
     ByVal SheetName As String) As Worksheet
@@ -1346,10 +1548,11 @@ Private Sub ClearBelow( _
 '   Clear the contents of a table below its header
 '
 ' NOTES
-'   Clears MAX_ROWS rows
+'   Clears down to the last used row of the sheet, so no stale row of an
+'   earlier, longer run is left
 '
 ' UPDATED
-'   2026-11-05
+'   2026-12-07
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -1358,13 +1561,18 @@ Private Sub ClearBelow( _
     Const PROC_NAME             As String = "NSFR_Host_Main.ClearBelow"
 
     Dim Sheet                   As Worksheet    'Sheet of the table
+    Dim LastRow                 As Long         'Last used row of the sheet
 
 '------------------------------------------------------------------------------
 ' CLEAR
 '------------------------------------------------------------------------------
-    'Clear MAX_ROWS rows below the header
+    'Find the last used row of the sheet
         Set Sheet = Header.Worksheet
-        Sheet.Range(Header.Offset(1, 0), Header.Offset(MAX_ROWS, Columns - 1)).ClearContents
+        LastRow = Sheet.UsedRange.Row + Sheet.UsedRange.Rows.Count - 1
+    'Clear every row from below the header to the last used row
+        If LastRow > Header.Row Then
+            Sheet.Range(Header.Offset(1, 0), Sheet.Cells(LastRow, Header.Column + Columns - 1)).ClearContents
+        End If
 
 End Sub
 
@@ -1412,6 +1620,7 @@ Private Sub WriteResults( _
     ByVal RunClass As String, _
     ByRef Totals() As Variant, _
     ByRef Counts() As Long, _
+    ByRef Summary() As Variant, _
     ByRef SummaryOut() As Variant, _
     ByVal SummaryRows As Long, _
     ByVal DiagCount As Long, _
@@ -1434,10 +1643,11 @@ Private Sub WriteResults( _
 '     ASF, RSF and NSFR
 '
 '   Counts
-'     Accepted and rejected positions
+'     Accepted and rejected positions, overrides and derivative rows not
+'     booked
 '
-'   SummaryOut, SummaryRows
-'     C 84.00 values and their row count
+'   Summary, SummaryOut, SummaryRows
+'     The C 84.00 summary map, its values and their row count
 '
 '   DiagCount, Diag
 '     The diagnostics, counted by severity in the run information
@@ -1446,8 +1656,9 @@ Private Sub WriteResults( _
 '   Nothing
 '
 ' BEHAVIOR
-'   Writes the nine headline values; the totals only when the status is
-'   VALID, WITHHELD otherwise. Writes the C 84.00 values only when VALID,
+'   Writes the ten headline values; the totals only when the status is
+'   VALID, WITHHELD otherwise. Writes the row, ID and item of each C 84.00
+'   line from resSummaryValues on, as text, and its values only when VALID,
 '   then the run information line with the time and the diagnostic counts
 '
 ' ERROR POLICY
@@ -1460,7 +1671,7 @@ Private Sub WriteResults( _
 '   None
 '
 ' UPDATED
-'   2026-11-05
+'   2026-12-07
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -1469,20 +1680,22 @@ Private Sub WriteResults( _
     Const PROC_NAME             As String = "NSFR_Host_Main.WriteResults"
 
     Dim Sheet                   As Worksheet    'Results sheet
-    Dim Values(1 To 9, 1 To 1)  As Variant      'Headline column
+    Dim Values(1 To 10, 1 To 1) As Variant      'Headline column
     Dim SummaryBlock()          As Variant      'C 84.00 values
+    Dim Labels()                As Variant      'C 84.00 row, ID and item
+    Dim Anchor                  As Range        'First value cell of C 84.00
     Dim RowIndex                As Long         'Row of SummaryOut
     Dim ColumnIndex             As Long         'Column of SummaryOut
 
 '------------------------------------------------------------------------------
 ' WRITE THE HEADLINE
 '------------------------------------------------------------------------------
-    'Status, class, date and perimeter
+    'Status, class, as-of date and reporting entity
         Set Sheet = WithSheet(SH_RESULTS)
         Values(1, 1) = Status
         Values(2, 1) = RunClass
-        Values(3, 1) = NamedCell("ReportingDate").Value
-        Values(4, 1) = NamedCell("Perimeter").Value
+        Values(3, 1) = NamedCell("as_of_date").Value
+        Values(4, 1) = NamedCell("reporting_entity_id").Value
     'Totals only for a valid run
         If Status = STATUS_VALID Then
             Values(5, 1) = Totals(1)
@@ -1493,16 +1706,29 @@ Private Sub WriteResults( _
             Values(6, 1) = "WITHHELD"
             Values(7, 1) = "WITHHELD"
         End If
-    'Position counts
-        If UBound(Counts) >= 2 Then
+    'Position and derivative row counts
+        If UBound(Counts) >= 4 Then
             Values(8, 1) = Counts(1)
             Values(9, 1) = Counts(2)
+            Values(10, 1) = Counts(4)
         End If
         NamedCell("resValues").Value = Values
 
 '------------------------------------------------------------------------------
 ' WRITE THE C 84.00 VALUES
 '------------------------------------------------------------------------------
+    'Write the row, ID and item of each line, the codes as text
+        Set Anchor = NamedCell("resSummaryValues")
+        If SummaryRows > 0 Then
+            ReDim Labels(1 To SummaryRows, 1 To 3)
+            For RowIndex = 1 To SummaryRows
+                Labels(RowIndex, 1) = TextOf(Summary(RowIndex, SC_ROW))
+                Labels(RowIndex, 2) = TextOf(Summary(RowIndex, SC_ID))
+                Labels(RowIndex, 3) = Summary(RowIndex, SC_ITEM)
+            Next RowIndex
+            Anchor.Offset(0, -3).Resize(SummaryRows, 2).NumberFormat = "@"
+            Anchor.Offset(0, -3).Resize(SummaryRows, 3).Value = Labels
+        End If
     'Copy the four value columns of a valid run
         If Status = STATUS_VALID And SummaryRows > 0 Then
             ReDim SummaryBlock(1 To SummaryRows, 1 To 4)
@@ -1511,7 +1737,7 @@ Private Sub WriteResults( _
                     SummaryBlock(RowIndex, ColumnIndex) = SummaryOut(RowIndex, ColumnIndex)
                 Next ColumnIndex
             Next RowIndex
-            NamedCell("resSummaryValues").Resize(SummaryRows, 4).Value = SummaryBlock
+            Anchor.Resize(SummaryRows, 4).Value = SummaryBlock
         End If
 
 '------------------------------------------------------------------------------
@@ -1536,9 +1762,9 @@ Private Sub WriteTemplates( _
 '                        FILL THE C80 AND C81 REPLICAS
 '------------------------------------------------------------------------------
 ' PURPOSE
-'   Fill the C80 and C81 replicas: amounts, regulatory and applied factors
-'   (effective where the cell holds an amount) and stable funding, matched
-'   by row code
+'   Fill the C80 and C81 replicas: row, ID and item of each row of the
+'   template, amounts, regulatory and applied factors (effective where the
+'   cell holds an amount) and stable funding
 '
 ' WHY THIS EXISTS
 '   The replicas show the benchmark in the layout of the reporting
@@ -1558,8 +1784,9 @@ Private Sub WriteTemplates( _
 '   Nothing
 '
 ' BEHAVIOR
-'   For C80 (4 buckets) then C81 (3 buckets), and for each row code of the
-'   replica found in the factor table: writes the regulatory and applied
+'   For C80 (4 buckets) then C81 (3 buckets), and for each row of the
+'   template in factor table order: writes its row code and ID as text,
+'   its item indented by its depth, the regulatory and applied
 '   factors; with figures, also the amounts of the amount cells, the
 '   effective factor where the amount is not zero (not for aggregate rows)
 '   and the row's stable funding
@@ -1568,13 +1795,14 @@ Private Sub WriteTemplates( _
 '   No handler: errors propagate to the caller
 '
 ' DEPENDENCIES
-'   WithSheet, NamedCell, FindRow2, FactorValue, HasBucket, TextOf
+'   NamedCell, FactorValue, HasBucket, TextOf
 '
 ' NOTES
-'   The row codes sit three columns left of the values block
+'   c80Values and c81Values name the first value cell; the row, ID and
+'   item sit in the three columns to its left
 '
 ' UPDATED
-'   2026-12-01
+'   2026-12-07
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -1582,10 +1810,10 @@ Private Sub WriteTemplates( _
 '------------------------------------------------------------------------------
     Const PROC_NAME             As String = "NSFR_Host_Main.WriteTemplates"
 
-    Dim Sheet                   As Worksheet    'Replica sheet
-    Dim Area                    As Range        'Values block of the replica
-    Dim Codes                   As Variant      'Row codes of the replica
+    Dim Area                    As Range        'First value cell of the replica
+    Dim Labels()                As Variant      'Row, ID and item written
     Dim Block()                 As Variant      'Values written
+    Dim RowCount                As Long         'Rows of the template
     Dim TemplateCode            As String       'Template of the replica
     Dim Buckets                 As Long         'Amount buckets of the template
     Dim FactorRow               As Long         'Row of the factor table
@@ -1593,53 +1821,66 @@ Private Sub WriteTemplates( _
     Dim Present                 As Boolean      'Factor present for the bucket
     Dim Factor                  As Variant      'One factor
     Dim TemplateIndex           As Long         '1 for C80, 2 for C81
-    Dim RowIndex                As Long         'Row of the replica
+    Dim RowIndex                As Long         'Row of the replica, from 1
     Dim BucketIndex             As Long         'Amount bucket
 
 '------------------------------------------------------------------------------
 ' FILL THE REPLICAS
 '------------------------------------------------------------------------------
-    'Fill each replica row by row
+    'Fill each replica with the rows of its template, in factor table order
         For TemplateIndex = 1 To 2
             If TemplateIndex = 1 Then
-                Set Sheet = WithSheet(SH_C80)
                 Set Area = NamedCell("c80Values")
                 TemplateCode = TEMPLATE_RSF
                 Buckets = 4
             Else
-                Set Sheet = WithSheet(SH_C81)
                 Set Area = NamedCell("c81Values")
                 TemplateCode = TEMPLATE_ASF
                 Buckets = 3
             End If
-            Codes = Area.Offset(0, -3).Resize(Area.Rows.Count, 1).Value
-            ReDim Block(1 To Area.Rows.Count, 1 To 3 * Buckets + 1)
-            For RowIndex = 1 To Area.Rows.Count
-                FactorRow = FindRow2(Factors, FactorRows, FC_TEMPLATE, TemplateCode, FC_ROW, _
-                                     TextOf(Codes(RowIndex, 1)))
-                If FactorRow > 0 Then
-                    Stable = CDec(0)
-                    For BucketIndex = 1 To Buckets
-                        Factor = FactorValue(Factors, FactorRow, FC_REG, BucketIndex, Present)
-                        If Present Then Block(RowIndex, Buckets + BucketIndex) = Factor
-                        Factor = FactorValue(Factors, FactorRow, FC_APPLIED, BucketIndex, Present)
-                        If Present Then Block(RowIndex, 2 * Buckets + BucketIndex) = Factor
-                        If WithFigures Then
-                            If HasBucket(TextOf(Factors(FactorRow, FC_AMOUNT_CELLS)), BucketIndex) Then
-                                Block(RowIndex, BucketIndex) = RowAmounts(FactorRow, BucketIndex)
+            'Count the rows of the template
+            RowCount = 0
+            For FactorRow = 1 To FactorRows
+                If TextOf(Factors(FactorRow, FC_TEMPLATE)) = TemplateCode Then RowCount = RowCount + 1
+            Next FactorRow
+            If RowCount > 0 Then
+                ReDim Labels(1 To RowCount, 1 To 3)
+                ReDim Block(1 To RowCount, 1 To 3 * Buckets + 1)
+                RowIndex = 0
+                For FactorRow = 1 To FactorRows
+                    If TextOf(Factors(FactorRow, FC_TEMPLATE)) = TemplateCode Then
+                        RowIndex = RowIndex + 1
+                        'Label the row, its item indented by its depth
+                        Labels(RowIndex, 1) = TextOf(Factors(FactorRow, FC_ROW))
+                        Labels(RowIndex, 2) = TextOf(Factors(FactorRow, FC_ID))
+                        Labels(RowIndex, 3) = Space$(3 * (Len(Labels(RowIndex, 2)) - _
+                            Len(Replace(Labels(RowIndex, 2), ".", "")))) & TextOf(Factors(FactorRow, FC_ITEM))
+                        Stable = CDec(0)
+                        For BucketIndex = 1 To Buckets
+                            Factor = FactorValue(Factors, FactorRow, FC_REG, BucketIndex, Present)
+                            If Present Then Block(RowIndex, Buckets + BucketIndex) = Factor
+                            Factor = FactorValue(Factors, FactorRow, FC_APPLIED, BucketIndex, Present)
+                            If Present Then Block(RowIndex, 2 * Buckets + BucketIndex) = Factor
+                            If WithFigures Then
+                                If HasBucket(TextOf(Factors(FactorRow, FC_AMOUNT_CELLS)), BucketIndex) Then
+                                    Block(RowIndex, BucketIndex) = RowAmounts(FactorRow, BucketIndex)
+                                End If
+                                If RowAmounts(FactorRow, BucketIndex) <> 0 _
+                                   And TextOf(Factors(FactorRow, FC_KIND)) <> KIND_AGG Then
+                                    Block(RowIndex, 2 * Buckets + BucketIndex) = _
+                                        RowStable(FactorRow, BucketIndex) / RowAmounts(FactorRow, BucketIndex)
+                                End If
+                                Stable = Stable + RowStable(FactorRow, BucketIndex)
                             End If
-                            If RowAmounts(FactorRow, BucketIndex) <> 0 _
-                               And TextOf(Factors(FactorRow, FC_KIND)) <> KIND_AGG Then
-                                Block(RowIndex, 2 * Buckets + BucketIndex) = _
-                                    RowStable(FactorRow, BucketIndex) / RowAmounts(FactorRow, BucketIndex)
-                            End If
-                            Stable = Stable + RowStable(FactorRow, BucketIndex)
-                        End If
-                    Next BucketIndex
-                    If WithFigures Then Block(RowIndex, 3 * Buckets + 1) = Stable
-                End If
-            Next RowIndex
-            Area.Value = Block
+                        Next BucketIndex
+                        If WithFigures Then Block(RowIndex, 3 * Buckets + 1) = Stable
+                    End If
+                Next FactorRow
+                'Write the codes as text, then the items and the values
+                Area.Offset(0, -3).Resize(RowCount, 2).NumberFormat = "@"
+                Area.Offset(0, -3).Resize(RowCount, 3).Value = Labels
+                Area.Resize(RowCount, 3 * Buckets + 1).Value = Block
+            End If
         Next TemplateIndex
 
 End Sub

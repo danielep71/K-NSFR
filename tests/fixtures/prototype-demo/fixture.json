@@ -16,7 +16,7 @@
   "sources": [
    "S-01 Articles 428k to 428ah, consolidated version 02013R0575-20260626, as verified in #132"
   ],
-  "note": "The 53 positions of the prototype's synthetic demo that contract 2.1.0 and the fixture rules can hold. Left out: A024 (a row whose factor the competent authority sets); A025 (a derivative input); A026 (a derivative input); A027 (a derivative input); A028 (a derivative input); L012 (a row whose factor the competent authority sets); L022 (a bucket or factor override)."
+  "note": "The 54 positions of the prototype's synthetic demo that contract 2.1.0 and the fixture rules can hold. Left out: A024 (a row whose factor the competent authority sets); A025 (a derivative input); A026 (a derivative input); A027 (a derivative input); A028 (a derivative input); L012 (a row whose factor the competent authority sets)."
  },
  "derivation": {
   "method": "independent-tool",
@@ -336,21 +336,27 @@
     "weighted": "8000000"
    },
    {
+    "record_id": "L022",
+    "amount": "16000000",
+    "factor": "1",
+    "weighted": "16000000"
+   },
+   {
     "record_id": "L023",
     "amount": "60000000",
     "factor": "0",
     "weighted": "0"
    }
   ],
-  "available_stable_funding": "4665500000.00000000",
+  "available_stable_funding": "4681500000.00000000",
   "required_stable_funding": "2476950000.00000000"
  },
  "expected": {
   "status": "ok",
-  "input_fingerprint": "38aa6213c6739714fd7ae25ff1c1c46655c5d89dc73c74592dee557e12692fd6",
-  "available_stable_funding": "4665500000.00000000",
+  "input_fingerprint": "d1e833da1412c8538165bca67905496a691d54eb9c56d1df79f0b549642c3fdc",
+  "available_stable_funding": "4681500000.00000000",
   "required_stable_funding": "2476950000.00000000",
-  "ratio": "1.883566",
+  "ratio": "1.890026",
   "diagnostics": []
  },
  "comparison": {

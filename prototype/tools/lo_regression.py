@@ -5,10 +5,12 @@ Not a substitute for Excel: LibreOffice runs the exported VBA with
 that runs without Excel: it loads templates/NSFR_Template.xlsx, inserts the
 modules of src/ into the document's Basic library and runs these cases:
 
-1. demo      NSFR_Host_Main.RunNSFR_Silent on the demo; Results, C80, C81,
-             PositionCalc and Reconciliation against
-             tests/derivations/prototype/demo.expected.json, and every
-             TestCatalogue row PASS;
+1. demo      NSFR_Host_Main.RunNSFR_Silent on the demo, after a stale
+             value is left on Checks below any earlier limit; Results, C80,
+             C81, PositionCalc and Reconciliation against
+             tests/derivations/prototype/demo.expected.json, every
+             TestCatalogue row PASS, all positions accepted and the stale
+             value cleared;
 2. invalid   the demo with one position given an unknown category: the run
              must be INVALID, its totals withheld, and the bank checks run;
 3. csv       ImportBankCsvFrom on a CSV written from the demo bank cells in
@@ -21,9 +23,15 @@ modules of src/ into the document's Basic library and runs these cases:
 5. stopped   the demo with an unsupported profile: the run must stop, and
              Checks must name the profile;
 6. range     the demo with an amount of 1E+23, beyond the sums the Decimal
-             range allows: the run must stop with NSFR-E023 on Checks.
-A separate unit case (scan) checks that the import keeps a worksheet error
-value as "ERROR".
+             range allows: the run must stop with NSFR-E023 on Checks;
+7. unbooked  the demo with the applied factor of the derivative row
+             C 80.00 1.7.1 removed: the run must be INVALID, every position
+             accepted and one derivative row counted as not booked.
+Two separate unit cases: scan checks that the import keeps a worksheet error
+value as "ERROR"; import checks that both imports report a failure as
+"FAIL: <description> (<number>)", that ImportBankWorkbookFrom closes a bank
+workbook it opened, and that it reads a bank workbook the user has open and
+leaves it open.
 
 Harness-only shims, applied to an in-memory copy of the source, never to the
 files: a class module loses its `VERSION`/`BEGIN`/`END` export block, gains
@@ -67,6 +75,7 @@ MODULES = ["src/core/NSFR_Core_Config.bas", "src/core/NSFR_Core_Util.bas", "src/
 DER = ROOT / "tests/derivations/prototype"
 EXPECTED = json.loads((DER / "demo.expected.json").read_text())
 BANK = json.loads((DER / "demo-bank-cells.json").read_text())
+POSITIONS = len(json.loads((DER / "demo-positions.json").read_text())["positions"])
 
 
 def prop(name: str, value: Any) -> Any:
@@ -155,15 +164,15 @@ Public Function RunEngine() As String
     RunEngine = NSFR_Host_Main.RunNSFR_Silent()
 End Function
 Public Function BreakPosition() As String
-    ThisComponent.Sheets.getByName("Positions").getCellRangeByName("E8").setString("NOT_A_CATEGORY")
+    ThisComponent.Sheets.getByName("Positions").getCellRangeByName("K8").setString("NOT_A_CATEGORY")
     BreakPosition = "ok"
 End Function
 Public Function BreakRange() As String
-    ThisComponent.Sheets.getByName("Positions").getCellRangeByName("F8").setValue(1E+23)
+    ThisComponent.Sheets.getByName("Positions").getCellRangeByName("G8").setValue(1E+23)
     BreakRange = "ok"
 End Function
 Public Function BreakProfile() As String
-    ThisComponent.NamedRanges.getByName("ProfileID").getReferredCells().setString("other-profile")
+    ThisComponent.NamedRanges.getByName("profile_id").getReferredCells().setString("other-profile")
     BreakProfile = "ok"
 End Function
 Public Function ImportCsv(ByVal Path As String) As String
@@ -211,8 +220,26 @@ Public Function InjectBankDefect() As String
     Next r
     InjectBankDefect = CStr(Hits)
 End Function
+Public Function BreakDerivativeRow() As String
+    Dim Sh As Object
+    Dim r As Long
+    Dim Hits As Long
+    Sh = ThisComponent.Sheets.getByName("Params")
+    For r = 12 To 400
+        If Sh.getCellByPosition(2, r).getString() = "C 80.00" And Sh.getCellByPosition(4, r).getString() = "1.7.1" Then
+            Sh.getCellByPosition(13, r).setFormula("")
+            Hits = Hits + 1
+        End If
+    Next r
+    BreakDerivativeRow = CStr(Hits)
+End Function
+Public Function MarkStale() As String
+    ThisComponent.Sheets.getByName("Checks").getCellRangeByName("C25000").setString("STALE")
+    MarkStale = "ok"
+End Function
 Public Function ClearPositions() As String
-    ThisComponent.Sheets.getByName("Positions").getCellRangeByName("C6:L5005").clearContents(7)
+    ThisComponent.Sheets.getByName("Positions").getCellRangeByName("C6:P5005").clearContents(7)
+    ThisComponent.Sheets.getByName("Derivatives").getCellRangeByName("C6:J5005").clearContents(7)
     ClearPositions = "ok"
 End Function
 Public Function ImportBook(ByVal Path As String) As String
@@ -234,6 +261,10 @@ def check_demo(out: Path) -> list[str]:
     for cell, key in (("D10", "ASF"), ("D11", "RSF"), ("D12", "NSFR")):
         if not near(res[cell].value, EXPECTED[key]):
             problems.append(f"{key}: {res[cell].value!r} expected {EXPECTED[key]!r}")
+    if (res["D13"].value, res["D14"].value, res["D15"].value) != (POSITIONS, 0, 0):
+        problems.append(f"accepted, rejected, not booked {(res['D13'].value, res['D14'].value, res['D15'].value)!r}")
+    if wb["Checks"]["C25000"].value is not None:
+        problems.append(f"stale Checks value left: {wb['Checks']['C25000'].value!r}")
     tc = wb["TestCatalogue"]
     fails = [f"{tc.cell(r, 3).value} {tc.cell(r, 4).value}: expected {tc.cell(r, 5).value!r}, got "
              f"{tc.cell(r, 6).value!r}" for r in range(7, tc.max_row + 1)
@@ -331,6 +362,77 @@ def check_range(out: Path) -> list[str]:
     return [] if any("NSFR-E023" in text for text in found) else ["Checks does not report NSFR-E023"]
 
 
+FAIL_TEXT = re.compile(r"^FAIL: .+ \(-?\d+\)$", re.S)
+
+
+def write_bank_book(path: Path) -> None:
+    """A bank workbook with one C 81.00 sheet holding one figure."""
+    wb = openpyxl.Workbook()
+    sh = wb.active
+    sh.title = "C 81.00"
+    sh["B1"] = "C 81.00 - NSFR - AVAILABLE STABLE FUNDING"
+    sh["E2"], sh["F2"], sh["B3"], sh["E3"] = "0010", "0100", "0150", 16102549
+    wb.save(path)
+
+
+def is_open(office: Office, path: Path) -> bool:
+    url = uno.systemPathToFileUrl(str(path))
+    components = office.desktop.getComponents().createEnumeration()
+    while components.hasMoreElements():
+        if getattr(components.nextElement(), "URL", "") == url:
+            return True
+    return False
+
+
+def check_imports(office: Office, template: Path, work: Path) -> list[str]:
+    """Failure texts of both imports, and a bank workbook closed only if the import opened it."""
+    problems = []
+    doc = office.open(template, DRIVER)
+    for label, text in (("missing CSV", office.call(doc, "ImportCsv", str(work / "missing.csv"))),
+                        ("this workbook", office.call(doc, "ImportBook", str(template)))):
+        print(f"[import] {label}:", text.splitlines()[0])
+        if not FAIL_TEXT.match(text):
+            problems.append(f"{label}: {text!r} is not 'FAIL: <description> (<number>)'")
+    book = work / "bank-book.xlsx"
+    write_bank_book(book)
+    text = office.call(doc, "ImportBook", str(book))
+    print("[import] closed workbook:", text.splitlines()[0])
+    if not text.startswith("OK: 1 bank figures"):
+        problems.append(f"closed workbook: {text!r}")
+    if is_open(office, book):
+        problems.append("the import left open a workbook it opened")
+    bank = office.desktop.loadComponentFromURL(uno.systemPathToFileUrl(str(book)), "_blank", 0,
+                                               (prop("Hidden", True),))
+    text = office.call(doc, "ImportBook", str(book))
+    print("[import] open workbook:", " / ".join(text.splitlines()[:2]))
+    if not text.startswith("OK: 1 bank figures") or "left open" not in text:
+        problems.append(f"open workbook: {text!r}")
+    if not is_open(office, book):
+        problems.append("the import closed a workbook the user had open")
+    else:
+        bank.close(True)
+    doc.close(True)
+    return problems
+
+
+def check_unbooked(out: Path) -> list[str]:
+    """A derivative row without a factor is counted apart from the positions, which are all accepted."""
+    wb = openpyxl.load_workbook(out, data_only=True)
+    res = wb["Results"]
+    problems = []
+    if not str(res["D6"].value).startswith("INVALID: 0 position(s) rejected, 1 derivative row(s) not booked"):
+        problems.append(f"status {res['D6'].value!r}")
+    if res["D12"].value != "WITHHELD":
+        problems.append(f"NSFR {res['D12'].value!r}, expected WITHHELD")
+    if (res["D13"].value, res["D14"].value, res["D15"].value) != (POSITIONS, 0, 1):
+        problems.append(f"accepted, rejected, not booked {(res['D13'].value, res['D14'].value, res['D15'].value)!r}"
+                        f", expected {(POSITIONS, 0, 1)!r}")
+    found = [str(c.value) for row in wb["Checks"].iter_rows() for c in row if c.value is not None]
+    if not any("No applied factor for the derivative row" in text for text in found):
+        problems.append("Checks does not report the derivative row")
+    return problems
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--keep", type=Path, help="directory to keep the calculated workbooks in")
@@ -352,11 +454,17 @@ def main() -> int:
             failed = True
         else:
             print("[scan] PASS")
-        cases = [("demo", None), ("invalid", "BreakPosition"), ("csv", "csv"), ("defect", "InjectBankDefect"),
-                 ("stopped", "BreakProfile"), ("range", "BreakRange")]
+        problems = check_imports(office, template, work)
+        print("[import]", "PASS" if not problems else f"FAIL ({len(problems)})")
+        for p in problems:
+            print("    ", p)
+        failed |= bool(problems)
+        cases = [("demo", "MarkStale"), ("invalid", "BreakPosition"), ("csv", "csv"), ("defect", "InjectBankDefect"),
+                 ("stopped", "BreakProfile"), ("range", "BreakRange"), ("unbooked", "BreakDerivativeRow")]
         for case, step in cases:
             doc = office.open(template, DRIVER)
-            if step in ("BreakPosition", "InjectBankDefect", "BreakProfile", "BreakRange"):
+            if step in ("MarkStale", "BreakPosition", "InjectBankDefect", "BreakProfile", "BreakRange",
+                        "BreakDerivativeRow"):
                 print(f"[{case}] {step}:", office.call(doc, step))
             if step == "csv":
                 csv = work / "bank-export.csv"
@@ -368,7 +476,8 @@ def main() -> int:
             out = work / f"{case}.xlsx"
             office.save(doc, out)
             problems = {"demo": check_demo, "invalid": check_invalid, "csv": check_csv,
-                        "defect": check_defect, "stopped": check_stopped, "range": check_range}[case](out)
+                        "defect": check_defect, "stopped": check_stopped, "range": check_range,
+                        "unbooked": check_unbooked}[case](out)
             if step == "csv":
                 problems += check_import(imported)
             if not outcome.startswith("OK") or (case in ("stopped", "range")) != (": STOPPED" in outcome):

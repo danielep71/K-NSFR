@@ -83,9 +83,20 @@ commands from here, for example `python tools/build_template.py`.
   and the demo's non-performing off-balance-sheet position became a
   committed facility, because that row's factor is unresolved. On the same
   day (#136) `make_fixture.py` was added: it writes the demo, as far as
-  contract 2.1.0 can hold it, as the validation fixture `FX-0002`. The regression replaces `CDec` by `CDbl`,
-  because LibreOffice Basic has no `Decimal`, and gained the malformed-CSV
-  and range cases. Every other file is
+  contract 2.1.0 can hold it, as the validation fixture `FX-0002`. On the
+  same day (#137) the known defects #227 to #229 were fixed: the bank
+  workbook import closes only a workbook it opened, the host's error
+  handlers follow ADR-012 and return one failure format, a derivative row
+  that cannot be booked is counted apart from the positions, and the
+  output tables are cleared down to their last used row. Then the host
+  moved to the repository's contract template: it reads the contract's run
+  settings, positions, derivatives per netting set and bank settings, and
+  writes the replica and C 84.00 rows from the Params tables;
+  `tools/build_template.py` subclasses that template's builder and fills it
+  with the demo, whose minority interest L022 took a nearest possible
+  maturity instead of its bucket override. The regression replaces `CDec` by `CDbl`,
+  because LibreOffice Basic has no `Decimal`, and gained the malformed-CSV,
+  range, import and unbooked-derivative cases. Every other file is
   byte for byte as delivered, apart from Git's line-end normalization of the
   `.bas` files.
 
@@ -96,4 +107,4 @@ commands from here, for example `python tools/build_template.py`.
 The defects found while the prototype was incorporated are tracked as issues
 (#226 to #229) and fixed in the piece that admits or changes the code
 concerned. The CSV import's malformed amounts (#226) were fixed in #134,
-with the exact conversion of the bank's figures.
+with the exact conversion of the bank's figures; #227 to #229 in #137.

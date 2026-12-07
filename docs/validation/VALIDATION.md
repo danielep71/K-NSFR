@@ -296,17 +296,17 @@ format only and is no evidence of any NSFR treatment.
 `FX-0002`, a validation fixture (#136). It holds the positions of the
 prototype's synthetic demo that contract 2.1.0 and these rules can hold, and
 a parameter set with the categories and rows they use; every category, row
-and band cites S-01 with the locators verified in #132. Seven positions are
+and band cites S-01 with the locators verified in #132. Six positions are
 left out and named in the fixture: four derivative inputs, since these rules
-hold no derivatives table; two positions on rows whose factor the competent
-authority sets; and one with a bucket override, which contract 2.0.0 removed.
+hold no derivatives table, and two positions on rows whose factor the
+competent authority sets.
 
 Its expected result comes from the prototype's Python reference
 `nsfr_reference.py`, which shares no code with the VBA:
 
-- available stable funding is 4,665,500,000;
+- available stable funding is 4,681,500,000;
 - required stable funding is 2,476,950,000;
-- the ratio is 1.883566.
+- the ratio is 1.890026.
 
 `python prototype/tests/derivations/prototype/make_fixture.py` writes the
 fixture, and `--check` compares it with the committed one; the description

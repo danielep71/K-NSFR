@@ -285,6 +285,21 @@
    "locator": "Article 428ad, point (c) (below 6 months); Article 428ad, point (c) (6 months to 1 year); Article 428af (1 year or more)"
   },
   {
+   "category": "MINORITY",
+   "side": "asf",
+   "description": "Minority interests (nearest possible maturity)",
+   "template": "C 81.00",
+   "bucket_rule": "MATURITY",
+   "undated_bucket": "",
+   "rows": [
+    "2.9.3",
+    "2.9.3",
+    "2.9.3"
+   ],
+   "source_id": "S-01",
+   "locator": "Article 428k(1), point (b), and 428k(2), point (a) (below 6 months); Article 428k(1), point (b), and 428k(2), point (b) (6 months to 1 year); Article 428k(1), point (b), and 428k(2), point (c) (1 year or more)"
+  },
+  {
    "category": "MORTGAGE_RW35",
    "side": "rsf",
    "description": "Residential mortgages, risk weight 35% or less",
@@ -1138,6 +1153,17 @@
    },
    "source_id": "S-01",
    "locator": "Article 428k(1), point (a), and 428k(2), point (a) (below 6 months); Article 428k(1), point (a), and 428k(2), point (b) (6 months to 1 year); Article 428k(1), point (a), and 428k(2), point (c) (1 year or more)"
+  },
+  {
+   "template": "C 81.00",
+   "row_id": "2.9.3",
+   "factors": {
+    "lt_6m": "0",
+    "6m_1y": "0.5",
+    "ge_1y": "1"
+   },
+   "source_id": "S-01",
+   "locator": "Article 428k(1), point (b), and 428k(2), point (a) (below 6 months); Article 428k(1), point (b), and 428k(2), point (b) (6 months to 1 year); Article 428k(1), point (b), and 428k(2), point (c) (1 year or more)"
   },
   {
    "template": "C 81.00",

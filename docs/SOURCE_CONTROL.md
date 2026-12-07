@@ -85,15 +85,20 @@ tables. Since 2026-12-01 (#135, ADR-014) its inputs follow
 Positions, Derivatives and BankCells sheets and the bank settings carry the
 contract's field names and allowed values, and the README sheet names the
 current stage. I decided on 2026-11-10 (#196) that the remaining alignment
-belongs to the issues that admit the prototype:
+belongs to the issues that admit the prototype. On 2026-12-07 (#137) the
+gaps closed:
 
-| Area | Template | Contract 2.0.0 or prototype | Owner |
-| --- | --- | --- | --- |
-| Workbook names | Adds `hdrTests` | Leaves out the prototype's `resSummaryValues`, `c80Values` and `c81Values`, which its host module reads | #137 |
-| Inputs | Contract field names, which the prototype's host module does not read | The prototype's `Positions` columns, `Perimeter`, `AmountScale` and tolerances | #137 |
+- the template defines `resSummaryValues`, `c80Values` and `c81Values` as
+  the first value cell of each output area whose rows come from the
+  parameter set; the prototype's host module writes each row's code, ID and
+  item to its left;
+- Results has a tenth headline row, the derivative rows not booked;
+- the prototype's host module reads the contract's run settings, positions,
+  derivatives and bank settings, and its builder fills this template with
+  the demo.
 
-Until then, a workbook built from the template holds the layout only: no
-admitted module reads it.
+A workbook built from the template holds the layout only until the admitted
+modules read it.
 
 <a id="regulatory-source-copies"></a>
 
