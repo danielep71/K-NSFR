@@ -285,7 +285,8 @@ out by hand:
 - the ratio is 6.766915.
 
 The `fixtures` gate re-derives these values. The fixture stays `draft`
-until I review it, and `not-executed` until the engine exists. It shows the
+until I review it, and `not-executed` until a recorded run of the engine on
+the supported host lists it ([running a fixture](#running-a-fixture)). It shows the
 format only and is no evidence of any NSFR treatment.
 
 <a id="prototype-demo"></a>
@@ -320,6 +321,43 @@ part of the classification cases. The demo covers none of the others: the
 parameter mismatches, the zero numerator and denominator, the maturity and
 encumbrance boundaries, the range, the rounding ties, the row order and the
 round trip stay planned under PROD-02 and PROD-03.
+
+<a id="running-a-fixture"></a>
+
+## ▶️ Running a fixture
+
+`python tools/build_fixture_workbook.py tests/fixtures/<name> <out>.xlsx`
+writes a fixture's inputs into the
+[workbook template](../SOURCE_CONTROL.md#workbook-template), for the engine
+to run (#138):
+
+- the run settings, from `run.csv`;
+- the factor table: one row per row of the parameter set, its factors as
+  both the regulatory and the applied factors, with an amount cell in each
+  bucket that has a factor;
+- the category table, from the parameter set's categories, the undated
+  bucket as the engine's bucket number;
+- the C 84.00 summary map: required stable funding sums every C 80.00 row,
+  available stable funding every C 81.00 row. These are the fixture's totals,
+  the exact sums of the weighted amounts by side;
+- the positions, from `positions.csv`. A fixture holds no derivatives and no
+  bank figures.
+
+The engine measures residual maturity in bands of 6 and 12 months, so the
+writer refuses a parameter set with other bands, and any input the template
+cannot hold. The workbook holds no VBA and is never committed: import the
+modules of `src/manifest.txt` before a run.
+
+A run passes when the engine reports `VALID` with no error or warning,
+accepts every position, and gives the fixture's expected available and
+required stable funding and ratio exactly. The engine computes no input
+fingerprint, so the fingerprint is not compared.
+
+The prototype's LibreOffice regression (`prototype/tools/lo_regression.py`)
+runs every registered fixture this way. LibreOffice has no `Decimal` and is
+not the supported host, so its run checks the mapping and the logic and is
+no execution evidence: only a run on the supported host, recorded as host
+evidence, sets a fixture to `executed`.
 
 <a id="changing-the-rules"></a>
 

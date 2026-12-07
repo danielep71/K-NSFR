@@ -148,6 +148,7 @@ record for it.
 | `tools/check_vba.py`, `test_check_vba.py` | VBA static rules | Authored (#124) | `vba-static` gate |
 | `tools/check_workflows.py`, `test_check_workflows.py` | Workflow and Dependabot invariants | Adapted (#94) | `workflow-invariants` gate |
 | `tools/traffic_history.py`, `test_traffic_history.py` | Traffic history merge and alert | Adapted (#104) | Run by the traffic workflow |
+| `tools/build_fixture_workbook.py`, `test_build_fixture_workbook.py` | Writes a numerical fixture into the workbook template | Authored (#138) | Lets the engine run a registered fixture |
 | `tools/binary-allowlist.json` | Exact paths of admitted binaries; empty | Authored (#34) | Read by the `source-control` gate |
 | `tools/vba-exceptions.json` | Reviewed VBA rule exceptions; empty | Authored (#124) | Read by the `vba-static` gate |
 | `tools/host/Record-HostEvidence.ps1` | Records a host run of the checked-out commit | Authored (#158) | Host evidence |
