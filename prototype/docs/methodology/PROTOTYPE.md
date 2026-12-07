@@ -57,19 +57,32 @@ The core modules never touch the Excel object model; only
 
 ## 🧰 Workflow
 
-1. Run `python tools/build_template.py` (it needs `xlsxwriter`), open
+1. Run `python tools/build_template.py` (it needs `xlsxwriter`). It builds
+   the repository's contract template (`../tools/build_template.py`, contract
+   2.1.0) and fills it with the demo. Open
    `templates/NSFR_Template.xlsx`, save it as `.xlsm`, import the seven
    `.bas` modules and the two `.cls` classes of `src/core`, `src/api` and
    `src/host` (Alt+F11,
    File > Import File), save and reopen with macros enabled.
-2. **Params**: reporting date, currency, perimeter and the profile
-   `eu-crr-standard`. The factor table lists every row of C 80.00 and
+2. **Params**: the run settings of the contract, among them `as_of_date`,
+   `profile_id` (`eu-crr-standard`) and `reporting_entity_id`. The factor
+   table lists every row of C 80.00 and
    C 81.00 with its regulatory factors (grey) and the applied factors
    (yellow) that the run uses; the category table maps each classification
    code to template rows; the summary map builds C 84.00.
-3. **Positions**: one row per position, or none to reconcile the bank's
-   figures only.
-4. **BankCells**: the bank's figures as (template, row, column, value).
+3. **Positions**: one row per position in the contract's columns, or none
+   to reconcile the bank's figures only. The host passes `record_id`,
+   `description`, `category`, `amount`, `currency`, `maturity_date`,
+   `encumbrance_end_date` when `encumbered` is `true`, and `source_record`;
+   it does not read `side`, `item_type`, `maturity_kind`,
+   `counterparty_type` or `transaction_type`.
+4. **Derivatives**: one row per netting set. The host gives each non-blank
+   amount its own derivative input: `positive_fair_value`,
+   `negative_fair_value`, `variation_margin_received` and
+   `variation_margin_posted`, named `<netting_set_id> <field>` on
+   PositionCalc. The demo has two sets.
+5. **BankCells**: `bank_amount_unit`, the optional tolerances and the
+   bank's figures as (template, row, column, value).
    *Import bank workbook* reads every visible sheet whose title starts with
    `C 80.00`, `C 81.00` or `C 84.00` and that has one header row of column
    codes (`0010`, `0020`...) and one column of row codes, as text, as in the
@@ -80,8 +93,11 @@ The core modules never touch the Excel object model; only
    unsaved changes included, and left open; one the import opens is closed
    without saving. A failed import returns
    `FAIL: <description> (<number>)`.
-5. *Run benchmark* (`RunNSFR`) writes Results, C80, C81, PositionCalc,
-   Reconciliation and Checks.
+6. *Run benchmark* (`RunNSFR`) writes Results, C80, C81, PositionCalc,
+   Reconciliation and Checks. The rows of C80, C81 and the C 84.00 lines
+   of Results come from the Params tables: the host writes each row's code,
+   ID and item to the left of the names `c80Values`, `c81Values` and
+   `resSummaryValues`.
 
 <a id="calculation"></a>
 
@@ -107,7 +123,7 @@ rule and up to three rows, chosen by encumbrance:
 
 | Bucket rule | Bucket |
 | --- | --- |
-| `MATURITY` | From the maturity date; a blank date takes the category's undated bucket, or is rejected when it has none; `BucketOverride` sets it (for example for options under Art. 428j) |
+| `MATURITY` | From the maturity date; a blank date takes the category's undated bucket, or is rejected when it has none. The contract has no bucket override (ADR-014) |
 | `HQLA` | The HQLA column of C 80.00 |
 | `FIXED1`, `FIXED3` | `< 6M`, `>= 1Y` (trade date items, CET1, commodities, non-traded equities) |
 | `DERIVATIVE` | Netted, see below |
@@ -120,9 +136,9 @@ encumbrance end date selects the row the same way: unencumbered or
 encumbered for less than 6 months, 6 months to less than 1 year, 1 year or
 more. Encumbrance on a liability is rejected.
 
-**Factors.** The applied factor of the row and bucket, or the position's
-`FactorOverride`. An applied factor that differs from the regulatory one,
-or an override, makes the run `WHAT-IF`. Rows 1.6, 1.10.1, 1.10.5 and 2.4
+**Factors.** The applied factor of the row and bucket; the contract has no
+factor override (ADR-014). An applied factor that differs from the
+regulatory one makes the run `WHAT-IF`. Rows 1.6, 1.10.1, 1.10.5 and 2.4
 have no regulatory factor: their applied factors are those set by the
 competent authority, listed as INFO.
 
@@ -160,10 +176,11 @@ book.
 
 ## ⚖️ Reconciliation
 
-Bank amounts are multiplied by `AmountScale`; factors and the ratio are not.
-Every comparison is exact unless I enter a tolerance: a blank
-`AbsTolerance`, `RelTolerance` or `FactorTolerance` is 0, and the demo leaves
-all three blank. A bank figure read from the CSV export is converted exactly;
+Bank amounts are multiplied by the scale of `bank_amount_unit` (1, 1,000 or
+1,000,000), which bank figures require; factors and the ratio are not
+scaled. Every comparison is exact unless I enter a tolerance: a blank
+`bank_abs_tolerance`, `bank_rel_tolerance` or `bank_factor_tolerance` is 0,
+and the demo leaves all three blank. A bank figure read from the CSV export is converted exactly;
 a malformed amount rejects its line (#226).
 A template cell without an applicable-factor cell takes 0% in the template's
 own formula, and the bank's figures are re-performed the same way.
@@ -210,7 +227,7 @@ reports an amount there.
 | --- | --- |
 | Regulatory factors against S-01 (consolidated version `02013R0575-20260626`) and the C 80.00 / C 81.00 / C 84.00 templates of R-02, Annex I (#132) | Every factor has its S-01 locator in [`regulatory-tables.verification.json`](../../tests/derivations/prototype/regulatory-tables.verification.json); the row codes, IDs and items equal R-02's. Of 232 cells compared with R-02's standard factors, 9 differ: rows 2.1.2-2.1.4 at 6M-1Y (template gap above) and rows 1.4.1 and 2.5.3.1 at >=1Y, where the prototype follows S-01 (50%); two memo cells of rows 2.2.0.2 and 2.2.0.3, which take their main row's factor; two cells of row 2.7 without an amount cell. Rows 1.6, 1.10.1 and 2.4 (S-01 Article 428h) and 1.10.5 (Article 428p(10)) are set by the competent authority. Row 1.10.4 (non-performing off-balance-sheet items) is unresolved: no S-01 provision fixes its factor, and the demo does not use it |
 | `nsfr_reference.py`, independent of the VBA, on the synthetic demo | Expected values in `demo.expected.json` |
-| `tools/lo_regression.py`: the VBA in LibreOffice 24.2, on the generated template | Demo: 340 of 340 TestCatalogue rows PASS; invalid position: totals withheld; CSV import: same headline, three malformed amounts skipped and named; injected bank defect: `FACTOR MISSING`, ERROR and WARNING; unsupported profile: STOPPED, named on Checks; an amount of 10<sup>23</sup>: STOPPED with `NSFR-E023`; derivative row 1.7.1 without an applied factor: INVALID, every position accepted, one derivative row not booked; a stale Checks row below any earlier limit: cleared; both imports: a failure returned as `FAIL: <description> (<number>)`; a bank workbook: closed if the import opened it, read and left open if it was already open; error value imported as `ERROR`. LibreOffice has no `Decimal`: the regression replaces `CDec` by `CDbl` and allows a Double's rounding in the exact comparisons, so it checks the logic, not the exact arithmetic |
+| `tools/lo_regression.py`: the VBA in LibreOffice 24.2, on the generated template in the contract's layout | Demo: 340 of 340 TestCatalogue rows PASS; invalid position: totals withheld; CSV import: same headline, three malformed amounts skipped and named; injected bank defect: `FACTOR MISSING`, ERROR and WARNING; unsupported profile: STOPPED, named on Checks; an amount of 10<sup>23</sup>: STOPPED with `NSFR-E023`; derivative row 1.7.1 without an applied factor: INVALID, every position accepted, one derivative row not booked; a stale Checks row below any earlier limit: cleared; both imports: a failure returned as `FAIL: <description> (<number>)`; a bank workbook: closed if the import opened it, read and left open if it was already open; error value imported as `ERROR`. LibreOffice has no `Decimal`: the regression replaces `CDec` by `CDbl` and allows a Double's rounding in the exact comparisons, so it checks the logic, not the exact arithmetic |
 | Microsoft Excel (Windows, 64-bit) | **NOT RUN** (#14) |
 
 The demo bank figures are the benchmark's results with five documented
@@ -226,9 +243,9 @@ procedure directly.
 
 | Prototype | Recorded position | Needed |
 | --- | --- | --- |
-| `NSFR_API_Run` takes a `CRunRequest` and returns a `CRunResult` (#135), but their tables keep the prototype's columns | The tables of [contract 2.0.0](../../../docs/contracts/CONTRACTS.md): positions with a category, derivatives per netting set, bank cells (ADR-014) | Admission under #137 |
+| `NSFR_API_Run` takes a `CRunRequest` and returns a `CRunResult` (#135), but their tables keep the prototype's columns; the host maps the workbook's contract tables into them (#137) | The tables of [contract 2.1.0](../../../docs/contracts/CONTRACTS.md): positions with a category, derivatives per netting set, bank cells (ADR-014) | Admission under #137 |
 | Row 1.10.4 keeps R-02's 100% without an S-01 provision | Every factor cited from a verified register entry | A decision on the row, then a parameter set (PROD-01) |
-| Demo expected values in `tests/derivations/prototype/` | Fixtures and expected results of #10 | Registered as `FX-0002` (#136), without the derivative inputs, the two competent-authority positions and the override; review under #10 |
+| Demo expected values in `tests/derivations/prototype/` | Fixtures and expected results of #10 | Registered as `FX-0002` (#136), without the derivative inputs and the two competent-authority positions; review under #10 |
 | Output sheets unprotected | Not decided | My decision |
 | The template is generated and not committed | An approved template with exact allowlist and provenance review under #13 | Admission under #13 |
 | Abbreviated procedure banners in the core | Full contract banners (VBA_HOUSE_STYLE.md) | Completion before admission |

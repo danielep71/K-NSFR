@@ -474,9 +474,9 @@ Public Function CalculateBenchmark( _
 
             'Check the identity, the category and the amount
             If Len(PositionId) = 0 Then
-                Problem = "PositionID is blank."
+                Problem = "record_id is blank."
             ElseIf FindRow1(Positions, PositionIndex - 1, PC_ID, PositionId) > 0 Then
-                Problem = "PositionID listed twice."
+                Problem = "record_id listed twice."
             End If
             If Len(Problem) = 0 Then
                 CategoryRow = FindRow1(Categories, CategoryRows, CC_CODE, CategoryCode)
@@ -560,7 +560,7 @@ Public Function CalculateBenchmark( _
                         ElseIf Not IsBlankValue(Positions(PositionIndex, PC_MATURITY)) Then
                             MaturityDate = DateOf(Positions(PositionIndex, PC_MATURITY), Valid)
                             If Not Valid Then
-                                Problem = "MaturityDate is not a date."
+                                Problem = "maturity_date is not a date."
                             Else
                                 Bucket = MaturityBucket(ReportingDate, MaturityDate)
                                 If MaturityDate < ReportingDate Then
@@ -568,7 +568,7 @@ Public Function CalculateBenchmark( _
                                 End If
                             End If
                         ElseIf IsBlankValue(Categories(CategoryRow, CC_UNDATED)) Then
-                            Problem = "MaturityDate required for category " & CategoryCode & "."
+                            Problem = "maturity_date required for category " & CategoryCode & "."
                         Else
                             Bucket = CLng(Val(TextOf(Categories(CategoryRow, CC_UNDATED))))
                             If Bucket < BUCKET_LT6M Or Bucket > BUCKET_GE1Y Then
@@ -586,9 +586,9 @@ Public Function CalculateBenchmark( _
                 If Not IsBlankValue(Positions(PositionIndex, PC_ENCUMBERED)) Then
                     EncumberedDate = DateOf(Positions(PositionIndex, PC_ENCUMBERED), Valid)
                     If Not Valid Then
-                        Problem = "EncumberedUntil is not a date."
+                        Problem = "encumbrance_end_date is not a date."
                     ElseIf TemplateCode = TEMPLATE_ASF Then
-                        Problem = "EncumberedUntil applies to assets only."
+                        Problem = "Encumbrance applies to assets only."
                     ElseIf EncumberedDate > ReportingDate Then
                         EncBucket = MaturityBucket(ReportingDate, EncumberedDate)
                     End If

@@ -100,6 +100,13 @@ compliance.
   row that cannot be booked is counted apart, so accepted and rejected
   positions add up to the positions read (#229); output tables are cleared
   down to their last used row. Each has a LibreOffice regression case (#137).
+- The prototype runs on the contract template: its host module reads the
+  run settings, positions, derivatives and bank settings of contract 2.1.0
+  and writes the replica and C 84.00 rows itself; the template defines
+  `resSummaryValues`, `c80Values` and `c81Values` and a tenth Results row;
+  the prototype's builder fills the template with the demo. The demo's
+  minority interest takes a maturity date instead of a bucket override, so
+  `FX-0002` now holds 54 positions (ratio 1.890026) (#137).
 
 <a id="v010"></a>
 
