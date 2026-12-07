@@ -87,6 +87,8 @@ compliance.
 - The prototype's regulatory tables are verified against S-01 and the R-02
   templates: each factor has its locator, operational deposits of one year or
   more take 50%, and the source register records the open items (#132).
+- The CodeQL action 4.39.5 and `actions/setup-node` 7.2.0 in the workflows
+  (#242).
 
 <a id="v010"></a>
 
