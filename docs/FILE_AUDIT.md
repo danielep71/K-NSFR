@@ -153,6 +153,7 @@ record for it.
 | `tools/vba-exceptions.json` | Reviewed VBA rule exceptions; empty | Authored (#124) | Read by the `vba-static` gate |
 | `tools/host/Record-HostEvidence.ps1` | Records a host run of the checked-out commit | Authored (#158) | Host evidence |
 | `tools/host/Verify-NSFR-Branch.ps1` | Verifies a branch in one command | Authored (#174) | Host evidence |
+| `tools/host/Test-NSFR-Fixtures.ps1` | Runs the registered fixtures on the supported host | Authored (#138) | Host evidence |
 
 <a id="prototype"></a>
 

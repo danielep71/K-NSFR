@@ -158,7 +158,9 @@ the supported host is proved only by a [host evidence record](docs/validation/HO
 bound to its commit and validated by the `host-evidence` gate (#14). The
 synchronization round trip is run by `tools/host/Test-NSFR-Sync.ps1` (#13),
 which writes a synchronization record validated by the same gate; none is
-recorded yet (#195). Independent numerical validation comes later. Follow the commands in
+recorded yet (#195). `tools/host/Test-NSFR-Fixtures.ps1` runs the registered
+fixtures through the engine and writes a fixture record, also validated by
+that gate; none is recorded yet (#138). Independent numerical validation comes later. Follow the commands in
 [governance](docs/GOVERNANCE.md#local-validation) for portable local checks.
 
 <a id="roadmap"></a>

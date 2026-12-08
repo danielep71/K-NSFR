@@ -19,13 +19,23 @@ bound the same way: to a published commit, the supported host and the
 fingerprints of the template, the manifest and the files it lists, with
 checks and a result that agree and the documented self-test output in a
 passing log.
+
+The records of the registered fixtures run on the supported host, in
+tests/evidence/fixtures/, are bound the same way, to the fingerprints of the
+template, the manifest and its files, the fixture workbook writer and every
+fixture file. Each lists every fixture registered at the candidate with its
+steps and the values the engine wrote; the checker compares those values
+with the fixture's expected result again, so a comparison step that claims
+PASS must hold.
 """
 
 from __future__ import annotations
 
 import argparse
+import csv
 import datetime as dt
 import hashlib
+import io
 import json
 import re
 import subprocess
@@ -57,6 +67,20 @@ SYNC_CHECKS = ("import_1", "import_2", "compile", "self_test", "export", "round_
 SYNC_KEYS = {"schema", "candidate_sha", "recorded_on", "worktree_clean", "host",
              "fingerprints", "checks", "result", "log", "reason"}
 SYNC_REQUIRED = SYNC_KEYS - {"reason"}
+
+FIXTURE_EVIDENCE = EVIDENCE / "fixtures"
+FIXTURE_SCHEMA = "k-nsfr-fixture-evidence/1"
+FIXTURES_DIR = "tests/fixtures/"
+FIXTURE_TOOLS = ("tools/build_template.py", "tools/build_fixture_workbook.py")
+FIXTURE_STEPS = ("build", "import", "compile", "run", "compare", "cleanup")
+FIXTURE_KEYS = {"schema", "candidate_sha", "recorded_on", "worktree_clean", "host",
+                "fingerprints", "fixtures", "result", "reason"}
+FIXTURE_REQUIRED = FIXTURE_KEYS - {"reason"}
+FIXTURE_ENTRY_KEYS = {"fixture_id", "folder", "steps", "observed", "result", "reason"}
+OBSERVED_KEYS = {"outcome", "available_stable_funding", "required_stable_funding", "ratio",
+                 "accepted", "rejected", "unbooked"}
+# The run's own line: a valid reference run without errors or warnings.
+CLEAN_RUN = re.compile(r"^OK: VALID \| REFERENCE \| errors 0, warnings 0 \|")
 
 SHA = re.compile(r"^[0-9a-f]{40}$")
 WINDOWS_DETAILS = re.compile(r"\b\d{2}H\d\b.*\bOS build \d+\.\d+\b")
@@ -113,6 +137,36 @@ def expected_sync_fingerprints(sha: str, root: Path) -> dict[str, str]:
     files = [TEMPLATE, MANIFEST, *listed, *CONFIG]
     return {name: hashlib.sha256(git("cat-file", "blob", f"{sha}:{name}", root=root)).hexdigest()
             for name in files if name in names}
+
+
+def expected_fixture_fingerprints(sha: str, root: Path) -> dict[str, str]:
+    """The synchronized workbook, the fixture writer and every fixture file, as stored in Git."""
+    base = expected_sync_fingerprints(sha, root)
+    if not base:
+        return {}
+    names = git("ls-tree", "-r", "--name-only", sha, root=root).decode().split()
+    files = [*FIXTURE_TOOLS, *sorted(n for n in names if n.startswith(FIXTURES_DIR))]
+    return {**base, **{name: hashlib.sha256(git("cat-file", "blob", f"{sha}:{name}", root=root))
+                       .hexdigest() for name in files if name in names}}
+
+
+def registered_fixtures(sha: str, root: Path) -> dict[str, dict[str, Any]]:
+    """Each fixture folder at the candidate with its fixture.json and its position count."""
+    names = git("ls-tree", "-r", "--name-only", sha, "--", FIXTURES_DIR, root=root).decode().split()
+    fixtures = {}
+    for name in names:
+        if not name.endswith("/fixture.json"):
+            continue
+        folder = name.rsplit("/", 1)[0]
+        fixture = json.loads(git("show", f"{sha}:{name}", root=root))
+        inputs = fixture.get("inputs", {}) if isinstance(fixture, dict) else {}
+        try:
+            text = git("show", f"{sha}:{folder}/{inputs.get('positions', '')}", root=root).decode()
+            positions = len(list(csv.DictReader(io.StringIO(text))))
+        except subprocess.CalledProcessError:
+            positions = -1
+        fixtures[folder] = {"fixture": fixture, "positions": positions}
+    return fixtures
 
 
 def expected_output(sha: str, root: Path) -> list[str] | None:
@@ -375,6 +429,118 @@ def sync_record_findings(path: Path, root: Path, today: dt.date) -> list[str]:
     return findings + log_findings(record, expected_output(sha, root))
 
 
+def comparison_problems(observed: Mapping[str, Any], registered: Mapping[str, Any]) -> list[str]:
+    """Why the values the engine wrote differ from the fixture's expected result."""
+    expected = registered["fixture"].get("expected", {})
+    if expected.get("status") != "ok" or expected.get("diagnostics"):
+        return ["only a fixture expected ok without diagnostics can be compared"]
+    problems = []
+    if not CLEAN_RUN.match(str(observed["outcome"])):
+        problems.append(f"the run reported {observed['outcome']!r}")
+    for key in ("available_stable_funding", "required_stable_funding", "ratio"):
+        if observed[key] != expected.get(key):
+            problems.append(f"{key} {observed[key]!r}, expected {expected.get(key)!r}")
+    counts = (observed["accepted"], observed["rejected"], observed["unbooked"])
+    if counts != (registered["positions"], 0, 0):
+        problems.append(f"accepted, rejected, not booked {list(counts)}, expected "
+                        f"{[registered['positions'], 0, 0]}")
+    return problems
+
+
+def fixture_step_findings(entry: Mapping[str, Any], where: str) -> list[str]:
+    steps = entry.get("steps")
+    if not isinstance(steps, Mapping) or set(steps) != set(FIXTURE_STEPS) or any(
+            steps[s] not in (PASS, FAIL, NOT_RUN) for s in FIXTURE_STEPS):
+        return [f"{where}: steps must give {', '.join(FIXTURE_STEPS)}, each PASS, FAIL or NOT_RUN"]
+    findings = []
+    chain = FIXTURE_STEPS[:-1]
+    for before, after in zip(chain, chain[1:], strict=False):
+        if steps[before] != PASS and steps[after] != NOT_RUN:
+            findings.append(f"{where}: {after} is {steps[after]} although {before} is "
+                            f"{steps[before]}")
+    if (steps["build"] == PASS) == (steps["cleanup"] == NOT_RUN):
+        findings.append(f"{where}: cleanup runs exactly when the workbook was built")
+    values = set(steps.values())
+    result = PASS if values == {PASS} else FAIL if FAIL in values else NOT_RUN
+    if entry.get("result") != result:
+        findings.append(f"{where}: the steps give {result}, the entry says {entry.get('result')}")
+    if result != PASS and not str(entry.get("reason", "")).strip():
+        findings.append(f"{where}: reason required when a step failed or did not run")
+    return findings
+
+
+def observed_findings(entry: Mapping[str, Any], registered: Mapping[str, Any],
+                      where: str) -> list[str]:
+    steps = entry["steps"]
+    observed = entry.get("observed")
+    if steps["run"] != PASS:
+        return [] if observed is None else [f"{where}: observed given although the run did not pass"]
+    if not isinstance(observed, Mapping) or set(observed) != OBSERVED_KEYS:
+        return [f"{where}: observed must give exactly {sorted(OBSERVED_KEYS)}"]
+    if not all(isinstance(observed[k], str) for k in ("outcome", "available_stable_funding",
+                                                      "required_stable_funding", "ratio")) or \
+            not all(isinstance(observed[k], int) and not isinstance(observed[k], bool)
+                    and observed[k] >= 0 for k in ("accepted", "rejected", "unbooked")):
+        return [f"{where}: observed values must be text, and the counts non-negative integers"]
+    problems = comparison_problems(observed, registered)
+    if steps["compare"] == PASS and problems:
+        return [f"{where}: compare is PASS but {problem}" for problem in problems]
+    if steps["compare"] == FAIL and not problems:
+        return [f"{where}: compare is FAIL but the observed values equal the expected result"]
+    return []
+
+
+def fixture_entries_findings(record: Mapping[str, Any], sha: str, root: Path) -> list[str]:
+    entries = record.get("fixtures")
+    registered = registered_fixtures(sha, root)
+    if not isinstance(entries, list) or not all(isinstance(e, Mapping) for e in entries):
+        return ["fixtures: must be a list of one entry per registered fixture"]
+    folders = [e.get("folder") for e in entries]
+    if sorted(map(str, folders)) != sorted(registered):
+        return [f"fixtures: must list each fixture registered at {sha[:12]} once: "
+                f"{sorted(registered)}"]
+    findings = []
+    for entry in entries:
+        folder = str(entry["folder"])
+        where = f"fixtures: {folder}"
+        if set(entry) - FIXTURE_ENTRY_KEYS or {"fixture_id", "folder", "steps", "result"} - set(entry):
+            findings.append(f"{where}: fields must be among {sorted(FIXTURE_ENTRY_KEYS)}, with "
+                            "fixture_id, folder, steps and result")
+            continue
+        if entry["fixture_id"] != registered[folder]["fixture"].get("fixture_id"):
+            findings.append(f"{where}: fixture_id must be "
+                            f"{registered[folder]['fixture'].get('fixture_id')}")
+        more = fixture_step_findings(entry, where)
+        findings += more
+        if not any("steps must give" in f for f in more):
+            findings += observed_findings(entry, registered[folder], where)
+    results = {e.get("result") for e in entries}
+    result = PASS if results == {PASS} else FAIL if FAIL in results else NOT_RUN
+    if record.get("result") != result:
+        findings.append(f"result: the fixtures give {result}, the record says {record.get('result')}")
+    if result != PASS and not str(record.get("reason", "")).strip():
+        findings.append("reason: required when a fixture failed or did not run")
+    return findings
+
+
+def fixture_record_findings(path: Path, root: Path, today: dt.date) -> list[str]:
+    record, findings = load(path)
+    if record is None:
+        return findings
+    findings = envelope_findings(record, FIXTURE_KEYS, FIXTURE_REQUIRED, FIXTURE_SCHEMA)
+    if FIXTURE_REQUIRED - set(record):
+        return findings
+    more, sha = candidate_findings(record, path.name, root, today)
+    findings += more
+    if sha is None:
+        return findings
+    expected = expected_fixture_fingerprints(sha, root)
+    if not expected:
+        return findings + [f"candidate_sha: {sha[:12]} has no {MANIFEST}"]
+    findings += fingerprint_findings(record["fingerprints"], expected, sha)
+    return findings + fixture_entries_findings(record, sha, root)
+
+
 def check(root: Path, candidate: str | None = None,
           today: dt.date | None = None) -> tuple[int, list[str]]:
     """The number of records and every finding; with a candidate, its own as well."""
@@ -385,6 +551,9 @@ def check(root: Path, candidate: str | None = None,
                 for path in paths for finding in record_findings(path, root, today)]
     findings += [f"{path.relative_to(root).as_posix()}: {finding}"
                  for path in sync_paths for finding in sync_record_findings(path, root, today)]
+    fixture_paths = sorted((root / FIXTURE_EVIDENCE).glob("*.json"))
+    findings += [f"{path.relative_to(root).as_posix()}: {finding}"
+                 for path in fixture_paths for finding in fixture_record_findings(path, root, today)]
     if candidate is not None:
         own = root / EVIDENCE / f"{candidate}.json"
         if not own.exists():
@@ -397,7 +566,7 @@ def check(root: Path, candidate: str | None = None,
                 result = None
             if result != PASS:
                 findings.append(f"candidate {candidate}: its host evidence is not PASS")
-    return len(paths) + len(sync_paths), findings
+    return len(paths) + len(sync_paths) + len(fixture_paths), findings
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -406,13 +575,17 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--candidate", help="also require a PASS record for this full SHA")
     parser.add_argument("--inventory", action="store_true",
                         help="print the fingerprints that a record of --candidate must give")
-    parser.add_argument("--sync", action="store_true",
-                        help="with --inventory, those of a synchronization record")
+    kind = parser.add_mutually_exclusive_group()
+    kind.add_argument("--sync", action="store_true",
+                      help="with --inventory, those of a synchronization record")
+    kind.add_argument("--fixtures", action="store_true",
+                      help="with --inventory, those of a fixture record")
     args = parser.parse_args(argv)
     if args.inventory:
         if not args.candidate:
             parser.error("--inventory needs --candidate")
-        inventory = expected_sync_fingerprints if args.sync else expected_fingerprints
+        inventory = (expected_sync_fingerprints if args.sync else
+                     expected_fixture_fingerprints if args.fixtures else expected_fingerprints)
         print(json.dumps(inventory(args.candidate, args.root), indent=2))
         return 0
     count, findings = check(args.root, args.candidate)
