@@ -17,11 +17,10 @@ VBA source is ASCII only, as the
 ([ADR-008](DECISIONS.md#recorded-decisions)); Windows-native scripts keep their
 host encoding. Neither is converted: the editor configuration does not force a
 charset, and no Git working-tree-encoding rule is active. The source
-import/export round trip passed once on the intended host on 2026-11-10 at
-`cadf916`, a task-branch commit of #13: the exported modules equalled the
+import/export round trip passed on the intended host on 2026-12-11 at
+`e85af34`, a commit of `release/0.2.0`: the exported modules equalled the
 committed bytes under that host's code page, which ASCII source makes
-irrelevant. That run has no host evidence record; #195 records the round trip
-at a commit of the release branch.
+irrelevant ([synchronization record](../tests/evidence/sync/e85af345d203cd50e0ebe9ecda09622af2704530.json), #195).
 
 `.editorconfig` defines editor defaults. `.gitattributes` normalizes repository
 text to LF and checks VBA and Windows-native scripts out as CRLF for the intended
