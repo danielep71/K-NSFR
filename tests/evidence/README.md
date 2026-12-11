@@ -11,7 +11,11 @@ This folder holds one JSON record per tested commit, named
 [synchronization records](../../docs/validation/HOST_EVIDENCE.md#synchronization-record)
 of the template round trip (#195). `fixtures/` will
 hold the [fixture records](../../docs/validation/HOST_EVIDENCE.md#fixture-record)
-of the registered fixtures run by the engine; none is recorded yet (#138). [Host evidence](../../docs/validation/HOST_EVIDENCE.md)
+of the registered fixtures run by the engine; none is recorded yet (#138).
+`operation/` will hold the
+[operation records](../../docs/validation/HOST_EVIDENCE.md#operation-record)
+of the engine's success, primary error and failed restore cases (#137).
+[Host evidence](../../docs/validation/HOST_EVIDENCE.md)
 defines the record and how to make one; the `host-evidence` gate validates
 every record here against the Git history.
 

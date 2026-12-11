@@ -102,7 +102,7 @@ commands from here, for example `python tools/build_template.py`.
   the citations name the source register's entries.
   `tools/lo_regression.py` loads the modules from there. The regression replaces `CDec` by `CDbl`,
   because LibreOffice Basic has no `Decimal`, and gained the malformed-CSV,
-  range, import and unbooked-derivative cases. Every other file is
+  range, import, unbooked-derivative and restore cases. Every other file is
   byte for byte as delivered, apart from Git's line-end normalization of the
   `.bas` files.
 

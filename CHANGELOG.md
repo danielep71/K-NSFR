@@ -136,6 +136,11 @@ compliance.
   uses `On Error Resume Next` outside an error handler, and a run reports an
   application setting it could not restore; the modules cite S-01 and R-02
   by their register IDs (#137).
+- `NSFR_Host_Main.SetRestoreFault` makes the next restore of one setting
+  fail; `Test-NSFR-Operation.ps1` runs the engine in Excel with success, a
+  primary error, a failed restore and both, and writes an operation record
+  that the `host-evidence` gate validates; the LibreOffice regression runs
+  the same cases (#137).
 
 <a id="v010"></a>
 

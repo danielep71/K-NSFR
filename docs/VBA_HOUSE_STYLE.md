@@ -315,6 +315,8 @@ it.
 
 The host evidence of the first host module that changes application settings
 must exercise success, a primary error with cleanup, and a failed restore.
+For `NSFR_Host_Main`, the [operation record](validation/HOST_EVIDENCE.md#operation-record)
+does (#137).
 `NSFR_Host_Sync` (#13) changes no application setting: it changes only the
 VBA project, after a backup copy. Core procedures never change Excel state,
 so they need none of this.

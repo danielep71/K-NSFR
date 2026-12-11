@@ -253,3 +253,50 @@ total with more cannot be compared exactly and fails.
 Commit the record as for the harness: in a PR that adds only the record. The
 fixtures it runs are then set to `executed`, in a separate PR, with a run
 in `execution.runs` that names the record as its evidence.
+
+<a id="operation-record"></a>
+
+## 🧹 Operation record
+
+`tools/host/Test-NSFR-Operation.ps1` exercises the
+[operation and cleanup](../VBA_HOUSE_STYLE.md#operation-and-cleanup) rule on
+`NSFR_Host_Main.RunNSFR_Silent` in Excel and writes
+`tests/evidence/operation/<candidate SHA>.json`, schema
+`k-nsfr-operation-evidence/1`. Its `candidate_sha`, `recorded_on`,
+`worktree_clean` and `host` follow the harness record, and the gate binds and
+rejects them the same way. The other fields:
+
+| Field | Content |
+| --- | --- |
+| `fingerprints` | Those of a [fixture record](#fixture-record): `python tools/check_host_evidence.py --candidate <SHA> --inventory --fixtures` prints them |
+| `fixture` | The fixture folder written into the template: `tests/fixtures/prototype-demo` |
+| `steps` | `build`, `import`, `compile` and `cleanup`, each `PASS`, `FAIL` or `NOT_RUN`. A step after a step that did not pass does not run; `cleanup` runs exactly when the workbook was built |
+| `cases` | `success`, `failed_restore`, `primary_error` and `primary_error_failed_restore`, in this order. Each gives `case` and `result`; a case that ran also gives `before`, `returned` and `after`, and one that did not pass gives `reason` |
+| `cases[].before`, `cases[].after` | The settings the run changes: `calculation` (`automatic`, `manual` or `semiautomatic`), `enable_events` and `screen_updating` |
+| `cases[].returned` | The line `RunNSFR_Silent` returned |
+| `result` | `PASS` only when every step and every case passed; `FAIL` when one failed; otherwise `NOT_RUN` |
+| `reason` | Required unless `PASS` |
+
+The script needs what the fixture record needs. It writes the fixture into
+the template, imports and compiles the components as for a fixture, and
+runs four cases on the same workbook. Before each, it sets `Calculation` to
+semiautomatic and `EnableEvents` and `ScreenUpdating` to `True`; the run sets
+all three otherwise, and must restore what it captured:
+
+| Case | Set up | The run must |
+| --- | --- | --- |
+| `success` | Nothing | Return `OK: VALID \| REFERENCE \| errors 0, warnings 0 \|`, name no setting, and restore all three |
+| `failed_restore` | `NSFR_Host_Main.SetRestoreFault("EnableEvents")`, which makes the next restore of `EnableEvents` fail once | Return the same clean run followed by ` \| settings not restored: EnableEvents`, leave `EnableEvents` `False`, and restore the other two |
+| `primary_error` | The workbook name `profile_id` deleted | Return `FAIL: Workbook name 'profile_id' is missing: rebuild the template. (<number>)` and restore all three |
+| `primary_error_failed_restore` | The name still missing and the fault set again | Return that error followed by ` \| settings not restored: EnableEvents`, leave `EnableEvents` `False`, and restore the other two |
+
+Excel refuses no restore on demand, so `SetRestoreFault` stands in for a
+real failure; the restore it fails reports exactly as a real one would. The
+script then sets the three settings back to automatic and `True`, closes the
+workbook without saving, quits Excel, checks that the worktree is still
+clean, writes the record and validates it. It exits with 1 when a step or a
+case did not pass or the gate rejects the record. The gate derives each
+case's result again from `returned`, `before` and `after`: a case that claims
+`PASS` against them, or `FAIL` when they hold, is rejected.
+
+Commit the record as for the harness: in a PR that adds only the record.

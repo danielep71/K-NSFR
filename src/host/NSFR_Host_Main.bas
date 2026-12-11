@@ -28,6 +28,8 @@ Option Explicit
 '       ClearOutputs, ClearBankCells
 '     - their silent variants for the regression harness: RunNSFR_Silent,
 '       ImportBankWorkbookFrom, ImportBankCsvFrom
+'     - SetRestoreFault, which makes the next restore of one setting fail,
+'       for the host evidence of a failed restore
 '
 ' ERROR POLICY
 '   A narrow On Error handler per public macro captures the primary error,
@@ -52,18 +54,20 @@ Option Explicit
 ' PUBLIC SURFACE
 '   Buttons: RunNSFR, ImportBankWorkbook, ImportBankCsv, ClearOutputs,
 '   ClearBankCells. Silent variants for the regression harness:
-'   RunNSFR_Silent, ImportBankWorkbookFrom, ImportBankCsvFrom
+'   RunNSFR_Silent, ImportBankWorkbookFrom, ImportBankCsvFrom. For the host
+'   evidence only: SetRestoreFault
 '
 ' STATE OWNERSHIP
 '   Changes ScreenUpdating, Calculation and EnableEvents during an
 '   operation and restores the captured values on success and failure;
-'   leaves the output sheets unprotected (PROTOTYPE.md, Departures)
+'   leaves the output sheets unprotected (PROTOTYPE.md, Departures). Keeps
+'   the restore fault that SetRestoreFault sets until the restore it fails
 '
 ' COMPATIBILITY
 '   Excel VBA7, 64-bit, Windows. No references beyond the defaults
 '
 ' UPDATED
-'   2026-12-07
+'   2026-12-11
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -115,6 +119,9 @@ Option Explicit
     Private mSavedEvents                As Boolean                          'Captured EnableEvents
     Private mSavedCalc                  As Long                             'Captured Calculation
     Private mStateCaptured              As Boolean                          'Settings captured and not yet restored
+
+    'Restore fault set by SetRestoreFault for the host evidence
+    Private mRestoreFault               As Long                             'Setting whose next restore fails; 0 for none
 
 
 '
@@ -1951,6 +1958,90 @@ End Sub
 '------------------------------------------------------------------------------
 '
 
+Public Function SetRestoreFault( _
+    ByVal SettingName As String) As String
+'
+'------------------------------------------------------------------------------
+'                   MAKE THE NEXT RESTORE OF A SETTING FAIL
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Make the next restore of one application setting fail, or clear that
+'   fault
+'
+' WHY THIS EXISTS
+'   Excel does not refuse a restore on demand, so the host evidence of a
+'   failed restore (VBA_HOUSE_STYLE.md, operation and cleanup) needs a fault
+'   that the operations report like a real one
+'
+' INPUTS
+'   SettingName
+'     Calculation, EnableEvents, ScreenUpdating or recalculation, as
+'     EndOperation names them; an empty text clears the fault
+'
+' RETURNS
+'   "OK: the next restore of <setting> fails" or "OK: no restore fault";
+'   "FAIL: unknown setting '<name>'" for any other name, which leaves the
+'   fault as it was
+'
+' BEHAVIOR
+'   Sets the fault that RestoreSetting raises once, at the next restore of
+'   that setting by any operation, and then clears
+'
+' ERROR POLICY
+'   Raises nothing: an unknown name is returned as a failure
+'
+' DEPENDENCIES
+'   RestoreSetting
+'
+' NOTES
+'   No button calls it: tools/host/Test-NSFR-Operation.ps1 and
+'   prototype/tools/lo_regression.py do. A failed restore leaves the setting
+'   as the operation set it, and the operation's result names it
+'
+' UPDATED
+'   2026-12-11
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Const PROC_NAME             As String = "NSFR_Host_Main.SetRestoreFault"
+
+    Dim Setting                 As Long         'Setting of the name; 0 for none or unknown
+
+'------------------------------------------------------------------------------
+' FIND THE SETTING
+'------------------------------------------------------------------------------
+    'Take the setting of the name EndOperation reports
+        Select Case SettingName
+            Case "Calculation"
+                Setting = RS_CALCULATION
+            Case "EnableEvents"
+                Setting = RS_EVENTS
+            Case "ScreenUpdating"
+                Setting = RS_SCREEN
+            Case "recalculation"
+                Setting = RS_RECALCULATE
+            Case Else
+                Setting = 0
+        End Select
+
+'------------------------------------------------------------------------------
+' SET THE FAULT
+'------------------------------------------------------------------------------
+    'Set the fault, or clear it for an empty name
+        If Setting > 0 Then
+            mRestoreFault = Setting
+            SetRestoreFault = "OK: the next restore of " & SettingName & " fails"
+        ElseIf Len(SettingName) = 0 Then
+            mRestoreFault = 0
+            SetRestoreFault = "OK: no restore fault"
+        Else
+            SetRestoreFault = "FAIL: unknown setting '" & SettingName & "'"
+        End If
+
+End Function
+
 Private Sub BeginOperation()
 
 '
@@ -2060,19 +2151,22 @@ Private Function RestoreSetting( _
 '   True when the setting is restored
 '
 ' BEHAVIOR
-'   Writes the value BeginOperation captured, or recalculates
+'   Writes the value BeginOperation captured, or recalculates. Fails
+'   instead, once, when SetRestoreFault named the setting
 '
 ' ERROR POLICY
 '   Contained: a failure returns False for EndOperation to report
 '
 ' DEPENDENCIES
-'   The settings captured by BeginOperation
+'   The settings captured by BeginOperation; the restore fault of
+'   SetRestoreFault
 '
 ' NOTES
-'   None
+'   The fault is cleared when it fails a restore, so it never reaches a
+'   later operation
 '
 ' UPDATED
-'   2026-12-07
+'   2026-12-11
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -2089,6 +2183,11 @@ Private Function RestoreSetting( _
 '------------------------------------------------------------------------------
 ' RESTORE
 '------------------------------------------------------------------------------
+    'Fail once on the setting SetRestoreFault named, for the host evidence
+        If Setting = mRestoreFault Then
+            mRestoreFault = 0
+            Err.Raise ERR_HOST, PROC_NAME, "Restore fault set by SetRestoreFault"
+        End If
     'Restore the setting named by the caller
         Select Case Setting
             Case RS_CALCULATION
