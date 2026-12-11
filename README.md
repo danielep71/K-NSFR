@@ -155,8 +155,8 @@ documentation-only and synchronization PRs. It never runs Excel: a run on
 the supported host is proved only by a [host evidence record](docs/validation/HOST_EVIDENCE.md),
 bound to its commit and validated by the `host-evidence` gate (#14). The
 synchronization round trip is run by `tools/host/Test-NSFR-Sync.ps1` (#13),
-which writes a synchronization record validated by the same gate; none is
-recorded yet (#195). `tools/host/Test-NSFR-Fixtures.ps1` runs the registered
+which writes a synchronization record validated by the same gate; it passed
+at `e85af34` ([record](tests/evidence/sync/e85af345d203cd50e0ebe9ecda09622af2704530.json), #195). `tools/host/Test-NSFR-Fixtures.ps1` runs the registered
 fixtures through the engine and writes a fixture record, also validated by
 that gate; none is recorded yet (#138). Independent numerical validation comes later. Follow the commands in
 [governance](docs/GOVERNANCE.md#local-validation) for portable local checks.
