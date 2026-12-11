@@ -3,7 +3,7 @@
 Not a substitute for Excel: LibreOffice runs the exported VBA with
 `Option VBASupport 1`, which is close to, but not, the VBE. It is the check
 that runs without Excel: it loads templates/NSFR_Template.xlsx, inserts the
-modules of src/ into the document's Basic library and runs these cases:
+modules of the repository's src/ into the document's Basic library and runs these cases:
 
 1. demo      NSFR_Host_Main.RunNSFR_Silent on the demo, after a stale
              value is left on Checks below any earlier limit; Results, C80,
@@ -31,11 +31,15 @@ modules of src/ into the document's Basic library and runs these cases:
              template by tools/build_fixture_workbook.py: the run must be
              VALID with no error or warning, every position accepted, and
              the totals and ratio equal to the fixture's expected result.
-Two separate unit cases: scan checks that the import keeps a worksheet error
+Three separate unit cases: scan checks that the import keeps a worksheet error
 value as "ERROR"; import checks that both imports report a failure as
 "FAIL: <description> (<number>)", that ImportBankWorkbookFrom closes a bank
 workbook it opened, and that it reads a bank workbook the user has open and
-leaves it open.
+leaves it open; restore checks that SetRestoreFault refuses an unknown
+setting, that a run after a fault on EnableEvents succeeds and names the
+setting not restored, that the next run restores everything, and that a run
+stopped by a missing workbook name returns its error alone, then with the
+setting not restored after another fault.
 
 Harness-only shims, applied to an in-memory copy of the source, never to the
 files: a class module loses its `VERSION`/`BEGIN`/`END` export block, gains
@@ -73,6 +77,8 @@ from com.sun.star.beans import PropertyValue  # type: ignore[import-not-found,un
 from com.sun.star.script import ModuleInfo  # type: ignore[import-not-found,unused-ignore]
 
 ROOT = Path(__file__).resolve().parents[1]
+# The admitted modules are in the repository's src/ (#137), in the order LibreOffice needs.
+REPO = ROOT.parent
 MODULES = ["src/core/NSFR_Core_Config.bas", "src/core/NSFR_Core_Util.bas", "src/core/NSFR_Core_Engine.bas",
            "src/core/NSFR_Core_Reconcile.bas", "src/core/NSFR_Core_Import.bas", "src/api/CRunRequest.cls",
            "src/api/CRunResult.cls", "src/api/NSFR_API_Functions.bas", "src/host/NSFR_Host_Main.bas"]
@@ -80,8 +86,8 @@ DER = ROOT / "tests/derivations/prototype"
 EXPECTED = json.loads((DER / "demo.expected.json").read_text())
 BANK = json.loads((DER / "demo-bank-cells.json").read_text())
 POSITIONS = len(json.loads((DER / "demo-positions.json").read_text())["positions"])
-FIXTURES = sorted(p.parent for p in (ROOT.parent / "tests/fixtures").glob("*/fixture.json"))
-sys.path.insert(0, str(ROOT.parent / "tools"))
+FIXTURES = sorted(p.parent for p in (REPO / "tests/fixtures").glob("*/fixture.json"))
+sys.path.insert(0, str(REPO / "tools"))
 import build_fixture_workbook  # type: ignore[import-not-found,unused-ignore]  # noqa: E402
 
 
@@ -137,7 +143,7 @@ class Office:
         lib = doc.BasicLibraries.getByName("Standard") if doc.BasicLibraries.hasByName("Standard") \
             else doc.BasicLibraries.createLibrary("Standard")
         for module in MODULES:
-            source = (ROOT / module).read_text(encoding="ascii")
+            source = (REPO / module).read_text(encoding="ascii")
             name = re.search(r'Attribute VB_Name = "([^"]+)"', source)
             assert name is not None, module
             if module.endswith(".cls"):
@@ -251,6 +257,13 @@ Public Function ClearPositions() As String
 End Function
 Public Function ImportBook(ByVal Path As String) As String
     ImportBook = NSFR_Host_Main.ImportBankWorkbookFrom(Path)
+End Function
+Public Function SetFault(ByVal Setting As String) As String
+    SetFault = NSFR_Host_Main.SetRestoreFault(Setting)
+End Function
+Public Function DropProfile() As String
+    ThisComponent.NamedRanges.removeByName("profile_id")
+    DropProfile = "ok"
 End Function
 """
 
@@ -450,6 +463,35 @@ def check_imports(office: Office, template: Path, work: Path) -> list[str]:
     return problems
 
 
+RESTORE_NOTE = " | settings not restored: EnableEvents"
+MISSING_PROFILE = re.compile(r"^FAIL: Workbook name 'profile_id' is missing: rebuild the template\. \(-?\d+\)")
+
+
+def check_restore(office: Office, template: Path) -> list[str]:
+    """A failed restore is named after a run that succeeded or failed, and the fault fires once."""
+    doc = office.open(template, DRIVER)
+    steps = (("unknown setting", "SetFault", "Unknown", lambda s: s == "FAIL: unknown setting 'Unknown'"),
+             ("fault", "SetFault", "EnableEvents", lambda s: s == "OK: the next restore of EnableEvents fails"),
+             ("run, failed restore", "RunEngine", None,
+              lambda s: s.startswith("OK: VALID | REFERENCE") and s.endswith(RESTORE_NOTE)),
+             ("run after the fault", "RunEngine", None,
+              lambda s: s.startswith("OK: VALID | REFERENCE") and "settings not restored" not in s),
+             ("missing name", "DropProfile", None, lambda s: s == "ok"),
+             ("run, primary error", "RunEngine", None,
+              lambda s: bool(MISSING_PROFILE.match(s)) and "settings not restored" not in s),
+             ("fault again", "SetFault", "EnableEvents", lambda s: s.startswith("OK: the next restore")),
+             ("run, primary error and failed restore", "RunEngine", None,
+              lambda s: bool(MISSING_PROFILE.match(s)) and s.endswith(RESTORE_NOTE)))
+    problems = []
+    for label, proc, arg, accept in steps:
+        text = office.call(doc, proc, *(() if arg is None else (arg,)))
+        print(f"[restore] {label}:", text)
+        if not accept(text):
+            problems.append(f"{label}: {text!r}")
+    doc.close(True)
+    return problems
+
+
 def check_unbooked(out: Path) -> list[str]:
     """A derivative row without a factor is counted apart from the positions, which are all accepted."""
     wb = openpyxl.load_workbook(out, data_only=True)
@@ -491,6 +533,11 @@ def main() -> int:
             print("[scan] PASS")
         problems = check_imports(office, template, work)
         print("[import]", "PASS" if not problems else f"FAIL ({len(problems)})")
+        for p in problems:
+            print("    ", p)
+        failed |= bool(problems)
+        problems = check_restore(office, template)
+        print("[restore]", "PASS" if not problems else f"FAIL ({len(problems)})")
         for p in problems:
             print("    ", p)
         failed |= bool(problems)

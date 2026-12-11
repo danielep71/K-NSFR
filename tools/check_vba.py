@@ -25,8 +25,8 @@ from typing import Any
 EXTENSIONS = (".bas", ".cls", ".frm")
 EXCEPTIONS_FILE = "tools/vba-exceptions.json"
 MANIFEST_FILE = "src/manifest.txt"
-# The benchmark prototype keeps its behavior as delivered and is not admitted (ADR-011);
-# its VBA is not checked until v0.2.0 moves it into the layout below.
+# The rest of the benchmark prototype is not admitted (ADR-011); VBA there is not checked.
+# Its modules left it for the layout below in #137.
 NOT_ADMITTED = "prototype/"
 LAYERS = (("src/core/", "core"), ("src/api/", "api"), ("src/host/", "host"),
           ("tests/", "test"), ("examples/", "example"))

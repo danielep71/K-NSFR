@@ -135,6 +135,17 @@ compliance.
   the first fixture replaced it and the second fixture could not run. A test
   rejects a host script that assigns one variable under two spellings
   (#138).
+- The prototype's seven VBA modules and two classes are admitted into
+  `src/core/`, `src/api/` and `src/host/` and listed in `src/manifest.txt`;
+  the `vba-static` gate checks them without exception. The host no longer
+  uses `On Error Resume Next` outside an error handler, and a run reports an
+  application setting it could not restore; the modules cite S-01 and R-02
+  by their register IDs (#137).
+- `NSFR_Host_Main.SetRestoreFault` makes the next restore of one setting
+  fail; `Test-NSFR-Operation.ps1` runs the engine in Excel with success, a
+  primary error, a failed restore and both, and writes an operation record
+  that the `host-evidence` gate validates; the LibreOffice regression runs
+  the same cases (#137).
 
 <a id="v010"></a>
 

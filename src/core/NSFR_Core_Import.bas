@@ -10,7 +10,7 @@ Option Private Module
 ' PURPOSE
 '   Turns a bank's NSFR figures into BankCells rows (template, row, column,
 '   value), from two sources:
-'     - a worksheet laid out as the reporting templates of Annex XII: a
+'     - a worksheet laid out as the reporting templates of R-02 Annex I: a
 '       title cell starting with "C 80.00", "C 81.00" or "C 84.00", one
 '       header row of four-digit column codes ("0010") and one column of
 '       four-digit row codes, as text

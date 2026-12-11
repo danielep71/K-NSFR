@@ -32,10 +32,10 @@ through `tools/host/Test-NSFR-Sync.ps1`.
 
 The current layout is documented in [ARCHITECTURE.md](ARCHITECTURE.md).
 Besides configuration, checks and their tests, the repository holds the
-neutral harness, one neutral fixture, host evidence records, the host
-synchronization module and the manifest in `src/`, the workbook template in
-`templates/` and the non-admitted `prototype/`. `src/core/` and `src/api/` are
-created with real deliverables.
+neutral harness, the numerical fixtures, host evidence records, the admitted
+VBA modules and the manifest in `src/`, the workbook template in
+`templates/` and the non-admitted `prototype/`. The prototype's modules
+entered `src/core/`, `src/api/` and `src/host/` in #137.
 
 <a id="generated-files-and-intentional-binaries"></a>
 

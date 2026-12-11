@@ -19,10 +19,8 @@ subclasses:
 The engine measures residual maturity in bands of 6 and 12 months: a parameter
 set with other bands is refused, as is a fixture whose inputs the template
 cannot hold, such as an amount or factor of more than 15 significant digits,
-which a worksheet number would round. The workbook holds no VBA: import the engine's modules before a
-run. Until #137 admits them into src/, they are those of prototype/src/, in the
-order prototype/tools/lo_regression.py loads them. It is a test input, never
-committed.
+which a worksheet number would round. The workbook holds no VBA: import the
+modules of src/manifest.txt before a run. It is a test input, never committed.
 
 Usage: python tools/build_fixture_workbook.py tests/fixtures/<name> OUT.xlsx
 """

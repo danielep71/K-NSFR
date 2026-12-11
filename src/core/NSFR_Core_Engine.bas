@@ -56,7 +56,10 @@ Option Private Module
 '   None: no module state, no workbook access. Inputs are read only
 '
 ' REFERENCE
-'   docs/methodology/PROTOTYPE.md; CRR Art. 428a-428ah
+'   docs/methodology/PROTOTYPE.md; S-01 Part Six Title IV (Articles 428a to
+'   428az); R-02 Annex I, section 7, templates C 80.00, C 81.00 and C 84.00.
+'   The parameter set supplies every factor; regulatory-tables.verification
+'   .json cites each by its S-01 locator (#132)
 '
 ' UPDATED
 '   2026-11-05
@@ -390,8 +393,10 @@ Public Function CalculateBenchmark( _
 '   Rejected: it is a row of the factor table, not a position
 '
 ' REFERENCE
-'   PROTOTYPE.md, Classification; CRR Art. 428d, 428s(2), 428ah(2),
-'   428k(3)(a) for derivatives
+'   PROTOTYPE.md, Classification. Derivatives: S-01 Article 428d for the
+'   netting per netting set (outside the factor verification of #132);
+'   S-01 Article 428s(2) for C 80.00 row 1.7.1, Article 428ah(2) for row
+'   1.7.2 and Article 428k(4) for C 81.00 row 2.7, as verified in #132
 '
 ' UPDATED
 '   2026-12-07
@@ -674,7 +679,7 @@ Public Function CalculateBenchmark( _
 '------------------------------------------------------------------------------
 ' NET THE DERIVATIVES
 '------------------------------------------------------------------------------
-    'Net the fair values with the variation margin [Art. 428d, 428s(2), 428ah(2), 428k(3)(a)]
+    'Net the fair values with the variation margin [S-01 Articles 428d, 428s(2), 428ah(2), 428k(4)]
         NetAssets = FvAssets - VmReceived
         If NetAssets < 0 Then NetAssets = 0
         NetLiabilities = FvLiabilities - VmPosted
@@ -988,7 +993,9 @@ Public Function ComputeSummary( _
 '   At least one SummaryOut row is allocated when SummaryRows is 0
 '
 ' REFERENCE
-'   C 84.00 of Annex XII, Implementing Regulation (EU) 2021/451
+'   R-02 Annex I, section 7, template C 84.00; S-01 Article 428b for the
+'   ratio of available to required stable funding (outside the factor
+'   verification of #132)
 '
 ' UPDATED
 '   2026-12-01

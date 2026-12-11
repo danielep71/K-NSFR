@@ -560,6 +560,159 @@ class HostEvidenceTests(unittest.TestCase):
                           "AutomationSecurity"):
             self.assertNotIn(forbidden, script)
 
+    def operation_record(self) -> dict[str, Any]:
+        """A passing operation record over the files of a fixture record."""
+        record = self.fixture_record()
+        del record["fixtures"]
+        before = dict(he.BEFORE)
+        not_restored = dict(he.NOT_RESTORED)
+        clean = "OK: VALID | REFERENCE | errors 0, warnings 0 | no bank figures"
+        missing = ("FAIL: Workbook name 'profile_id' is missing: rebuild the template. "
+                   "(-2147219403)")
+        returned = {"success": (clean, before),
+                    "failed_restore": (clean + he.RESTORE_NOTE, not_restored),
+                    "primary_error": (missing, before),
+                    "primary_error_failed_restore": (missing + he.RESTORE_NOTE, not_restored)}
+        record.update(schema=he.OPERATION_SCHEMA, fixture="tests/fixtures/example",
+                      steps=dict.fromkeys(he.OPERATION_STEPS, "PASS"),
+                      cases=[{"case": name, "before": dict(before), "returned": text,
+                              "after": dict(after), "result": "PASS"}
+                             for name, (text, after) in returned.items()])
+        return record
+
+    def operation_findings(self, record: dict[str, Any]) -> list[str]:
+        self.write(f"tests/evidence/operation/{record['candidate_sha']}.json",
+                   json.dumps(record).encode())
+        return he.check(self.root, None, TODAY)[1]
+
+    def assertOperationFinding(self, fragment: str, record: dict[str, Any]) -> None:
+        findings = self.operation_findings(record)
+        self.assertTrue(any(fragment in f for f in findings),
+                        f"no finding containing {fragment!r} in {findings}")
+
+    def test_a_valid_operation_record(self) -> None:
+        record = self.operation_record()
+        self.assertEqual(self.operation_findings(record), [])
+        self.assertEqual(he.check(self.root, None, TODAY)[0], 1)
+
+    def test_an_operation_record_binds_the_files_of_a_fixture_record(self) -> None:
+        base = self.operation_record()
+        record = copy.deepcopy(base)
+        record["fingerprints"]["tests/fixtures/example/positions.csv"] = "0" * 64
+        self.assertOperationFinding("fingerprints: tests/fixtures/example/positions.csv differs",
+                                    record)
+        record = copy.deepcopy(base)
+        record["fixture"] = "tests/fixtures/other"
+        self.assertOperationFinding("fixture: must be a fixture folder registered", record)
+        record = copy.deepcopy(base)
+        record["candidate_sha"] = "0" * 40
+        self.assertOperationFinding("is not in this clone", record)
+
+    def test_operation_cases_are_the_four_in_order(self) -> None:
+        base = self.operation_record()
+        record = copy.deepcopy(base)
+        record["cases"].reverse()
+        self.assertOperationFinding("cases: must list success, failed_restore", record)
+        record = copy.deepcopy(base)
+        del record["cases"][1]
+        self.assertOperationFinding("cases: must list", record)
+        record = copy.deepcopy(base)
+        record["cases"][0]["comment"] = "extra"
+        self.assertOperationFinding("fields must be among", record)
+
+    def test_a_passing_case_must_hold_against_the_rule(self) -> None:
+        base = self.operation_record()
+        for index, key, value, fragment in (
+                (0, "returned", "OK: VALID | REFERENCE | errors 0, warnings 0 | no bank figures"
+                                + he.RESTORE_NOTE, "the run returned"),
+                (1, "returned", "OK: VALID | REFERENCE | errors 0, warnings 0 | no bank figures",
+                 "the run returned"),
+                (2, "returned", "FAIL: something else (5)", "the run returned"),
+                (3, "returned", "FAIL: Workbook name 'profile_id' is missing: rebuild the template. "
+                                "(-2147219403)", "the run returned"),
+                (0, "after", {**he.BEFORE, "calculation": "manual"}, "the settings after the run"),
+                (1, "after", dict(he.BEFORE), "the settings after the run"),
+                (2, "before", {**he.BEFORE, "calculation": "automatic"},
+                 "the settings before the run")):
+            record = copy.deepcopy(base)
+            record["cases"][index][key] = value
+            self.assertOperationFinding(f"{list(he.OPERATION_CASES)[index]}: PASS but {fragment}",
+                                        record)
+        record = copy.deepcopy(base)
+        record["cases"][0]["after"] = {"calculation": -4105, "enable_events": True,
+                                       "screen_updating": True}
+        self.assertOperationFinding("must give calculation as text", record)
+
+    def test_operation_steps_cases_results_and_reasons_must_agree(self) -> None:
+        base = self.operation_record()
+        record = copy.deepcopy(base)
+        record["cases"][1].update(result="FAIL")
+        record.update(result="FAIL", reason="claimed")
+        self.assertOperationFinding("FAIL but the returned text and the settings are the expected",
+                                    record)
+        record = copy.deepcopy(base)
+        record["cases"][1].update(returned="OK: VALID | REFERENCE | errors 0, warnings 0 |",
+                                  result="FAIL")
+        record.update(result="FAIL", reason="Cases that did not pass: failed_restore.")
+        self.assertOperationFinding("reason required when the case failed", record)
+        record["cases"][1]["reason"] = "the run returned the wrong text"
+        self.assertEqual(self.operation_findings(record), [])
+        record["result"] = "PASS"
+        self.assertOperationFinding("result: the steps and cases give FAIL", record)
+        record = copy.deepcopy(base)
+        record["steps"].update(compile="FAIL")
+        record.update(result="FAIL", reason="compile: the project does not compile.")
+        self.assertOperationFinding("is PASS although the project did not compile", record)
+        record["cases"] = [{"case": name, "result": "NOT_RUN", "reason": "not compiled"}
+                           for name in he.OPERATION_CASES]
+        self.assertEqual(self.operation_findings(record), [])
+        record["cases"][0]["returned"] = "OK"
+        self.assertOperationFinding("a case not run gives no before, returned or after", record)
+        record = copy.deepcopy(base)
+        record["steps"].update(build="FAIL", compile="PASS")
+        self.assertOperationFinding("import is PASS although build is FAIL", record)
+
+    def test_the_operation_script_writes_the_record_the_gate_reads(self) -> None:
+        script = (Path(__file__).resolve().parent / "host" / "Test-NSFR-Operation.ps1").read_text(
+            encoding="ascii")
+        self.assertIn(f"$Schema = '{he.OPERATION_SCHEMA}'", script)
+        for key in sorted(he.OPERATION_KEYS - {"reason"}):
+            self.assertRegex(script, rf"\n\s+{key}\s+=", key)
+        self.assertIn("$record.reason", script)
+        self.assertIn("[ordered]@{ build = 'NOT_RUN'; import = 'NOT_RUN'; compile = 'NOT_RUN'; "
+                      "cleanup = 'NOT_RUN' }", script)
+        for name in he.OPERATION_CASES:
+            self.assertRegex(script, rf"\n\s+{name}\s+= @{{", name)
+        self.assertIn("$Before = [ordered]@{ calculation = 'semiautomatic'; enable_events = $true; "
+                      "screen_updating = $true }", script)
+        self.assertIn("$NotRestored = [ordered]@{ calculation = 'semiautomatic'; "
+                      "enable_events = $false; screen_updating = $true }", script)
+        self.assertIn("$RestoreNote = \" | settings not restored: $FaultSetting\"", script)
+        self.assertIn("$FaultSetting = 'EnableEvents'", script)
+        self.assertIn(he.MISSING_PROFILE, script)
+        self.assertIn(he.CLEAN_RUN.pattern, script)
+        for needed in ("tests\\evidence\\operation\\$sha.json", "tools/build_fixture_workbook.py",
+                       "$Fixture = 'tests/fixtures/prototype-demo'", "src\\manifest.txt",
+                       "NSFR_Host_Main.RunNSFR_Silent", "NSFR_Host_Main.SetRestoreFault",
+                       "$MissingName = 'profile_id'", "$excel.Calculation = 2",
+                       "$excel.Calculation = -4105", "ConvertTo-Json -InputObject $record",
+                       "New-Object Text.UTF8Encoding $false", "$workbook.Close($false)",
+                       "if ($result -ne 'PASS' -or $validation.Code -ne 0) { exit 1 }"):
+            self.assertIn(needed, script)
+        # It never changes Trust Center or macro settings.
+        for forbidden in ("AccessVBOM", "Set-ItemProperty", "New-ItemProperty", "Remove-ItemProperty",
+                          "AutomationSecurity"):
+            self.assertNotIn(forbidden, script)
+
+    def test_the_host_module_offers_the_restore_fault_the_script_sets(self) -> None:
+        source = (Path(__file__).resolve().parents[1] / "src" / "host" / "NSFR_Host_Main.bas").read_text(
+            encoding="ascii")
+        self.assertIn("Public Function SetRestoreFault(", source)
+        self.assertIn('Case "EnableEvents"', source)
+        self.assertIn('"OK: the next restore of " & SettingName & " fails"', source)
+        self.assertIn('Failed = Failed & ", EnableEvents"', source)
+        self.assertIn('" | settings not restored: "', source)
+        self.assertIn("is missing: rebuild the template.", source)
     def test_no_host_script_assigns_a_variable_under_two_spellings(self) -> None:
         # PowerShell ignores the case of a variable name: $entry overwrites $Entry.
         for script in sorted((Path(__file__).resolve().parent / "host").glob("*.ps1")):

@@ -104,8 +104,11 @@ separate worktree; `host/Test-NSFR-Sync.ps1` runs the [template and
 synchronization](../docs/INSTALLATION.md#template-and-synchronization) round
 trip and writes its synchronization record; `host/Test-NSFR-Fixtures.ps1`
 runs the registered numerical fixtures through the engine and writes their
-[fixture record](../docs/validation/HOST_EVIDENCE.md#fixture-record). They run
-on the supported host only, never in CI.
+[fixture record](../docs/validation/HOST_EVIDENCE.md#fixture-record);
+`host/Test-NSFR-Operation.ps1` runs the engine's success, primary error and
+failed restore cases and writes their
+[operation record](../docs/validation/HOST_EVIDENCE.md#operation-record). They
+run on the supported host only, never in CI.
 
 Live issue triage is read-only and separate from offline CI;
 passing forms tests does not prove every live issue satisfies governance.
@@ -144,7 +147,8 @@ the gate also checks the source manifest `src/manifest.txt` (rule `manifest`):
 it lists every admitted VBA file once, as `name path`, under the name the file
 declares in `Attribute VB_Name`. The one
 exception is `prototype/`: it is not admitted ([ADR-011](../docs/DECISIONS.md#recorded-decisions)),
-so its VBA is not checked and the summary line counts it as not checked. Every
+so any VBA in it is not checked and the summary line counts it as not checked.
+Since #137 it holds none: its modules are in `src/`. Every
 conditional-compilation branch is checked, so a rule holds in each compile
 environment, including branches the target never compiles.
 

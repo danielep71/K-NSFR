@@ -11,9 +11,8 @@ class modules (`.cls`) and the code part of forms (`.frm`). I adopted them on
 2026-11-23 ([ADR-012](DECISIONS.md#recorded-decisions), #222); where they
 differ from an earlier rule, they prevail. The admitted modules are the
 [neutral test harness](../tests/README.md) and its self-test (#12) and the
-source synchronization `NSFR_Host_Sync` (#13). The seven modules and two
-classes of the non-admitted `prototype/` (ADR-011) follow the same layout
-(#223, #135) but are not checked by the gate until they are admitted.
+source synchronization `NSFR_Host_Sync` (#13), and the prototype's seven
+modules and two classes, admitted into `src/` in #137.
 
 The `vba-static` gate enforces the mechanical rules
 ([VBA static checks](../tools/README.md#vba-static-checks)). Portable CI reads
@@ -46,8 +45,8 @@ component; the other documents refer to it.
 | Error number constant | `NSFR_ERR_` + UPPER_SNAKE_CASE, raised as `vbObjectError +` the constant | `NSFR_ERR_INVALID_INPUT` |
 | Enum, type | `NSFR_` + PascalCase; Win32 structures keep their SDK names | `NSFR_ProductType` |
 
-Apart from `Test_NSFR_Harness` and the non-admitted prototype's
-`NSFR_API_Functions` and `NSFR_Host_Main`, the examples show the form of a
+Apart from `Test_NSFR_Harness`, `NSFR_API_Functions` and
+`NSFR_Host_Main`, the examples show the form of a
 name only; no product, quantity or parameter is decided by them.
 
 - Formatting never renames a public procedure, a constant, a type or a
@@ -316,6 +315,8 @@ it.
 
 The host evidence of the first host module that changes application settings
 must exercise success, a primary error with cleanup, and a failed restore.
+For `NSFR_Host_Main`, the [operation record](validation/HOST_EVIDENCE.md#operation-record)
+does (#137).
 `NSFR_Host_Sync` (#13) changes no application setting: it changes only the
 VBA project, after a backup copy. Core procedures never change Excel state,
 so they need none of this.

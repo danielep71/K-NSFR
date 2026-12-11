@@ -108,7 +108,7 @@ class DemoBuilder(base.Builder):  # type: ignore[misc]
              "minus bank amounts x bank factors) and amounts / classification (benchmark minus restated)."),
             ("How to use", None),
             ("1. Enable macros", "This file is the macro-free template. Save it as an Excel Macro-Enabled "
-             "Workbook (.xlsm), import the .bas modules and the .cls classes of src/core, src/api and src/host "
+             "Workbook (.xlsm), import the .bas modules and the .cls classes of the repository's src/core, src/api and src/host "
              "(Alt+F11, File > Import File), save, reopen and click Enable Content."),
             ("2. Params", "The run settings of contract 2.1.0: as_of_date, profile_id (eu-crr-standard), "
              "reporting_entity_id and the others. The factor table lists every row of C 80.00 and C 81.00 with "

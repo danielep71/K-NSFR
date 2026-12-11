@@ -27,6 +27,12 @@ fixture file. Each lists every fixture registered at the candidate with its
 steps and the values the engine wrote; the checker compares those values
 with the fixture's expected result again, so a comparison step that claims
 PASS must hold.
+
+The records of the operation run, in tests/evidence/operation/, carry the
+fingerprints of a fixture record. They give the four cases of the operation
+and cleanup rule on one fixture workbook: success, a primary error, a failed
+restore and both. The checker derives each case's result again from the
+returned text and the settings before and after the run.
 """
 
 from __future__ import annotations
@@ -80,6 +86,30 @@ FIXTURE_ENTRY_KEYS = {"fixture_id", "folder", "steps", "observed", "result", "re
 OBSERVED_KEYS = {"outcome", "available_stable_funding", "required_stable_funding", "ratio",
                  "accepted", "rejected", "unbooked"}
 # The run's own line: a valid reference run without errors or warnings.
+OPERATION_EVIDENCE = EVIDENCE / "operation"
+OPERATION_SCHEMA = "k-nsfr-operation-evidence/1"
+OPERATION_STEPS = ("build", "import", "compile", "cleanup")
+OPERATION_KEYS = {"schema", "candidate_sha", "recorded_on", "worktree_clean", "host",
+                  "fingerprints", "fixture", "steps", "cases", "result", "reason"}
+OPERATION_REQUIRED = OPERATION_KEYS - {"reason"}
+CASE_KEYS = {"case", "before", "returned", "after", "result", "reason"}
+STATE_KEYS = {"calculation", "enable_events", "screen_updating"}
+# The settings the script sets before each case; BeginOperation changes all three.
+BEFORE = {"calculation": "semiautomatic", "enable_events": True, "screen_updating": True}
+# The fault the script sets leaves EnableEvents as BeginOperation set it.
+NOT_RESTORED = {**BEFORE, "enable_events": False}
+RESTORE_NOTE = " | settings not restored: EnableEvents"
+MISSING_PROFILE = (r"^FAIL: Workbook name 'profile_id' is missing: rebuild the template\. "
+                   r"\(-?\d+\)")
+# Each case: the pattern of the returned text and the settings after the run.
+OPERATION_CASES = {
+    "success": (r"^OK: VALID \| REFERENCE \| errors 0, warnings 0 \|(?!.*settings not restored).*$",
+                BEFORE),
+    "failed_restore": (r"^OK: VALID \| REFERENCE \| errors 0, warnings 0 \|"
+                       r"(?:(?!settings not restored).)*" + re.escape(RESTORE_NOTE) + "$", NOT_RESTORED),
+    "primary_error": (MISSING_PROFILE + "$", BEFORE),
+    "primary_error_failed_restore": (MISSING_PROFILE + re.escape(RESTORE_NOTE) + "$", NOT_RESTORED),
+}
 CLEAN_RUN = re.compile(r"^OK: VALID \| REFERENCE \| errors 0, warnings 0 \|")
 
 SHA = re.compile(r"^[0-9a-f]{40}$")
@@ -541,6 +571,102 @@ def fixture_record_findings(path: Path, root: Path, today: dt.date) -> list[str]
     return findings + fixture_entries_findings(record, sha, root)
 
 
+def operation_step_findings(steps: Any) -> list[str]:
+    if not isinstance(steps, Mapping) or set(steps) != set(OPERATION_STEPS) or any(
+            steps[s] not in (PASS, FAIL, NOT_RUN) for s in OPERATION_STEPS):
+        return [f"steps: must give {', '.join(OPERATION_STEPS)}, each PASS, FAIL or NOT_RUN"]
+    findings = []
+    chain = OPERATION_STEPS[:-1]
+    for before, after in zip(chain, chain[1:], strict=False):
+        if steps[before] != PASS and steps[after] != NOT_RUN:
+            findings.append(f"steps: {after} is {steps[after]} although {before} is {steps[before]}")
+    if (steps["build"] == PASS) == (steps["cleanup"] == NOT_RUN):
+        findings.append("steps: cleanup runs exactly when the workbook was built")
+    return findings
+
+
+def state_valid(state: Any) -> bool:
+    return (isinstance(state, Mapping) and set(state) == STATE_KEYS
+            and isinstance(state["calculation"], str)
+            and isinstance(state["enable_events"], bool)
+            and isinstance(state["screen_updating"], bool))
+
+
+def operation_case_findings(entry: Mapping[str, Any], name: str, compiled: bool) -> list[str]:
+    where = f"cases: {name}"
+    if set(entry) - CASE_KEYS or {"case", "result"} - set(entry):
+        return [f"{where}: fields must be among {sorted(CASE_KEYS)}, with case and result"]
+    result = entry["result"]
+    if result not in (PASS, FAIL, NOT_RUN):
+        return [f"{where}: result must be PASS, FAIL or NOT_RUN"]
+    observed = {"before", "returned", "after"} & set(entry)
+    if result == NOT_RUN:
+        findings = [] if not observed else [f"{where}: a case not run gives no before, returned or after"]
+        if not str(entry.get("reason", "")).strip():
+            findings.append(f"{where}: reason required when the case did not run")
+        return findings
+    if not compiled:
+        return [f"{where}: is {result} although the project did not compile"]
+    if observed != {"before", "returned", "after"}:
+        return [f"{where}: a case that ran gives before, returned and after"]
+    if not (state_valid(entry["before"]) and state_valid(entry["after"])
+            and isinstance(entry["returned"], str)):
+        return [f"{where}: before and after must give calculation as text and enable_events and "
+                "screen_updating as true or false, and returned must be text"]
+    pattern, after = OPERATION_CASES[name]
+    problems = []
+    if dict(entry["before"]) != BEFORE:
+        problems.append(f"the settings before the run were {dict(entry['before'])}, expected {BEFORE}")
+    if not re.match(pattern, entry["returned"]):
+        problems.append(f"the run returned {entry['returned']!r}")
+    if dict(entry["after"]) != after:
+        problems.append(f"the settings after the run were {dict(entry['after'])}, expected {after}")
+    if result == PASS and problems:
+        return [f"{where}: PASS but {problem}" for problem in problems]
+    if result == FAIL and not problems:
+        return [f"{where}: FAIL but the returned text and the settings are the expected ones"]
+    if result == FAIL and not str(entry.get("reason", "")).strip():
+        return [f"{where}: reason required when the case failed"]
+    return []
+
+
+def operation_record_findings(path: Path, root: Path, today: dt.date) -> list[str]:
+    record, findings = load(path)
+    if record is None:
+        return findings
+    findings = envelope_findings(record, OPERATION_KEYS, OPERATION_REQUIRED, OPERATION_SCHEMA)
+    if OPERATION_REQUIRED - set(record):
+        return findings
+    more, sha = candidate_findings(record, path.name, root, today)
+    findings += more
+    if sha is None:
+        return findings
+    expected = expected_fixture_fingerprints(sha, root)
+    if not expected:
+        return findings + [f"candidate_sha: {sha[:12]} has no {MANIFEST}"]
+    findings += fingerprint_findings(record["fingerprints"], expected, sha)
+    if record["fixture"] not in registered_fixtures(sha, root):
+        findings.append(f"fixture: must be a fixture folder registered at {sha[:12]}")
+    steps = record["steps"]
+    more = operation_step_findings(steps)
+    findings += more
+    cases = record["cases"]
+    if not isinstance(cases, list) or not all(isinstance(c, Mapping) for c in cases) or \
+            [c.get("case") for c in cases] != list(OPERATION_CASES):
+        return findings + [f"cases: must list {', '.join(OPERATION_CASES)}, in this order"]
+    if more:
+        return findings
+    for entry in cases:
+        findings += operation_case_findings(entry, entry["case"], steps["compile"] == PASS)
+    values = set(steps.values()) | {c.get("result") for c in cases}
+    result = PASS if values == {PASS} else FAIL if FAIL in values else NOT_RUN
+    if record["result"] != result:
+        findings.append(f"result: the steps and cases give {result}, the record says {record['result']}")
+    if result != PASS and not str(record.get("reason", "")).strip():
+        findings.append("reason: required when a step or a case did not pass")
+    return findings
+
+
 def check(root: Path, candidate: str | None = None,
           today: dt.date | None = None) -> tuple[int, list[str]]:
     """The number of records and every finding; with a candidate, its own as well."""
@@ -554,6 +680,10 @@ def check(root: Path, candidate: str | None = None,
     fixture_paths = sorted((root / FIXTURE_EVIDENCE).glob("*.json"))
     findings += [f"{path.relative_to(root).as_posix()}: {finding}"
                  for path in fixture_paths for finding in fixture_record_findings(path, root, today)]
+    operation_paths = sorted((root / OPERATION_EVIDENCE).glob("*.json"))
+    findings += [f"{path.relative_to(root).as_posix()}: {finding}"
+                 for path in operation_paths
+                 for finding in operation_record_findings(path, root, today)]
     if candidate is not None:
         own = root / EVIDENCE / f"{candidate}.json"
         if not own.exists():
@@ -566,7 +696,7 @@ def check(root: Path, candidate: str | None = None,
                 result = None
             if result != PASS:
                 findings.append(f"candidate {candidate}: its host evidence is not PASS")
-    return len(paths) + len(sync_paths) + len(fixture_paths), findings
+    return len(paths) + len(sync_paths) + len(fixture_paths) + len(operation_paths), findings
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -579,7 +709,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     kind.add_argument("--sync", action="store_true",
                       help="with --inventory, those of a synchronization record")
     kind.add_argument("--fixtures", action="store_true",
-                      help="with --inventory, those of a fixture record")
+                      help="with --inventory, those of a fixture or an operation record")
     args = parser.parse_args(argv)
     if args.inventory:
         if not args.candidate:
