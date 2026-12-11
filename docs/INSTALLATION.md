@@ -206,13 +206,14 @@ clean clones, with these outcomes:
 | 2026-11-09 | Branch verification `-Branch release/0.1.0`, on the supported host | Fresh clone, verified at `dec4ad5` in its own worktree | PASS, recorder exit code 0 ([record](../tests/evidence/dec4ad555db1240f8c2f0361c5de47e36f059528.json), #178) |
 | 2026-11-10 | Branch verification `-Branch release/0.1.0`, on the supported host | Fresh clone, verified at `87d4618`, the v0.1.0 candidate, in its own worktree | PASS ([record](../tests/evidence/87d461818831636be270c42db8d45c835c9d6e6b.json), #186) |
 | 2026-11-10 | Portable checks, Linux x86_64 with Python 3.13.17, Node 22.22.0 and Git 2.43.0 | Fresh clone of `release/0.1.0` at `cd2860f` | All 17 gates PASS. The locked tools were installed with `uv pip install --require-hashes` into a virtual environment, from the same lock file. Not the reference environment: CI pins Python 3.13.18 and Node 22.23.4 and installs with `pip --only-binary=:all:` |
-| 2026-11-10 | Template and synchronization, `Test-NSFR-Sync.ps1`, on the supported host | Clean clone of `feat/13-host-sync` at `cadf916` | PASS on all eight checks of the script as it then was: two imports, compilation, the harness self-test (`RESULT PASS`), the export, an unchanged worktree after the export, sheets, styles, strings and names identical to the workbook's first save, and at least one backup (#13). No record: a task-branch commit, run before the script wrote one (#195) |
+| 2026-11-10 | Template and synchronization, `Test-NSFR-Sync.ps1`, on the supported host | Clean clone of `feat/13-host-sync` at `cadf916` | PASS on all eight checks of the script as it then was: two imports, compilation, the harness self-test (`RESULT PASS`), the export, an unchanged worktree after the export, sheets, styles, strings and names identical to the workbook's first save, and at least one backup (#13). No record: a task-branch commit, run before the script wrote one; superseded by the run of 2026-12-11 |
+| 2026-12-11 | Template and synchronization, `Test-NSFR-Sync.ps1`, on the supported host | Clean clone of `release/0.2.0` at `e85af34` | PASS on all eight checks: two imports, compilation, the harness self-test (`RESULT PASS`), the export, an unchanged worktree after the export, the layout against the workbook's first save and the template, and one backup per import ([record](../tests/evidence/sync/e85af345d203cd50e0ebe9ecda09622af2704530.json), #195) |
 
 Not executed:
 
 - the manual routes of the harness and of the synchronization, step by step;
-- the current `Record-HostEvidence.ps1` (changed by #190) and the
-  record-writing `Test-NSFR-Sync.ps1` (#198), on `release/0.2.0` (#195);
+- the current `Record-HostEvidence.ps1` (changed by #190), on
+  `release/0.2.0`;
 - the scripts' `-Hidden`, `-Force` and `-Keep` options;
 - the portable checks on Windows or macOS;
 - any host other than the one above.

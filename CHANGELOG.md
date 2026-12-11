@@ -124,6 +124,9 @@ compliance.
   C 81.00 are named `rsfValues` and `asfValues`, because Excel refuses a
   workbook name that starts like a cell reference, as `c80Values` did; the
   `template` gate rejects such a name (#251).
+- The template and synchronization round trip passed on the supported host
+  at `e85af34`; its synchronization record replaces, in the documents, the
+  unrecorded run at `cadf916` (#195).
 - `Test-NSFR-Sync.ps1` prints the reason of a round trip that did not pass,
   asks to propose only a passing record that the gate accepts, and exits
   with 1 otherwise (#195).
