@@ -91,8 +91,9 @@ A declared target does not become tested merely because portable CI passes.
 A [host evidence record](validation/HOST_EVIDENCE.md) (#14) binds the exact
 candidate commit, the Windows and Excel builds, the bitness, the fingerprints
 of the imported files and the observed outcome; follow-up host variants need
-their own record. #13 delivered the template and the source-to-workbook synchronization; #195
-records their host evidence.
+their own record. #13 delivered the template and the source-to-workbook synchronization; their
+round trip passed on the supported host at `e85af34`
+([synchronization record](../tests/evidence/sync/e85af345d203cd50e0ebe9ecda09622af2704530.json), #195).
 
 <a id="vba-source-and-environment"></a>
 
@@ -105,10 +106,9 @@ The VBE exports according to the host system code page, which differs between
 hosts, so VBA source is ASCII only and a non-ASCII character is built at run
 time with `ChrW` ([ADR-008](DECISIONS.md#recorded-decisions)). No charset or
 Git working-tree encoding is configured for VBA. The export/import
-round trip passed once on the intended host on 2026-11-10 at `cadf916`, a
-task-branch commit of #13: an export changed no byte Git stores. That run has
-no host evidence record; #195 records the round trip at a commit of the
-release branch. Never normalize an exported module
+round trip passed on the intended host on 2026-12-11 at `e85af34`, a commit
+of `release/0.2.0`: an export changed no byte Git stores
+([synchronization record](../tests/evidence/sync/e85af345d203cd50e0ebe9ecda09622af2704530.json), #195). Never normalize an exported module
 with a text editor merely to make a test pass. Keep form binaries (`.frx`)
 paired with their source and admit each through the exact binary allowlist.
 
