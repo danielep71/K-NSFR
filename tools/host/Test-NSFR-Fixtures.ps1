@@ -68,7 +68,7 @@ $ErrorActionPreference = 'Stop'
 $Schema = 'k-nsfr-fixture-evidence/1'
 $CompileControlId = 578     # Debug > Compile VBAProject in the Visual Basic Editor
 $MacroEnabledFormat = 52    # xlOpenXMLWorkbookMacroEnabled
-$Entry = 'NSFR_Host_Main.RunNSFR_Silent'
+$RunEntry = 'NSFR_Host_Main.RunNSFR_Silent'
 $CleanRun = '^OK: VALID \| REFERENCE \| errors 0, warnings 0 \|'
 $Invariant = [Globalization.CultureInfo]::InvariantCulture
 
@@ -303,7 +303,7 @@ try {
 
                 if ($steps['compile'] -eq 'PASS') {
                     $step = 'run'
-                    $outcome = [string]$excel.Run("'$($workbook.Name)'!$Entry")
+                    $outcome = [string]$excel.Run("'$($workbook.Name)'!$RunEntry")
                     if ($outcome.StartsWith('OK:')) {
                         $cells = $workbook.Names.Item('resValues').RefersToRange
                         $observed = [ordered]@{

@@ -7,6 +7,7 @@ import datetime as dt
 import hashlib
 import io
 import json
+import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -712,6 +713,16 @@ class HostEvidenceTests(unittest.TestCase):
         self.assertIn('Failed = Failed & ", EnableEvents"', source)
         self.assertIn('" | settings not restored: "', source)
         self.assertIn("is missing: rebuild the template.", source)
+    def test_no_host_script_assigns_a_variable_under_two_spellings(self) -> None:
+        # PowerShell ignores the case of a variable name: $entry overwrites $Entry.
+        for script in sorted((Path(__file__).resolve().parent / "host").glob("*.ps1")):
+            text = script.read_text(encoding="ascii")
+            assigned = (re.findall(r"\$(?:script:)?(\w+)\s*\+?=(?!=)", text)
+                        + re.findall(r"foreach \(\$(\w+) in", text))
+            spellings: dict[str, set[str]] = {}
+            for name in assigned:
+                spellings.setdefault(name.lower(), set()).add(name)
+            self.assertEqual({k: v for k, v in spellings.items() if len(v) > 1}, {}, script.name)
 
     def test_the_repository_records_pass(self) -> None:
         root = Path(__file__).resolve().parents[1]
