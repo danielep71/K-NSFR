@@ -26,8 +26,11 @@
        are the template's; and that the backups exist;
     8. restores any file the export changed, writes
        tests/evidence/sync/<SHA>.json and, when Python is available,
-       validates it with tools/check_host_evidence.py; prints a summary and
-       removes the staging folder unless -Keep is given.
+       validates it with tools/check_host_evidence.py; prints a summary with
+       the reason of a result other than PASS, says whether to propose the
+       record, and removes the staging folder unless -Keep is given. It
+       exits with 1 when the round trip did not pass or the gate rejects
+       the record.
 
     Importing modules needs Excel's "Trust access to the VBA project object
     model". The script never changes that setting or any other Trust Center
@@ -402,26 +405,35 @@ Write-Host 'K-NSFR template and synchronization round trip'
 Write-Host "Commit: $sha"
 foreach ($key in $checks.Keys) { Write-Host ('{0,-18} {1}' -f $key, $checks[$key]) }
 Write-Host "Result: $result"
+if ($record.Contains('reason')) { Write-Host "Reason: $($record.reason)" }
 Write-Host ''
 $script:Log | ForEach-Object { Write-Host (Get-PublicText $_) }
 Write-Host $rule
 Write-Host "Record written to tests\evidence\sync\$sha.json"
 
+$validationCode = 0
 $python = Get-Command python, py -ErrorAction SilentlyContinue | Select-Object -First 1
 if ($null -ne $python) {
     $arguments = @('tools/check_host_evidence.py')
     if ($python.Name -like 'py*.exe' -and $python.Name -notlike 'python*') { $arguments = @('-3') + $arguments }
     $ErrorActionPreference = 'Continue'
     & $python.Source @arguments
+    $validationCode = $LASTEXITCODE
     $ErrorActionPreference = 'Stop'
 } else {
     Write-Host 'Python not found: the record is validated by the host-evidence gate of its pull request.'
 }
-Write-Host 'Propose the record in a pull request that adds only the record.'
+if ($result -ne 'PASS') {
+    Write-Warning 'The round trip did not pass: do not propose this record; fix the reason above and run again.'
+} elseif ($validationCode -ne 0) {
+    Write-Warning 'The host-evidence gate rejects the record: do not propose it until the findings above are fixed.'
+} else {
+    Write-Host 'Propose the record in a pull request that adds only the record.'
+}
 
 if ($Keep) {
     Write-Host "Staging folder kept: $script:Staging"
 } else {
     Remove-Item -Path $script:Staging -Recurse -Force
 }
-if ($result -ne 'PASS') { exit 1 }
+if ($result -ne 'PASS' -or $validationCode -ne 0) { exit 1 }
