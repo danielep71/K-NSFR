@@ -105,7 +105,7 @@ compliance.
 - The prototype runs on the contract template: its host module reads the
   run settings, positions, derivatives and bank settings of contract 2.1.0
   and writes the replica and C 84.00 rows itself; the template defines
-  `resSummaryValues`, `c80Values` and `c81Values` and a tenth Results row;
+  `resSummaryValues`, `rsfValues` and `asfValues` and a tenth Results row;
   the prototype's builder fills the template with the demo. The demo's
   minority interest takes a maturity date instead of a bucket override, so
   `FX-0002` now holds 54 positions (ratio 1.890026) (#137).
@@ -120,6 +120,10 @@ compliance.
   `tests/evidence/fixtures/<SHA>.json`; the `host-evidence` gate binds it to
   its commit and compares the values it records with each fixture's
   expected result again (#138).
+- Excel opens the template again: the first value cells of C 80.00 and
+  C 81.00 are named `rsfValues` and `asfValues`, because Excel refuses a
+  workbook name that starts like a cell reference, as `c80Values` did; the
+  `template` gate rejects such a name (#251).
 - The prototype's seven VBA modules and two classes are admitted into
   `src/core/`, `src/api/` and `src/host/` and listed in `src/manifest.txt`;
   the `vba-static` gate checks them without exception. The host no longer

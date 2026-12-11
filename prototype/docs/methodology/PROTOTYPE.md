@@ -96,7 +96,7 @@ The core modules never touch the Excel object model; only
 6. *Run benchmark* (`RunNSFR`) writes Results, C80, C81, PositionCalc,
    Reconciliation and Checks. The rows of C80, C81 and the C 84.00 lines
    of Results come from the Params tables: the host writes each row's code,
-   ID and item to the left of the names `c80Values`, `c81Values` and
+   ID and item to the left of the names `rsfValues`, `asfValues` and
    `resSummaryValues`.
 
 <a id="calculation"></a>
