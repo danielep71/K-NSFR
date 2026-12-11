@@ -1476,8 +1476,8 @@ Private Sub ClearOutputSheets()
         ClearBelow NamedCell("hdrChecks"), DG_COLUMNS
     'Clear the C 84.00 lines and the replica rows, labels included
         ClearBelow NamedCell("resSummaryValues").Offset(-1, -3), 7
-        ClearBelow NamedCell("c80Values").Offset(-1, -3), 16
-        ClearBelow NamedCell("c81Values").Offset(-1, -3), 13
+        ClearBelow NamedCell("rsfValues").Offset(-1, -3), 16
+        ClearBelow NamedCell("asfValues").Offset(-1, -3), 13
 
 '------------------------------------------------------------------------------
 ' CLEAR THE VALUE AREAS
@@ -1798,7 +1798,7 @@ Private Sub WriteTemplates( _
 '   NamedCell, FactorValue, HasBucket, TextOf
 '
 ' NOTES
-'   c80Values and c81Values name the first value cell; the row, ID and
+'   rsfValues and asfValues name the first value cell; the row, ID and
 '   item sit in the three columns to its left
 '
 ' UPDATED
@@ -1830,11 +1830,11 @@ Private Sub WriteTemplates( _
     'Fill each replica with the rows of its template, in factor table order
         For TemplateIndex = 1 To 2
             If TemplateIndex = 1 Then
-                Set Area = NamedCell("c80Values")
+                Set Area = NamedCell("rsfValues")
                 TemplateCode = TEMPLATE_RSF
                 Buckets = 4
             Else
-                Set Area = NamedCell("c81Values")
+                Set Area = NamedCell("asfValues")
                 TemplateCode = TEMPLATE_ASF
                 Buckets = 3
             End If

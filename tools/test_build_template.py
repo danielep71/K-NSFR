@@ -77,6 +77,18 @@ class TemplateTests(unittest.TestCase):
         found = bt.macro_findings(path)
         self.assertEqual(len(found), 2)
 
+    def test_a_name_excel_reads_as_a_cell_reference_is_reported(self) -> None:
+        self.assertEqual(bt.name_findings(build_to(self.folder)), [])
+        refused = ("c80Values", "C81", "AB12", "xfd1x", "R", "c", "R1C1", "r2", "RC", "rcTotal")
+        accepted = ("rsfValues", "asfValues", "recStatus", "resValues", "CategoryList", "hdrC80", "abcd1")
+        path = self.folder / "names.xlsx"
+        with zipfile.ZipFile(path, "w") as z:
+            z.writestr("xl/workbook.xml", "".join(f'<definedName name="{n}">A!$A$1</definedName>'
+                                                  for n in ("_xlnm._FilterDatabase", *refused, *accepted)))
+        found = bt.name_findings(path)
+        self.assertEqual(found, [f"names.xlsx: the name {n} starts like a cell reference, which Excel refuses"
+                                 for n in refused])
+
     def test_a_drifted_or_missing_template_fails_the_check(self) -> None:
         drifted = build_to(self.folder)
         with zipfile.ZipFile(drifted, "a") as z:

@@ -9,7 +9,7 @@ Writes templates/NSFR_Template.xlsx with the layout of the non-admitted
 prototype (prototype/tools/build_template.py): its sheets, formats, output
 regions and validations, every table located through the name of its first
 header cell (hdr*), and each row-dependent output area through the name of
-its first value cell (resSummaryValues, c80Values, c81Values), to whose left
+its first value cell (resSummaryValues, rsfValues, asfValues), to whose left
 the host writes each row's code, ID and item. The inputs follow contract
 2.1.0: the run settings on Params, the Positions, Derivatives and BankCells
 sheets and the bank settings carry the contract's field names. It leaves out
@@ -33,6 +33,7 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import re
 import sys
 import tempfile
 import zipfile
@@ -97,7 +98,7 @@ BANK_COLUMNS = (
 )
 NAMES = (*(name for name, *_ in RUN_SETTINGS), "hdrFactors", "hdrCategories", "CategoryList", "hdrSummary",
          "hdrPositions", "hdrDerivatives", *(name for name, *_ in BANK_SETTINGS), "hdrBankCells", "resRunInfo",
-         "resValues", "resSummaryValues", "c80Values", "c81Values", "hdrPositionCalc", "recStatus", "recHeadline",
+         "resValues", "resSummaryValues", "rsfValues", "asfValues", "hdrPositionCalc", "recStatus", "recHeadline",
          "hdrRecon", "hdrChecks", "hdrTests")
 
 NAVY, BLUE, BAND, GOLD, INPUT, GREY = "#1F3864", "#2E75B6", "#265A99", "#FFC000", "#FFF2CC", "#BFBFBF"
@@ -506,9 +507,9 @@ class Builder:
         self.bank_cells()
         self.results()
         self.replica("C80", "C 80.00", ["<6M", "6M-1Y", ">=1Y", "HQLA"], "C 80.00 - Required stable funding",
-                     "c80Values")
+                     "rsfValues")
         self.replica("C81", "C 81.00", ["<6M", "6M-1Y", ">=1Y"], "C 81.00 - Available stable funding",
-                     "c81Values")
+                     "asfValues")
         self.position_calc()
         self.reconciliation()
         self.checks()
@@ -530,6 +531,19 @@ def build(path: Path) -> None:
     Builder(path).build()
 
 
+# Excel refuses a workbook that defines a name starting like an A1 or R1C1 cell
+# reference, such as c80Values, while LibreOffice accepts it (#251).
+CELL_LIKE = re.compile(r"[A-Za-z]{1,3}[0-9]|[RrCc](?:[0-9]|$)|[Rr][Cc]")
+
+
+def name_findings(path: Path) -> list[str]:
+    """Every workbook name must be one that Excel accepts."""
+    with zipfile.ZipFile(path) as z:
+        names = re.findall(r'<definedName name="([^"]+)"', z.read("xl/workbook.xml").decode("utf-8"))
+    return [f"{path.name}: the name {n} starts like a cell reference, which Excel refuses"
+            for n in names if not n.startswith("_xlnm.") and CELL_LIKE.match(n)]
+
+
 def macro_findings(path: Path) -> list[str]:
     """A macro-free package holds no VBA project and no macro-enabled content type."""
     with zipfile.ZipFile(path) as z:
@@ -548,7 +562,7 @@ def check(committed: Path) -> list[str]:
     with tempfile.TemporaryDirectory() as tmp:
         fresh = Path(tmp) / committed.name
         build(fresh)
-        findings = macro_findings(committed)
+        findings = macro_findings(committed) + name_findings(committed)
         if fresh.read_bytes() != committed.read_bytes():
             findings.append(f"{committed.relative_to(ROOT)} differs from the generator's output: "
                             "run python tools/build_template.py and commit the result")

@@ -71,7 +71,9 @@ else: no VBA project, no regulatory factor or template row, no position, bank
 figure or expected result, and no macro button. The generator writes every
 ZIP member and the document properties with fixed dates, so a build gives the
 same bytes every time; the `template` gate rebuilds it and fails on any
-difference. Change the template only through the generator, then run
+difference, and on a workbook name that starts like an A1 or R1C1 cell
+reference, such as `c80Values`: Excel refuses to open a workbook with such a
+name, while LibreOffice accepts it (#251). Change the template only through the generator, then run
 `python tools/build_template.py` and commit both. A macro-enabled workbook
 built from it is never committed.
 
@@ -88,7 +90,7 @@ current stage. I decided on 2026-11-10 (#196) that the remaining alignment
 belongs to the issues that admit the prototype. On 2026-12-07 (#137) the
 gaps closed:
 
-- the template defines `resSummaryValues`, `c80Values` and `c81Values` as
+- the template defines `resSummaryValues`, `rsfValues` and `asfValues` as
   the first value cell of each output area whose rows come from the
   parameter set; the prototype's host module writes each row's code, ID and
   item to its left;
