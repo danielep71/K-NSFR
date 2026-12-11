@@ -130,6 +130,11 @@ compliance.
 - `Test-NSFR-Sync.ps1` prints the reason of a round trip that did not pass,
   asks to propose only a passing record that the gate accepts, and exits
   with 1 otherwise (#195).
+- `Test-NSFR-Fixtures.ps1` keeps the name of the macro it runs for every
+  fixture: PowerShell ignores the case of a variable name, so the entry of
+  the first fixture replaced it and the second fixture could not run. A test
+  rejects a host script that assigns one variable under two spellings
+  (#138).
 
 <a id="v010"></a>
 
