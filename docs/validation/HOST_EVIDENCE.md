@@ -203,8 +203,11 @@ rejects them the same way. The other fields:
 The `layout` check passes when the sheets, styles, shared strings and workbook
 names of the workbook are those of its first save, and its sheets (names,
 order and visibility) and workbook names are the template's. The `backup`
-check needs one backup per import. Commit the record as for the harness: in
-a PR that adds only the record.
+check needs one backup per import. The script prints the `reason` of a
+result other than `PASS`, and exits with 1 when the round trip did not pass
+or the gate rejects the record: propose only a `PASS` record that the gate
+accepts. Commit the record as for the harness: in a PR that adds only the
+record.
 
 <a id="fixture-record"></a>
 

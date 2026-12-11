@@ -276,7 +276,8 @@ class HostEvidenceTests(unittest.TestCase):
             encoding="ascii")
         for needed in ("templates\\NSFR_Template.xlsx", "src\\host\\NSFR_Host_Sync.bas",
                        "NSFR_Host_Sync", ".SyncImport", ".SyncExport", "'status', '--porcelain'",
-                       "'checkout', '--', '.'", "if ($result -ne 'PASS') { exit 1 }"):
+                       "'checkout', '--', '.'", "Write-Host \"Reason: $($record.reason)\"",
+                       "if ($result -ne 'PASS' -or $validationCode -ne 0) { exit 1 }"):
             self.assertIn(needed, script)
         # It never changes Trust Center or macro settings.
         for forbidden in ("AccessVBOM", "Set-ItemProperty", "New-ItemProperty", "Remove-ItemProperty",
