@@ -116,7 +116,7 @@ are locked. Their licenses are listed in
 | PyYAML | 6.0.4 plus the hashes of its published files | YAML parsing |
 | types-PyYAML | 6.0.12.20261122 plus the hashes of its published files | YAML type stubs |
 | markdown-it-py / mdurl | 4.3.0 plus the hashes of its published files / 0.1.2 plus wheel hash | Markdown parsing and URL handling |
-| XlsxWriter | 3.3.4 plus the hashes of its published files | Workbook template generation |
+| XlsxWriter | 3.3.5 plus the hashes of its published files | Workbook template generation |
 
 [Licensing](LICENSING.md#runtime-tool-licenses) gives their licenses and
 upstream sources.
