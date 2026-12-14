@@ -94,6 +94,7 @@ compliance.
   0.17.0 (#243).
 - The CodeQL action 4.39.5 and `actions/setup-node` 7.2.0 in the workflows
   (#242).
+- The CodeQL action 4.39.6 in the workflows (#257).
 - The `VBA.` qualifier on library functions is optional (ADR-012 amended);
   the `vba-static` gate no longer requires it (#137).
 - The prototype's known defects are fixed: the bank workbook import closes
