@@ -125,7 +125,8 @@ The setup milestone defines governance, architecture, source provenance,
 contracts, static checks, neutral test infrastructure and candidate-bound host
 evidence for the harness through the existing setup issues. Host packaging and
 source synchronization were deferred to v0.2.0 (#13), which delivered them on
-2026-11-10; their round trip passed on the supported host at `e85af34` (#195).
+2026-11-10; their round trip passed on the supported host at `e85af34` (#195)
+and at `658717c`, with the admitted engine (#137).
 
 Outside the non-admitted `prototype/` (ADR-011), it does not introduce
 regulatory formulas or parameter percentages. It does not calculate ASF/RSF or

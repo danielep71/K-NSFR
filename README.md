@@ -158,11 +158,11 @@ the supported host is proved only by a [host evidence record](docs/validation/HO
 bound to its commit and validated by the `host-evidence` gate (#14). The
 synchronization round trip is run by `tools/host/Test-NSFR-Sync.ps1` (#13),
 which writes a synchronization record validated by the same gate; it passed
-at `e85af34` ([record](tests/evidence/sync/e85af345d203cd50e0ebe9ecda09622af2704530.json), #195). `tools/host/Test-NSFR-Fixtures.ps1` runs the registered
+at `e85af34` ([record](tests/evidence/sync/e85af345d203cd50e0ebe9ecda09622af2704530.json), #195), and again at `658717c` with the twelve components of the admitted engine ([record](tests/evidence/sync/658717c99c7905a62f83df8521ce0e9233fa497d.json), #137). `tools/host/Test-NSFR-Fixtures.ps1` runs the registered
 fixtures through the engine and writes a fixture record, also validated by
 that gate; none is recorded yet (#138). `tools/host/Test-NSFR-Operation.ps1`
 runs the engine's success, primary error and failed restore cases and writes
-an operation record, validated by that gate too (#137). Independent numerical validation comes later. Follow the commands in
+an operation record, validated by that gate too; all four cases passed at `658717c` ([record](tests/evidence/operation/658717c99c7905a62f83df8521ce0e9233fa497d.json), #137). Independent numerical validation comes later. Follow the commands in
 [governance](docs/GOVERNANCE.md#local-validation) for portable local checks.
 
 <a id="roadmap"></a>

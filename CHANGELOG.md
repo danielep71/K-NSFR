@@ -148,6 +148,9 @@ compliance.
   primary error, a failed restore and both, and writes an operation record
   that the `host-evidence` gate validates; the LibreOffice regression runs
   the same cases (#137).
+- The round trip with the twelve components of the admitted engine and the
+  four operation and cleanup cases passed on the supported host at
+  `658717c`; their records are committed and cited (#137).
 
 <a id="v010"></a>
 
