@@ -130,6 +130,7 @@ record for it.
 | `tests/evidence/sync/e85af345d203cd50e0ebe9ecda09622af2704530.json` | Synchronization record of `e85af34`, PASS | Authored (#195) | Host evidence of the template round trip |
 | `tests/evidence/sync/658717c99c7905a62f83df8521ce0e9233fa497d.json` | Synchronization record of `658717c`, PASS | Authored (#137) | Host evidence of the round trip with the admitted engine |
 | `tests/evidence/operation/658717c99c7905a62f83df8521ce0e9233fa497d.json` | Operation record of `658717c`, PASS | Authored (#137) | Host evidence of the operation and cleanup rule |
+| `tests/evidence/fixtures/ca1be29217e02d0fe3f875a593648332535ba120.json` | Fixture record of `ca1be29`, PASS | Authored (#138) | Host evidence of the run of `FX-0001` and `FX-0002` |
 | `tests/fixtures/neutral-synthetic/fixture.json`, `parameters.json`, `positions.csv`, `run.csv` | Neutral synthetic fixture | Authored (#128) | The `fixtures` gate re-derives it |
 
 <a id="tools"></a>

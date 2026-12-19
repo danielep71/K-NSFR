@@ -285,8 +285,10 @@ out by hand:
 - the ratio is 6.766915.
 
 The `fixtures` gate re-derives these values. The fixture stays `draft`
-until I review it, and `not-executed` until a recorded run of the engine on
-the supported host lists it ([running a fixture](#running-a-fixture)). It shows the
+until I review it. It is `executed`: the engine ran it on the supported host
+at `ca1be29` and gave these values exactly
+([fixture record](../../tests/evidence/fixtures/ca1be29217e02d0fe3f875a593648332535ba120.json), #138;
+[running a fixture](#running-a-fixture)). It shows the
 format only and is no evidence of any NSFR treatment.
 
 <a id="prototype-demo"></a>
@@ -311,9 +313,12 @@ Its expected result comes from the prototype's Python reference
 
 `python prototype/tests/derivations/prototype/make_fixture.py` writes the
 fixture, and `--check` compares it with the committed one; the description
-records the reference's SHA-256. The `fixtures` gate re-derives every
+records the reference's SHA-256. It keeps the committed `execution` section,
+since a run is recorded host evidence, never derived. The `fixtures` gate re-derives every
 weighted amount and total independently. The fixture stays `draft` until I
-review it, and `not-executed` until the engine runs it. Its parameter set is
+review it. It is `executed`: the engine ran it on the supported host at
+`ca1be29` and gave these values exactly
+([fixture record](../../tests/evidence/fixtures/ca1be29217e02d0fe3f875a593648332535ba120.json), #138). Its parameter set is
 `draft`, not the reviewed set of PROD-01.
 
 Of the case plan, `FX-0002` registers the valid case with cited factors and

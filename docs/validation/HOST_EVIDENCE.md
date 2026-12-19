@@ -21,7 +21,8 @@ record there covers the neutral harness. A
 [synchronization record](#synchronization-record), in `tests/evidence/sync/`,
 covers the workbook template and the source synchronization (#13, #195). A
 [fixture record](#fixture-record), in `tests/evidence/fixtures/`, covers the
-run of the registered numerical fixtures by the engine (#138).
+run of the registered numerical fixtures by the engine (#138); both passed at
+`ca1be29` ([fixture record](../../tests/evidence/fixtures/ca1be29217e02d0fe3f875a593648332535ba120.json)).
 
 <a id="record"></a>
 

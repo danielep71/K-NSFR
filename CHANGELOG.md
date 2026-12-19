@@ -151,6 +151,10 @@ compliance.
 - The round trip with the twelve components of the admitted engine and the
   four operation and cleanup cases passed on the supported host at
   `658717c`; their records are committed and cited (#137).
+- Both registered fixtures, `FX-0001` and `FX-0002`, passed on the supported
+  host at `ca1be29`. Their fixture record is committed, and both fixtures are
+  `executed`, with that run in `execution.runs`; `make_fixture.py` keeps
+  the recorded runs of `FX-0002` (#138).
 
 <a id="v010"></a>
 

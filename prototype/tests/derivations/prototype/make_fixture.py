@@ -172,7 +172,7 @@ def build() -> dict[str, str]:
                      "diagnostics": []},
         "comparison": {"default": "exact", "exceptions": []},
         "review": {"status": "draft", "reviewer": None, "date": None},
-        "execution": {"status": "not-executed", "runs": []},
+        "execution": recorded_execution(),
     }
     files = {"run.csv": csv_text(RUN_FIELDS, [run]),
              "positions.csv": csv_text(POSITION_FIELDS, [position_row(p, t.cats[p[2]]) for p in positions]),
@@ -180,6 +180,14 @@ def build() -> dict[str, str]:
     fixture["expected"]["input_fingerprint"] = fingerprint(files)
     files["fixture.json"] = json.dumps(fixture, indent=1) + "\n"
     return files
+
+
+def recorded_execution() -> dict[str, Any]:
+    """The committed fixture's runs: a run is recorded host evidence, never derived here."""
+    committed = TARGET / "fixture.json"
+    if committed.exists():
+        return dict(json.loads(committed.read_text())["execution"])
+    return {"status": "not-executed", "runs": []}
 
 
 def fingerprint(files: dict[str, str]) -> str:

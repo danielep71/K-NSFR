@@ -50,7 +50,7 @@ must be approved before any numerical implementation.
 | Area | Current state |
 | --- | --- |
 | Repository | Governance, licensing, architecture, source conventions and portable CI are in place |
-| Calculation | No validated calculation. The benchmark [prototype](prototype/README.md)'s VBA modules are in `src/core/`, `src/api/` and `src/host/` (#137); they have run in LibreOffice only, and the fixture `FX-0002` is a draft, not executed |
+| Calculation | No validated calculation. The benchmark [prototype](prototype/README.md)'s VBA modules are in `src/core/`, `src/api/` and `src/host/` (#137); they ran both registered fixtures, `FX-0001` and `FX-0002`, on the supported host at `ca1be29` ([record](tests/evidence/fixtures/ca1be29217e02d0fe3f875a593648332535ba120.json), #138), but both fixtures are drafts I have not reviewed |
 | Tests | A neutral VBA [test harness](tests/README.md) with its self-test; it passed in Excel with three PASS [host evidence records](tests/evidence/README.md) |
 | Regulatory profiles | None executable or validated; EU CRR standard is a planned target |
 | Workbook host | Windows 11 / Microsoft 365 desktop Excel / 64-bit VBA7 is the declared target; a macro-free [workbook template](docs/INSTALLATION.md#template-and-synchronization) and the module that synchronizes its VBA with `src/` exist; no engine exists yet |
@@ -160,7 +160,7 @@ synchronization round trip is run by `tools/host/Test-NSFR-Sync.ps1` (#13),
 which writes a synchronization record validated by the same gate; it passed
 at `e85af34` ([record](tests/evidence/sync/e85af345d203cd50e0ebe9ecda09622af2704530.json), #195), and again at `658717c` with the twelve components of the admitted engine ([record](tests/evidence/sync/658717c99c7905a62f83df8521ce0e9233fa497d.json), #137). `tools/host/Test-NSFR-Fixtures.ps1` runs the registered
 fixtures through the engine and writes a fixture record, also validated by
-that gate; none is recorded yet (#138). `tools/host/Test-NSFR-Operation.ps1`
+that gate; both fixtures passed at `ca1be29` ([record](tests/evidence/fixtures/ca1be29217e02d0fe3f875a593648332535ba120.json), #138). `tools/host/Test-NSFR-Operation.ps1`
 runs the engine's success, primary error and failed restore cases and writes
 an operation record, validated by that gate too; all four cases passed at `658717c` ([record](tests/evidence/operation/658717c99c7905a62f83df8521ce0e9233fa497d.json), #137). Independent numerical validation comes later. Follow the commands in
 [governance](docs/GOVERNANCE.md#local-validation) for portable local checks.
