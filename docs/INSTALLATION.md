@@ -210,6 +210,7 @@ clean clones, with these outcomes:
 | 2026-12-11 | Template and synchronization, `Test-NSFR-Sync.ps1`, on the supported host | Clean clone of `release/0.2.0` at `e85af34` | PASS on all eight checks: two imports, compilation, the harness self-test (`RESULT PASS`), the export, an unchanged worktree after the export, the layout against the workbook's first save and the template, and one backup per import ([record](../tests/evidence/sync/e85af345d203cd50e0ebe9ecda09622af2704530.json), #195) |
 | 2026-12-19 | Template and synchronization, `Test-NSFR-Sync.ps1`, on the supported host | Clean clone of `release/0.2.0` at `658717c` | PASS on all eight checks, with the twelve components of `src/manifest.txt` ([record](../tests/evidence/sync/658717c99c7905a62f83df8521ce0e9233fa497d.json), #137) |
 | 2026-12-19 | Operation and cleanup, `Test-NSFR-Operation.ps1`, on the supported host | Clean clone of `release/0.2.0` at `658717c` | PASS: build, import, compile and cleanup, and the four cases on the `prototype-demo` fixture: success, a primary error, a failed restore and both ([record](../tests/evidence/operation/658717c99c7905a62f83df8521ce0e9233fa497d.json), #137) |
+| 2026-12-19 | Registered fixtures, `Test-NSFR-Fixtures.ps1`, on the supported host | Clean clone of `release/0.2.0` at `ca1be29` | PASS: build, import, compile, run, compare and cleanup for `FX-0001` and `FX-0002`; the ratios 6.766915 and 1.890026 equal the expected values ([record](../tests/evidence/fixtures/ca1be29217e02d0fe3f875a593648332535ba120.json), #138) |
 
 Not executed:
 

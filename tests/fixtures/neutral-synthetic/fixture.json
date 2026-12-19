@@ -49,7 +49,15 @@
     "date": null
   },
   "execution": {
-    "status": "not-executed",
-    "runs": []
+    "status": "executed",
+    "runs": [
+      {
+        "engine_commit": "ca1be29217e02d0fe3f875a593648332535ba120",
+        "host": "Windows 11 Enterprise 25H2, OS build 26200.9974; Microsoft 365 Apps, Version 16.0, Build 20527.20194; 64-bit",
+        "date": "2026-12-19",
+        "result": "PASS",
+        "evidence": "tests/evidence/fixtures/ca1be29217e02d0fe3f875a593648332535ba120.json"
+      }
+    ]
   }
 }

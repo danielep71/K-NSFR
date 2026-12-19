@@ -224,10 +224,12 @@ class MetadataTests(unittest.TestCase):
 
     def test_execution_needs_recorded_runs(self) -> None:
         with Copy() as fixture:
-            fixture.edit(cf.FIXTURE_FILE, lambda f: f["execution"].update(status="executed"))
+            fixture.edit(cf.FIXTURE_FILE, lambda f: f["execution"].update(status="executed", runs=[]))
             self.assertEqual(len(fixture.problems()), 1)
             fixture.edit(cf.FIXTURE_FILE, lambda f: f["execution"].update(runs=[{"engine_commit": "abc"}]))
             self.assertEqual(len(fixture.problems()), 4)
+            fixture.edit(cf.FIXTURE_FILE, lambda f: f["execution"].update(status="not-executed"))
+            self.assertEqual(len(fixture.problems()), 1)
 
     def test_the_fixture_identifier_has_a_fixed_form(self) -> None:
         with Copy() as fixture:
