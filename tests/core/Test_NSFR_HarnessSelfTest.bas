@@ -48,14 +48,16 @@ Option Private Module
 '   RunSelfTest
 '
 ' UPDATED
-'   2026-11-05
+'   2026-12-19
 '==============================================================================
 
 '------------------------------------------------------------------------------
 ' PRIVATE CONSTANTS
 '------------------------------------------------------------------------------
     Private Const FAIL_IDS          As String = _
-        "F-001,F-002,F-003,F-004,F-005,F-006,F-007,F-008,F-009,F-010,F-011,F-012,F-013"         'Cases of DEMO-FAIL
+        "F-001,F-002,F-003,F-004,F-005,F-006,F-007,F-008,F-009,F-010,F-011,F-012,F-013," & _
+        "F-014,F-015,F-016"                                                                     'Cases of DEMO-FAIL
+    Private Const FAIL_STEPS        As Long = 19                                                'Steps of DEMO-FAIL
     Private Const SELF_TEST_IDS     As String = "H-001,H-002,H-003,H-004,H-005,H-006,H-007"     'Cases of HARNESS-SELF-TEST
 
 
@@ -201,8 +203,9 @@ Private Sub BuildFailDemo( _
 '   Fails on purpose in every reported way: wrong values, a value outside
 '   its tolerance, a missing diagnostic, a skipped and a missing case, a
 '   cleanup failure, a repeated and an undeclared case, a non-numeric
-'   value, invalid tolerances and a relative allowance that Decimal cannot
-'   compute exactly
+'   value, invalid tolerances, a relative allowance that Decimal cannot
+'   compute exactly, texts that differ in a final line break or end early,
+'   and cleanups of an undeclared and an invalid case ID
 '
 ' INPUTS
 '   Demo
@@ -215,7 +218,7 @@ Private Sub BuildFailDemo( _
 '   FailStep
 '
 ' UPDATED
-'   2026-11-05
+'   2026-12-19
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -223,7 +226,7 @@ Private Sub BuildFailDemo( _
 '------------------------------------------------------------------------------
     Const PROC_NAME             As String = "Test_NSFR_HarnessSelfTest.BuildFailDemo"
 
-    Dim StepNumber              As Long         'Step number, 1 to 14
+    Dim StepNumber              As Long         'Step number, 1 to FAIL_STEPS
 
 '------------------------------------------------------------------------------
 ' BUILD THE SUITE
@@ -232,11 +235,11 @@ Private Sub BuildFailDemo( _
         BeginRun Demo, "DEMO-FAIL", FAIL_IDS
     'Run the steps in the requested order
         If InReverse Then
-            For StepNumber = 14 To 1 Step -1
+            For StepNumber = FAIL_STEPS To 1 Step -1
                 FailStep Demo, StepNumber
             Next StepNumber
         Else
-            For StepNumber = 1 To 14
+            For StepNumber = 1 To FAIL_STEPS
                 FailStep Demo, StepNumber
             Next StepNumber
         End If
@@ -262,7 +265,7 @@ Private Sub FailStep( _
 '     The run that records the step
 '
 '   StepNumber
-'     The step, 1 to 14
+'     The step, 1 to FAIL_STEPS
 '
 ' RETURNS
 '   Nothing
@@ -277,20 +280,24 @@ Private Sub FailStep( _
 '     - 12: a different diagnostic
 '     - 13: a relative allowance that Decimal cannot compute exactly
 '     - 14: an undeclared case X-999
+'     - 15 to 17: texts that lack a final line break, have an extra one,
+'       and end one line early
+'     - 18 and 19: cleanup failures of an undeclared case X-998 and of an
+'       invalid case ID f-006
 '   F-005 is never recorded, so it is missing
 '
 ' ERROR POLICY
 '   None; another StepNumber records nothing
 '
 ' DEPENDENCIES
-'   Test_NSFR_Harness: CheckExact, CheckTolerance, CheckDiagnostic,
-'   SkipCase, RecordCleanup
+'   Test_NSFR_Harness: CheckExact, CheckText, CheckTolerance,
+'   CheckDiagnostic, SkipCase, RecordCleanup
 '
 ' NOTES
 '   ExpectedFailSummary holds the summary these steps must produce
 '
 ' UPDATED
-'   2026-11-05
+'   2026-12-19
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -327,6 +334,16 @@ Private Sub FailStep( _
                     MODE_RELATIVE, "0.000000000000000000000000007", "0"
             Case 14
                 CheckExact Demo, "X-999", "1", "1"
+            Case 15
+                CheckText Demo, "F-014", "a" & vbCrLf & "b" & vbCrLf, "a" & vbCrLf & "b"
+            Case 16
+                CheckText Demo, "F-015", "a" & vbCrLf & "b", "a" & vbCrLf & "b" & vbCrLf
+            Case 17
+                CheckText Demo, "F-016", "a" & vbCrLf & "b", "a"
+            Case 18
+                RecordCleanup Demo, "X-998", "restore failed: synthetic"
+            Case 19
+                RecordCleanup Demo, "f-006", "restore failed: synthetic"
             Case Else
                 'No action for other step numbers
         End Select
@@ -438,10 +455,11 @@ Private Function ExpectedFailSummary() As String
 '   None
 '
 ' NOTES
-'   F-005 is missing, F-006 and F-007 pass, X-999 is undeclared
+'   F-005 is missing, F-006 and F-007 pass, X-999 is undeclared; the
+'   cleanups of X-998 and f-006 are problems
 '
 ' UPDATED
-'   2026-11-05
+'   2026-12-19
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -472,13 +490,20 @@ Private Function ExpectedFailSummary() As String
             " ""NSFR-E015""" & vbCrLf
         Expected = Expected & "F-013 FAIL tolerance x expected cannot be computed exactly" & _
             " in Decimal" & vbCrLf
+        Expected = Expected & "F-014 FAIL line 2: expected a final line break, got none" & vbCrLf
+        Expected = Expected & "F-015 FAIL line 2: expected no final line break, got one" & vbCrLf
+        Expected = Expected & "F-016 FAIL line 2: expected ""b"", got the end of the text" & vbCrLf
     'Write the cleanup failure and the problems
         Expected = Expected & "CLEANUP FAILED F-006 restore failed: synthetic" & vbCrLf
         Expected = Expected & "PROBLEM case F-007 recorded twice" & vbCrLf
         Expected = Expected & "PROBLEM case X-999 is not declared" & vbCrLf
+        Expected = Expected & "PROBLEM cleanup of case X-998, which is not declared, failure" & _
+            " ""restore failed: synthetic""" & vbCrLf
+        Expected = Expected & "PROBLEM cleanup of invalid case ID ""f-006"", failure" & _
+            " ""restore failed: synthetic""" & vbCrLf
     'Write the counts
-        Expected = Expected & "COUNTS declared=13 executed=11 passed=2 failed=9 skipped=1" & _
-            " missing=1 undeclared=1 cleanup_failed=1 problems=2" & vbCrLf
+        Expected = Expected & "COUNTS declared=16 executed=14 passed=2 failed=12 skipped=1" & _
+            " missing=1 undeclared=1 cleanup_failed=1 problems=4" & vbCrLf
 
 '------------------------------------------------------------------------------
 ' RETURN VALUE
