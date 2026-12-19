@@ -1,0 +1,85 @@
+{
+    "schema":  "k-nsfr-fixture-evidence/1",
+    "candidate_sha":  "ca1be29217e02d0fe3f875a593648332535ba120",
+    "recorded_on":  "2026-12-19",
+    "worktree_clean":  true,
+    "host":  {
+                 "os":  "Windows 11 Enterprise 25H2, OS build 26200.9974",
+                 "excel":  "Microsoft 365 Apps (O365ProPlusRetail), Version 16.0 (Build 20527.20194 Click-to-Run)",
+                 "bitness":  "64-bit"
+             },
+    "fingerprints":  {
+                         "templates/NSFR_Template.xlsx":  "d6ec5f1d22a61aa8ce33c211b4a48491f2ff5c9d0588a0a735e86326a2384532",
+                         "src/manifest.txt":  "000e8e05f8aedfdc843d2b44ff4003c56b7313825783e792f4add8596772a090",
+                         "src/host/NSFR_Host_Sync.bas":  "0b4f2e0323870e9f0ada4761db155a15a2bae87e170e0415176460f2fb100dd0",
+                         "tests/core/Test_NSFR_Harness.bas":  "72d94c34c0510a927839ad0949e640a650ccccf8b79131b2abca32a2e0fd775d",
+                         "tests/core/Test_NSFR_HarnessSelfTest.bas":  "c02463bad5904bf74ad2b56f567a32cde72e3bdb837a650dba1d161774ff664e",
+                         "src/core/NSFR_Core_Config.bas":  "5736d5b35dce80e9ac6e9bf302b032f8ae8eb2b1bfd3f40fc9e8dc7437819ac7",
+                         "src/core/NSFR_Core_Engine.bas":  "fc43e52566041f62f25d7be51122f7879ebece6649be34bab1661960328aaf54",
+                         "src/core/NSFR_Core_Import.bas":  "d5d2e5379fdd2d26cabd88512fccdb2728e4a056baccdd1c72a218d4b01c4752",
+                         "src/core/NSFR_Core_Reconcile.bas":  "f49086cecca919e3e5849bc6a44990a3ad43ab7e5840af67f72d9d1dda789e02",
+                         "src/core/NSFR_Core_Util.bas":  "0b29fbec9bb1d84be730ed239f113d790a8facd2ecced63db5bb43bef70a08f9",
+                         "src/api/CRunRequest.cls":  "4df49910fda2b8d85f2dbf8e5946394eea9332fbdb08025f876c229bf1bd2d15",
+                         "src/api/CRunResult.cls":  "e89922bdb395eb56b32bc876d59ea4f07f3b53d852eae6f78f1c8ce7c0290c4a",
+                         "src/api/NSFR_API_Functions.bas":  "1bdff66cf0f39ac5c514a42a8218c6ac05488fdb35f445af80cb4fb0c2d1ccbc",
+                         "src/host/NSFR_Host_Main.bas":  "f561bbd5bae9a9d7ca5d754a7ff83afef274ac02f468dc47b5c8a679776ad906",
+                         ".gitattributes":  "530cf7db7268b04c5251472af8b6d2d6d79d2d6db8fcfda276711776080bd523",
+                         "tools/build_template.py":  "c2acdfb89b1458ef560a39c267819c6257172ca60a9ce37d712b58edd02eb438",
+                         "tools/build_fixture_workbook.py":  "8f4070008e6029a4545bae52c84e0f1cd1f70eb6e124918a0cd076eded9d51e8",
+                         "tests/fixtures/neutral-synthetic/fixture.json":  "56fb0d097b56460a4304cb8dc5005b85fdabc6fc1a3c581c94b62317b2cbf041",
+                         "tests/fixtures/neutral-synthetic/parameters.json":  "e97848d1f5face407e13c5ecbbf8bc1bbdd915782974dbc004db3bbb9aef79a1",
+                         "tests/fixtures/neutral-synthetic/positions.csv":  "ce7070bc97dc296e0cc53f69525c1bfbc0b567d9b1064e3b6d01a8cd6da45d4b",
+                         "tests/fixtures/neutral-synthetic/run.csv":  "0bff2247447379ee53c0683f0d3e0fa4572eab79783792e45147a05a6c40783b",
+                         "tests/fixtures/prototype-demo/fixture.json":  "82078012c0574e7453149d3189f389b12cbbbee6e21ce75efa97ebbdb66d1dc9",
+                         "tests/fixtures/prototype-demo/parameters.json":  "aa36e5fdb3ccdea9cc9e8cf87b9a8011048156d625ce068d88011fc2ea01d36f",
+                         "tests/fixtures/prototype-demo/positions.csv":  "80483e8de37fdbbbf8e483da4e98d425f08e47a3d554973385beae92f5502057",
+                         "tests/fixtures/prototype-demo/run.csv":  "beda48181c62e7bf8dc0bad86608b04fa41540c095a6572ecd2270f198269643"
+                     },
+    "fixtures":  [
+                     {
+                         "fixture_id":  "FX-0001",
+                         "folder":  "tests/fixtures/neutral-synthetic",
+                         "steps":  {
+                                       "build":  "PASS",
+                                       "import":  "PASS",
+                                       "compile":  "PASS",
+                                       "run":  "PASS",
+                                       "compare":  "PASS",
+                                       "cleanup":  "PASS"
+                                   },
+                         "observed":  {
+                                          "outcome":  "OK: VALID | REFERENCE | errors 0, warnings 0 | no bank figures",
+                                          "available_stable_funding":  "1125000.25000000",
+                                          "required_stable_funding":  "166250.09255000",
+                                          "ratio":  "6.766915",
+                                          "accepted":  6,
+                                          "rejected":  0,
+                                          "unbooked":  0
+                                      },
+                         "result":  "PASS"
+                     },
+                     {
+                         "fixture_id":  "FX-0002",
+                         "folder":  "tests/fixtures/prototype-demo",
+                         "steps":  {
+                                       "build":  "PASS",
+                                       "import":  "PASS",
+                                       "compile":  "PASS",
+                                       "run":  "PASS",
+                                       "compare":  "PASS",
+                                       "cleanup":  "PASS"
+                                   },
+                         "observed":  {
+                                          "outcome":  "OK: VALID | REFERENCE | errors 0, warnings 0 | no bank figures",
+                                          "available_stable_funding":  "4681500000.00000000",
+                                          "required_stable_funding":  "2476950000.00000000",
+                                          "ratio":  "1.890026",
+                                          "accepted":  54,
+                                          "rejected":  0,
+                                          "unbooked":  0
+                                      },
+                         "result":  "PASS"
+                     }
+                 ],
+    "result":  "PASS"
+}
