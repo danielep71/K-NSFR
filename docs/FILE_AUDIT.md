@@ -128,6 +128,8 @@ record for it.
 | `tests/evidence/523198552eee8296b1dfa4e72344c2a8e5d55cfd.json` | Host record of `5231985`, PASS | Authored (#175) | Host evidence (#12, #14) |
 | `tests/evidence/dec4ad555db1240f8c2f0361c5de47e36f059528.json` | Host record of `dec4ad5`, PASS | Authored (#178) | Host evidence of the branch verifier |
 | `tests/evidence/sync/e85af345d203cd50e0ebe9ecda09622af2704530.json` | Synchronization record of `e85af34`, PASS | Authored (#195) | Host evidence of the template round trip |
+| `tests/evidence/sync/658717c99c7905a62f83df8521ce0e9233fa497d.json` | Synchronization record of `658717c`, PASS | Authored (#137) | Host evidence of the round trip with the admitted engine |
+| `tests/evidence/operation/658717c99c7905a62f83df8521ce0e9233fa497d.json` | Operation record of `658717c`, PASS | Authored (#137) | Host evidence of the operation and cleanup rule |
 | `tests/fixtures/neutral-synthetic/fixture.json`, `parameters.json`, `positions.csv`, `run.csv` | Neutral synthetic fixture | Authored (#128) | The `fixtures` gate re-derives it |
 
 <a id="tools"></a>

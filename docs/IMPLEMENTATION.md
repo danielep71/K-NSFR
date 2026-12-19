@@ -93,7 +93,11 @@ candidate commit, the Windows and Excel builds, the bitness, the fingerprints
 of the imported files and the observed outcome; follow-up host variants need
 their own record. #13 delivered the template and the source-to-workbook synchronization; their
 round trip passed on the supported host at `e85af34`
-([synchronization record](../tests/evidence/sync/e85af345d203cd50e0ebe9ecda09622af2704530.json), #195).
+([synchronization record](../tests/evidence/sync/e85af345d203cd50e0ebe9ecda09622af2704530.json), #195),
+and again at `658717c` with the twelve components of the admitted engine
+([synchronization record](../tests/evidence/sync/658717c99c7905a62f83df8521ce0e9233fa497d.json), #137). The
+engine's operation and cleanup cases passed there too
+([operation record](../tests/evidence/operation/658717c99c7905a62f83df8521ce0e9233fa497d.json), #137).
 
 <a id="vba-source-and-environment"></a>
 
@@ -108,7 +112,9 @@ time with `ChrW` ([ADR-008](DECISIONS.md#recorded-decisions)). No charset or
 Git working-tree encoding is configured for VBA. The export/import
 round trip passed on the intended host on 2026-12-11 at `e85af34`, a commit
 of `release/0.2.0`: an export changed no byte Git stores
-([synchronization record](../tests/evidence/sync/e85af345d203cd50e0ebe9ecda09622af2704530.json), #195). Never normalize an exported module
+([synchronization record](../tests/evidence/sync/e85af345d203cd50e0ebe9ecda09622af2704530.json), #195);
+it passed again on 2026-12-19 at `658717c`, with the twelve components of
+the admitted engine ([synchronization record](../tests/evidence/sync/658717c99c7905a62f83df8521ce0e9233fa497d.json), #137). Never normalize an exported module
 with a text editor merely to make a test pass. Keep form binaries (`.frx`)
 paired with their source and admit each through the exact binary allowlist.
 

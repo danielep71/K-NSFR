@@ -21,6 +21,8 @@ import/export round trip passed on the intended host on 2026-12-11 at
 `e85af34`, a commit of `release/0.2.0`: the exported modules equalled the
 committed bytes under that host's code page, which ASCII source makes
 irrelevant ([synchronization record](../tests/evidence/sync/e85af345d203cd50e0ebe9ecda09622af2704530.json), #195).
+It passed again on 2026-12-19 at `658717c`, with the twelve components of the
+admitted engine ([synchronization record](../tests/evidence/sync/658717c99c7905a62f83df8521ce0e9233fa497d.json), #137).
 
 `.editorconfig` defines editor defaults. `.gitattributes` normalizes repository
 text to LF and checks VBA and Windows-native scripts out as CRLF for the intended
