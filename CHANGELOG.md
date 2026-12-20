@@ -151,6 +151,11 @@ compliance.
 - The round trip with the twelve components of the admitted engine and the
   four operation and cleanup cases passed on the supported host at
   `658717c`; their records are committed and cited (#137).
+- The harness's `CheckText` names a final line break that only one text
+  has, and the end of a text that is shorter, instead of an empty line past
+  the end of both (#230). `RecordCleanup` validates the case ID as an outcome
+  does: a cleanup of an invalid or undeclared case is a run-level problem
+  (#231). The self-test covers both.
 - Both registered fixtures, `FX-0001` and `FX-0002`, passed on the supported
   host at `ca1be29`. Their fixture record is committed, and both fixtures are
   `executed`, with that run in `execution.runs`; `make_fixture.py` keeps

@@ -16,7 +16,8 @@ asserts nothing about one. Tracking: #12.
 > 2026-11-10 at `87d4618`, the v0.1.0 candidate
 > ([host evidence records](evidence/README.md); #12, #14). The portable checks
 > read its source only (`vba-static`). A run on one commit is no evidence for
-> another, so a change to the harness or to `.gitattributes` needs a new run.
+> another, so a change to the harness or to `.gitattributes` needs a new run;
+> the fixes of #230 and #231 need one.
 
 <a id="layout"></a>
 
@@ -54,11 +55,11 @@ for what a subject under test would return.
 | --- | --- |
 | `BeginRun` | Resets the run and declares its case IDs: 1 to 32 upper-case letters, digits and hyphens, comma-separated |
 | `CheckExact` | `PASS` when the two texts are equal character for character; numbers are compared as text at their reported scale |
-| `CheckText` | The same for multi-line text, naming the first line that differs |
+| `CheckText` | The same for multi-line text, naming the first line that differs, a final line break that only one text has, or the end of the text where one text is shorter |
 | `CheckTolerance` | `PASS` within an approved tolerance: `absolute`, or `relative` below 1 with a floor near zero; values are decimal text with a point, parsed without the system locale. Values whose difference or relative allowance `Decimal` cannot hold exactly fail, so the comparison is never made on a rounded value |
 | `CheckDiagnostic` | Expected-error outcome: `PASS` when the subject reported exactly the expected diagnostics; reporting none fails |
 | `SkipCase` | `SKIPPED`, with a reason |
-| `RecordCleanup` | A cleanup failure for a case, kept apart from its outcome; empty text means cleanup succeeded |
+| `RecordCleanup` | A cleanup failure for a declared case, kept apart from its outcome; empty text means cleanup succeeded. The case ID is validated as for an outcome |
 | `Summary`, `RunPassed` | The summary text, and whether the run passed |
 
 Tolerances follow the [comparison rules](../docs/validation/VALIDATION.md#comparison):
@@ -73,8 +74,9 @@ A run passes only when every declared case passed. It fails when:
 - a case fails, is skipped or is missing (declared but never recorded);
 - a cleanup fails, even if every case passed;
 - a run-level problem arises: no case declared, an invalid or repeated
-  declaration, an outcome recorded twice, or an outcome for an undeclared
-  case.
+  declaration, an outcome recorded twice, an outcome for an undeclared
+  case, or a cleanup for an invalid or undeclared case ID. The `undeclared`
+  count covers outcomes only.
 
 The summary has one line per declared case, in ID order, then the cleanup
 failures and the problems, each in text order. Then come the counts
@@ -97,8 +99,11 @@ expected summary:
   a value outside its tolerance, a missing diagnostic and a different one, a
   skipped and a missing case, a cleanup failure, a case recorded twice, an
   undeclared case, a value that is not a decimal, three invalid
-  tolerances and a relative allowance that `Decimal` cannot compute exactly. It is built twice, in opposite orders, to show that the
-  summary does not depend on order;
+  tolerances, a relative allowance that `Decimal` cannot compute exactly,
+  two texts that differ only in a final line break and one that ends a
+  line early, and cleanup failures for an undeclared and an invalid case
+  ID. It is built twice, in opposite orders, to show that the summary does
+  not depend on order;
 - `DEMO-DECLARE`: a repeated, a lower-case and an empty declared ID.
 
 When the harness behaves as documented, the self-test prints:
@@ -117,7 +122,21 @@ RESULT PASS
 ```
 
 Any other output is a failure: a `FAIL` line names the case and the first
-line of its summary that differs.
+line of its summary that differs. The `DEMO-FAIL` summary that `H-003`
+expects ends with these lines:
+
+```text
+F-014 FAIL line 2: expected a final line break, got none
+F-015 FAIL line 2: expected no final line break, got one
+F-016 FAIL line 2: expected "b", got the end of the text
+CLEANUP FAILED F-006 restore failed: synthetic
+PROBLEM case F-007 recorded twice
+PROBLEM case X-999 is not declared
+PROBLEM cleanup of case X-998, which is not declared, failure "restore failed: synthetic"
+PROBLEM cleanup of invalid case ID "f-006", failure "restore failed: synthetic"
+COUNTS declared=16 executed=14 passed=2 failed=12 skipped=1 missing=1 undeclared=1 cleanup_failed=1 problems=4
+RESULT FAIL
+```
 
 <a id="running-in-excel"></a>
 

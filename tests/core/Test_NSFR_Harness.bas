@@ -48,7 +48,7 @@ Option Private Module
 '   CheckDiagnostic, SkipCase, RecordCleanup, Summary, RunPassed
 '
 ' UPDATED
-'   2026-11-05
+'   2026-12-19
 '==============================================================================
 
 '------------------------------------------------------------------------------
@@ -86,7 +86,7 @@ Option Private Module
         CleanupCount        As Long             'Number of cleanup failures
         Problems()          As String           'TestRun-level problems
         ProblemCount        As Long             'Number of run-level problems
-        UndeclaredCount     As Long             'Outcomes recorded for undeclared IDs
+        UndeclaredCount     As Long             'Outcomes recorded for undeclared IDs, not cleanups
     End Type
 
 
@@ -294,8 +294,10 @@ Public Sub CheckText( _
 ' BEHAVIOR
 '   Compares the whole texts in binary order. When they differ, compares
 '   them line by line and records FAIL with the number of the first line
-'   that differs and both versions of it; a line past the end of a text is
-'   empty
+'   that differs and both versions of it. When one text ends first, the
+'   detail says so: "expected a final line break, got none" or "expected
+'   no final line break, got one" when only a final line break differs,
+'   otherwise the end of the text in place of the missing line
 '
 ' ERROR POLICY
 '   Nothing is raised; an invalid, undeclared or repeated case ID is a
@@ -305,10 +307,10 @@ Public Sub CheckText( _
 '   RecordOutcome, LineAt, Quoted
 '
 ' NOTES
-'   None
+'   A text that ends with CR LF has an empty last line
 '
 ' UPDATED
-'   2026-11-05
+'   2026-12-19
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -318,9 +320,10 @@ Public Sub CheckText( _
 
     Dim ExpectedLines()         As String       'Expected split into lines
     Dim ActualLines()           As String       'Actual split into lines
-    Dim ExpectedLine            As String       'Expected line at LineNumber, or empty
-    Dim ActualLine              As String       'Actual line at LineNumber, or empty
+    Dim ExpectedCount           As Long         'Number of lines of Expected
+    Dim ActualCount             As Long         'Number of lines of Actual
     Dim LineNumber              As Long         'First line that differs, from 1
+    Dim Detail                  As String       'The failure detail
 
 '------------------------------------------------------------------------------
 ' COMPARE THE WHOLE TEXTS
@@ -334,28 +337,52 @@ Public Sub CheckText( _
 '------------------------------------------------------------------------------
 ' FIND THE FIRST DIFFERENT LINE
 '------------------------------------------------------------------------------
-    'Split both texts into lines
+    'Split both texts into lines and count them
         ExpectedLines = Split(Expected, vbCrLf)
         ActualLines = Split(Actual, vbCrLf)
-    'Advance until a line differs or both texts end
+        ExpectedCount = UBound(ExpectedLines) - LBound(ExpectedLines) + 1
+        ActualCount = UBound(ActualLines) - LBound(ActualLines) + 1
+    'Advance while both texts have the line and it is equal
         LineNumber = 1
-        Do
-            ExpectedLine = LineAt(ExpectedLines, LineNumber)
-            ActualLine = LineAt(ActualLines, LineNumber)
-            If VBA.StrComp(ExpectedLine, ActualLine, vbBinaryCompare) <> 0 Then Exit Do
-            If LineNumber > UBound(ExpectedLines) + 1 And LineNumber > UBound(ActualLines) + 1 Then
-                Exit Do
-            End If
+        Do While LineNumber <= ExpectedCount And LineNumber <= ActualCount
+            If VBA.StrComp(LineAt(ExpectedLines, LineNumber), LineAt(ActualLines, LineNumber), _
+                vbBinaryCompare) <> 0 Then Exit Do
             LineNumber = LineNumber + 1
         Loop
 
 '------------------------------------------------------------------------------
+' DESCRIBE THE DIFFERENCE
+'------------------------------------------------------------------------------
+    'Name both versions of a line both texts have
+        If LineNumber <= ExpectedCount And LineNumber <= ActualCount Then
+            Detail = "line " & LineNumber & ": expected " & _
+                Quoted(LineAt(ExpectedLines, LineNumber)) & ", got " & _
+                Quoted(LineAt(ActualLines, LineNumber))
+    'Name a missing final line break, or the line Actual lacks
+        ElseIf LineNumber <= ExpectedCount Then
+            If LineNumber = ExpectedCount And LineNumber > 1 And _
+                VBA.Len(LineAt(ExpectedLines, LineNumber)) = 0 Then
+                Detail = "line " & (LineNumber - 1) & ": expected a final line break, got none"
+            Else
+                Detail = "line " & LineNumber & ": expected " & _
+                    Quoted(LineAt(ExpectedLines, LineNumber)) & ", got the end of the text"
+            End If
+    'Name an extra final line break, or the line Expected lacks
+        Else
+            If LineNumber = ActualCount And LineNumber > 1 And _
+                VBA.Len(LineAt(ActualLines, LineNumber)) = 0 Then
+                Detail = "line " & (LineNumber - 1) & ": expected no final line break, got one"
+            Else
+                Detail = "line " & LineNumber & ": expected the end of the text, got " & _
+                    Quoted(LineAt(ActualLines, LineNumber))
+            End If
+        End If
+
+'------------------------------------------------------------------------------
 ' RECORD THE OUTCOME
 '------------------------------------------------------------------------------
-    'Fail naming the line and both versions of it
-        RecordOutcome TestRun, CaseId, OUTCOME_FAIL, _
-            "line " & LineNumber & ": expected " & Quoted(ExpectedLine) & _
-            ", got " & Quoted(ActualLine)
+    'Fail with the detail
+        RecordOutcome TestRun, CaseId, OUTCOME_FAIL, Detail
 
 End Sub
 
@@ -628,7 +655,7 @@ Public Sub RecordCleanup( _
 '     The run that records the cleanup result
 '
 '   CaseId
-'     The case whose cleanup ran
+'     The declared case whose cleanup ran
 '
 '   FailureText
 '     What failed. An empty FailureText means cleanup succeeded
@@ -637,21 +664,51 @@ Public Sub RecordCleanup( _
 '   Nothing
 '
 ' BEHAVIOR
-'   Does nothing for an empty FailureText; otherwise appends the line
+'   Validates CaseId as RecordOutcome does. For a declared case, does
+'   nothing on an empty FailureText and otherwise appends the line
 '   "<CaseId> <FailureText>" to the cleanup failures
 '
 ' ERROR POLICY
-'   None; CaseId is not validated
+'   Nothing is raised; an invalid or undeclared case ID is a run-level
+'   problem that names the cleanup and quotes FailureText, and no cleanup
+'   line is recorded. It is not counted as an undeclared outcome
 '
 ' DEPENDENCIES
-'   None
+'   IsValidId, IsDeclared, AddProblem, Quoted
 '
 ' NOTES
 '   None
 '
 ' UPDATED
-'   2026-11-05
+'   2026-12-19
 '------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Const PROC_NAME             As String = "Test_NSFR_Harness.RecordCleanup"
+
+    Dim Failure                 As String       'The quoted failure text, or "none"
+
+'------------------------------------------------------------------------------
+' VALIDATE THE CASE ID
+'------------------------------------------------------------------------------
+    'Describe the failure for a problem
+        If VBA.Len(FailureText) = 0 Then
+            Failure = "none"
+        Else
+            Failure = Quoted(FailureText)
+        End If
+    'Reject an invalid or undeclared ID, as an outcome would be
+        If Not IsValidId(CaseId) Then
+            AddProblem TestRun, "cleanup of invalid case ID " & Quoted(CaseId) & _
+                ", failure " & Failure
+            Exit Sub
+        ElseIf Not IsDeclared(TestRun, CaseId) Then
+            AddProblem TestRun, "cleanup of case " & CaseId & ", which is not declared," & _
+                " failure " & Failure
+            Exit Sub
+        End If
 
 '------------------------------------------------------------------------------
 ' RECORD THE CLEANUP FAILURE
