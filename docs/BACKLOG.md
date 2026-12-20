@@ -15,8 +15,9 @@ created GitHub issues, scheduled commitments, or implemented features.
 ## 🧩 Delivered setup work
 
 Every issue in this table is closed: v0.1.0 delivered them, apart from #13,
-which v0.2.0 delivered. The milestone `v0.2.0 - Prototype setup` now brings
-the [prototype](../prototype/README.md) into line before the calculation work.
+which v0.2.0 delivered. The milestone `v0.2.0 - Prototype setup` brought
+the [prototype](../prototype/README.md) into line before the calculation work
+([readiness report](SETUP_READINESS.md#v020)).
 
 | Work | Issue | Deliverable required before calculation work |
 | --- | --- | --- |
