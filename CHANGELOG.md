@@ -49,6 +49,8 @@ candidate for the tag `v0.2.0`. #203 certifies it, and the
   procedure says how a new target reaches `main`.
 - The page badges show the stage *Prototype setup* (#209), and so does the
   About description (#211).
+- The About description names an unvalidated prototype engine instead of
+  none (#203).
 - Repository integrity runs on every pull request, whatever its base, so a PR
   stacked on another task branch gets the required check; pushes still run it
   on `main` and `release/**` only (#213).
