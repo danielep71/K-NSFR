@@ -136,7 +136,7 @@ Admitted core and API modules live in `src/core/` and `src/api/`
 | [NSFR benchmark prototype](prototype/README.md) | My prototype, stored with its behavior as delivered and not admitted (ADR-011) |
 | [Documentation style](docs/WRITING_STYLE.md) | Consistent glyphs, badges, navigation and evidence wording |
 | [Governance](docs/GOVERNANCE.md) | Issues, labels, branches and integration |
-| [Release procedure](docs/RELEASE.md) · [Changelog](CHANGELOG.md) · [Setup readiness](docs/SETUP_READINESS.md) | Versions, release candidate, tag, rollback, milestone closure, what each version adds, and the v0.1.0 readiness report |
+| [Release procedure](docs/RELEASE.md) · [Changelog](CHANGELOG.md) · [Setup readiness](docs/SETUP_READINESS.md) | Versions, release candidate, tag, rollback, milestone closure, what each version adds, and the readiness reports of v0.1.0 and v0.2.0 |
 | [Repository settings](docs/REPOSITORY_SETTINGS.md) · [Settings evidence](docs/REPOSITORY_SETTINGS_EVIDENCE.md) | Non-default settings and their dated read-back |
 | [License](LICENSE) · [Distribution](docs/LICENSING.md) · [Third-party notices](docs/licenses/THIRD_PARTY_NOTICES.txt) · [Provenance](docs/PROVENANCE.md) · [File audit](docs/FILE_AUDIT.md) · [Documentation audit](docs/DOC_AUDIT.md) | MPL-2.0 selection, rights, attributions, provenance inventory, and the audits of every tracked file and of the documentation |
 | [Synthetic data](docs/DATA_POLICY.md) · [Security](SECURITY.md) | Data boundaries and private vulnerability reporting |
