@@ -160,6 +160,9 @@ compliance.
   host at `ca1be29`. Their fixture record is committed, and both fixtures are
   `executed`, with that run in `execution.runs`; `make_fixture.py` keeps
   the recorded runs of `FX-0002` (#138).
+- In Excel, at `88cb890`, the bank workbook import opened, read and closed a
+  closed workbook, and read a workbook already open with unsaved changes
+  and left it open and unchanged (#227).
 
 <a id="v010"></a>
 
