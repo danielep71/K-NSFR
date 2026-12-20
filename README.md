@@ -53,7 +53,7 @@ must be approved before any numerical implementation.
 | Calculation | No validated calculation. The benchmark [prototype](prototype/README.md)'s VBA modules are in `src/core/`, `src/api/` and `src/host/` (#137); they ran both registered fixtures, `FX-0001` and `FX-0002`, on the supported host at `ca1be29` ([record](tests/evidence/fixtures/ca1be29217e02d0fe3f875a593648332535ba120.json), #138), but both fixtures are drafts I have not reviewed |
 | Tests | A neutral VBA [test harness](tests/README.md) with its self-test; it passed in Excel with three PASS [host evidence records](tests/evidence/README.md) |
 | Regulatory profiles | None executable or validated; EU CRR standard is a planned target |
-| Workbook host | Windows 11 / Microsoft 365 desktop Excel / 64-bit VBA7 is the declared target; a macro-free [workbook template](docs/INSTALLATION.md#template-and-synchronization) and the module that synchronizes its VBA with `src/` exist; no engine exists yet |
+| Workbook host | Windows 11 / Microsoft 365 desktop Excel / 64-bit VBA7 is the declared target; a macro-free [workbook template](docs/INSTALLATION.md#template-and-synchronization) and the module that synchronizes its VBA with `src/` exist; the host modules in `src/host/` import a bank workbook and run the prototype's calculation (#137), with no validated result |
 | Data | Synthetic-only policy; no production or client data |
 
 <a id="scope"></a>
