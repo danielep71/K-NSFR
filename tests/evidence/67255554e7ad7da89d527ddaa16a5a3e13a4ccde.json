@@ -1,0 +1,35 @@
+{
+    "schema":  "k-nsfr-host-evidence/1",
+    "candidate_sha":  "67255554e7ad7da89d527ddaa16a5a3e13a4ccde",
+    "recorded_on":  "2026-12-26",
+    "worktree_clean":  true,
+    "host":  {
+                 "os":  "Windows 11 Enterprise 25H2, OS build 26200.10251",
+                 "excel":  "Microsoft 365 Apps (O365ProPlusRetail), Version 16.0 (Build 20625.20254 Click-to-Run)",
+                 "bitness":  "64-bit"
+             },
+    "fingerprints":  {
+                         ".gitattributes":  "530cf7db7268b04c5251472af8b6d2d6d79d2d6db8fcfda276711776080bd523",
+                         "tests/core/Test_NSFR_Harness.bas":  "b346c592d8643cb7a91af80815ba9d56aa792335065f8760b10a3706850913f1",
+                         "tests/core/Test_NSFR_HarnessSelfTest.bas":  "d202d5f7a2b7efdb32ab4b38d9eeaf709fa9ddc0bd1d074c8e4c2530cf28366d"
+                     },
+    "steps":  {
+                  "import":  "PASS",
+                  "compile":  "PASS",
+                  "run":  "PASS",
+                  "cleanup":  "PASS"
+              },
+    "result":  "PASS",
+    "output":  [
+                   "SUITE HARNESS-SELF-TEST",
+                   "H-001 PASS",
+                   "H-002 PASS",
+                   "H-003 PASS",
+                   "H-004 PASS",
+                   "H-005 PASS",
+                   "H-006 PASS",
+                   "H-007 PASS",
+                   "COUNTS declared=7 executed=7 passed=7 failed=0 skipped=0 missing=0 undeclared=0 cleanup_failed=0 problems=0",
+                   "RESULT PASS"
+               ]
+}
