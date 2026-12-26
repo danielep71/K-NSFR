@@ -18,7 +18,7 @@ changed since.
 Tracking: #203. The exact candidate, its runs and my review are recorded in
 #203 and in the release PR, as the
 [release procedure](RELEASE.md#release-candidate) requires. The report is a
-snapshot of the v0.2.0 candidate, dated 2026-12-20 in the
+snapshot of the v0.2.0 candidate, dated 2026-12-26 in the
 [changelog](../CHANGELOG.md#v020).
 
 > [!IMPORTANT]

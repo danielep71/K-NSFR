@@ -19,7 +19,7 @@ Nothing yet.
 
 <a id="v020"></a>
 
-## 🏷️ 0.2.0, prototype setup — 2026-12-20
+## 🏷️ 0.2.0, prototype setup — 2026-12-26
 
 The milestone `v0.2.0 - Prototype setup`, on `release/0.2.0`: the
 candidate for the tag `v0.2.0`. #203 certifies it, and the
@@ -80,10 +80,12 @@ candidate for the tag `v0.2.0`. #203 certifies it, and the
   6.0.12.20261122, XlsxWriter 3.3.4 and mypy's runtime dependency librt
   0.17.0 (#243).
 - XlsxWriter 3.3.5 (#258).
+- types-PyYAML 6.0.12.20261206 (#268).
 - `actions/create-github-app-token` 3.4.0 in the traffic workflow (#220).
 - The CodeQL action 4.39.5 and `actions/setup-node` 7.2.0 in the workflows
   (#242).
 - The CodeQL action 4.39.6 in the workflows (#257).
+- The CodeQL action 4.39.7 in the workflows (#267).
 
 <a id="nsfr-foundations-020"></a>
 
