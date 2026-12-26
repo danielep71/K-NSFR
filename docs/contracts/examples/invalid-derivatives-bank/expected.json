@@ -1,0 +1,64 @@
+{
+  "diagnostics": [
+    {
+      "code": "NSFR-E001",
+      "field": "source",
+      "record_id": "C 81.00 r0030 c0010"
+    },
+    {
+      "code": "NSFR-E002",
+      "field": "value",
+      "record_id": "C 80.00 r0040 c0010"
+    },
+    {
+      "code": "NSFR-E002",
+      "field": "row",
+      "record_id": "C 80.00 r40 c0010"
+    },
+    {
+      "code": "NSFR-E002",
+      "field": "value",
+      "record_id": "C 81.00 r0030 c0010"
+    },
+    {
+      "code": "NSFR-E002",
+      "field": "bank_rel_tolerance",
+      "record_id": "run"
+    },
+    {
+      "code": "NSFR-E003",
+      "field": "column",
+      "record_id": "C 80.00 r0040 c0010"
+    },
+    {
+      "code": "NSFR-E003",
+      "field": "netting_set_id",
+      "record_id": "d-001"
+    },
+    {
+      "code": "NSFR-E005",
+      "field": "variation_margin_received",
+      "record_id": "d-003"
+    },
+    {
+      "code": "NSFR-E007",
+      "field": "currency",
+      "record_id": "d-002"
+    },
+    {
+      "code": "NSFR-E011",
+      "field": "bank_amount_unit",
+      "record_id": "run"
+    },
+    {
+      "code": "NSFR-E012",
+      "field": "template",
+      "record_id": "C 82.00 r0010 c0010"
+    },
+    {
+      "code": "NSFR-E018",
+      "field": "negative_fair_value",
+      "record_id": "d-001"
+    }
+  ]
+}

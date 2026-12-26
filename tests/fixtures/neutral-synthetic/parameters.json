@@ -5,12 +5,39 @@
   "register_version": 1,
   "effective_from": "2026-06-30",
   "review_status": "synthetic",
-  "factors": [
-    {"classification": "428k", "factor": "0", "source_id": "synthetic", "locator": "none"},
-    {"classification": "428l", "factor": "0.5", "source_id": "synthetic", "locator": "none"},
-    {"classification": "428o", "factor": "1", "source_id": "synthetic", "locator": "none"},
-    {"classification": "428ah", "factor": "0.25", "source_id": "synthetic", "locator": "none"},
-    {"classification": "428r", "factor": "0.2", "source_id": "synthetic", "locator": "none"},
-    {"classification": "428s", "factor": "0.75", "source_id": "synthetic", "locator": "none"}
+  "bands": {"months": [6, 12], "source_id": "synthetic", "locator": "none"},
+  "categories": [
+    {"category": "SYN-OWN", "side": "asf", "description": "Synthetic own funds", "template": "C 81.00",
+     "bucket_rule": "FIXED3", "undated_bucket": "", "rows": ["SYN-A1", "SYN-A1", "SYN-A1"],
+     "source_id": "synthetic", "locator": "none"},
+    {"category": "SYN-TERM", "side": "asf", "description": "Synthetic dated funding", "template": "C 81.00",
+     "bucket_rule": "MATURITY", "undated_bucket": "", "rows": ["SYN-A2", "SYN-A2", "SYN-A2"],
+     "source_id": "synthetic", "locator": "none"},
+    {"category": "SYN-SHORT", "side": "asf", "description": "Synthetic short-term funding", "template": "C 81.00",
+     "bucket_rule": "MATURITY", "undated_bucket": "", "rows": ["SYN-A2", "SYN-A2", "SYN-A2"],
+     "source_id": "synthetic", "locator": "none"},
+    {"category": "SYN-ENC", "side": "rsf", "description": "Synthetic encumberable asset", "template": "C 80.00",
+     "bucket_rule": "MATURITY", "undated_bucket": "", "rows": ["SYN-R1", "SYN-R2", "SYN-R3"],
+     "source_id": "synthetic", "locator": "none"},
+    {"category": "SYN-SFT", "side": "rsf", "description": "Synthetic short-term transaction", "template": "C 80.00",
+     "bucket_rule": "MATURITY", "undated_bucket": "", "rows": ["SYN-R4", "SYN-R4", "SYN-R4"],
+     "source_id": "synthetic", "locator": "none"},
+    {"category": "SYN-OFF", "side": "rsf", "description": "Synthetic off-balance-sheet item", "template": "C 80.00",
+     "bucket_rule": "MATURITY", "undated_bucket": "ge_1y", "rows": ["SYN-R5", "SYN-R5", "SYN-R5"],
+     "source_id": "synthetic", "locator": "none"}
+  ],
+  "rows": [
+    {"template": "C 81.00", "row_id": "SYN-A1", "factors": {"ge_1y": "1"}, "source_id": "synthetic", "locator": "none"},
+    {"template": "C 81.00", "row_id": "SYN-A2", "factors": {"lt_6m": "0", "6m_1y": "0.25", "ge_1y": "0.5"},
+     "source_id": "synthetic", "locator": "none"},
+    {"template": "C 80.00", "row_id": "SYN-R1", "factors": {"lt_6m": "0.05", "6m_1y": "0.1", "ge_1y": "0.15"},
+     "source_id": "synthetic", "locator": "none"},
+    {"template": "C 80.00", "row_id": "SYN-R2", "factors": {"lt_6m": "0.2", "6m_1y": "0.2", "ge_1y": "0.25"},
+     "source_id": "synthetic", "locator": "none"},
+    {"template": "C 80.00", "row_id": "SYN-R3", "factors": {"lt_6m": "1", "6m_1y": "1", "ge_1y": "1"},
+     "source_id": "synthetic", "locator": "none"},
+    {"template": "C 80.00", "row_id": "SYN-R4", "factors": {"lt_6m": "0.75", "6m_1y": "0.8"},
+     "source_id": "synthetic", "locator": "none"},
+    {"template": "C 80.00", "row_id": "SYN-R5", "factors": {"ge_1y": "0.2"}, "source_id": "synthetic", "locator": "none"}
   ]
 }

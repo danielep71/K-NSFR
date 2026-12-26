@@ -17,12 +17,17 @@ import argparse
 import calendar
 import datetime as dt
 import json
+from decimal import Decimal, getcontext
+from fractions import Fraction
 from pathlib import Path
 from typing import Any
 
+getcontext().prec = 60  # every sum and product of the demo is exact at this precision
 HERE = Path(__file__).resolve().parent
-TABLES = json.loads((HERE / "regulatory-tables.json").read_text())
-DEMO = json.loads((HERE / "demo-positions.json").read_text())
+TABLES = json.loads((HERE / "regulatory-tables.json").read_text(), parse_float=Decimal)
+DEMO = json.loads((HERE / "demo-positions.json").read_text(), parse_float=Decimal)
+ZERO = Decimal(0)
+RATIO_PLACES = 6
 
 BUCKETS = ["<6M", "6M-1Y", ">=1Y", "HQLA"]
 LETTERS = "123H"
@@ -45,6 +50,32 @@ def maturity_bucket(rd: dt.date, mat: dt.date) -> int:
     if mat < add_months(rd, 12):
         return 1
     return 2
+
+
+def ratio(numerator: Decimal, denominator: Decimal) -> Decimal:
+    """The exact quotient rounded once, half-even, to six decimals (ADR-010)."""
+    scaled = Fraction(numerator) / Fraction(denominator) * 10 ** RATIO_PLACES
+    whole, rest = divmod(scaled.numerator, scaled.denominator)
+    if 2 * rest > scaled.denominator or (2 * rest == scaled.denominator and whole % 2 == 1):
+        whole += 1
+    return Decimal(whole).scaleb(-RATIO_PLACES)
+
+
+def number(value: Any) -> Decimal:
+    """A JSON number or a blank setting as a Decimal; a blank tolerance is an exact comparison."""
+    return ZERO if value is None else Decimal(value)
+
+
+def total(values: Any) -> Decimal:
+    """The exact sum of Decimals, a Decimal 0 when there are none."""
+    return sum(values, ZERO)
+
+
+def plain(value: Any) -> Any:
+    """A Decimal for JSON: the float with the same shortest digits (every demo figure has at most 15)."""
+    if isinstance(value, Decimal):
+        return float(value)
+    raise TypeError(type(value))
 
 
 def iso(text: str) -> dt.date | None:
@@ -71,7 +102,7 @@ class Tables:
 # Engine
 # --------------------------------------------------------------------------
 Key = tuple[str, str]
-Grid = dict[Key, list[float]]
+Grid = dict[Key, list[Decimal]]
 
 
 def whatif_cells(t: Tables) -> list[str]:
@@ -80,7 +111,7 @@ def whatif_cells(t: Tables) -> list[str]:
     for r in t.rows:
         reg, app = r["regulatory"], t.applied[(r["template"], r["id"])]
         for b in range(4):
-            if reg[b] is not None and app[b] is not None and abs(reg[b] - app[b]) > 1e-12:
+            if reg[b] is not None and app[b] is not None and reg[b] != app[b]:
                 out.append(f"{r['template']} {r['id']} {BUCKETS[b]}")
     return out
 
@@ -122,8 +153,8 @@ def classify(t: Tables, rd: dt.date, c: dict[str, Any], mat: str, enc: str, over
     return key, b
 
 
-def book(t: Tables, amounts: Grid, sf: Grid, c: dict[str, Any], key: Key, b: int, amount: float,
-         f: float) -> None:
+def book(t: Tables, amounts: Grid, sf: Grid, c: dict[str, Any], key: Key, b: int, amount: Decimal,
+         f: Decimal) -> None:
     """Add a position to its row and, where the bucket exists, to its memo row."""
     amounts[key][b] += amount
     sf[key][b] += amount * f
@@ -136,12 +167,12 @@ def book(t: Tables, amounts: Grid, sf: Grid, c: dict[str, Any], key: Key, b: int
                 sf[mkey][b] += amount * f
 
 
-def book_derivatives(t: Tables, drv: dict[str, float], amounts: Grid, sf: Grid) -> tuple[float, float]:
+def book_derivatives(t: Tables, drv: dict[str, Decimal], amounts: Grid, sf: Grid) -> tuple[Decimal, Decimal]:
     """Net the derivatives [Art. 428d, 428s(2), 428ah(2), 428k(3)(a)]."""
-    da = max(0.0, drv["DRV_FV_ASSET"] - drv["DRV_VM_RECEIVED"])
-    dl = max(0.0, drv["DRV_FV_LIAB"] - drv["DRV_VM_POSTED"])
-    for key, amt in ((("C 80.00", "1.7.1"), drv["DRV_FV_LIAB"]), (("C 80.00", "1.7.2"), max(0.0, da - dl)),
-                     (("C 81.00", "2.7"), max(0.0, dl - da))):
+    da = max(ZERO, drv["DRV_FV_ASSET"] - drv["DRV_VM_RECEIVED"])
+    dl = max(ZERO, drv["DRV_FV_LIAB"] - drv["DRV_VM_POSTED"])
+    for key, amt in ((("C 80.00", "1.7.1"), drv["DRV_FV_LIAB"]), (("C 80.00", "1.7.2"), max(ZERO, da - dl)),
+                     (("C 81.00", "2.7"), max(ZERO, dl - da))):
         if amt:
             amounts[key][0] += amt
             sf[key][0] += amt * t.applied[key][0]
@@ -165,9 +196,9 @@ def run_engine(t: Tables, params: dict[str, Any], positions: list[list[Any]]) ->
     assert rd is not None
     errors: list[str] = []
     whatif = whatif_cells(t)
-    amounts: Grid = {(r["template"], r["id"]): [0.0] * 4 for r in t.rows}
-    sf: Grid = {(r["template"], r["id"]): [0.0] * 4 for r in t.rows}
-    drv = {"DRV_FV_ASSET": 0.0, "DRV_FV_LIAB": 0.0, "DRV_VM_RECEIVED": 0.0, "DRV_VM_POSTED": 0.0}
+    amounts: Grid = {(r["template"], r["id"]): [ZERO] * 4 for r in t.rows}
+    sf: Grid = {(r["template"], r["id"]): [ZERO] * 4 for r in t.rows}
+    drv = {"DRV_FV_ASSET": ZERO, "DRV_FV_LIAB": ZERO, "DRV_VM_RECEIVED": ZERO, "DRV_VM_POSTED": ZERO}
     calc: list[dict[str, Any]] = []
     seen: set[str] = set()
     for pid, _desc, catcode, amount, _ccy, mat, enc, override, fovr, _c in positions:
@@ -199,9 +230,9 @@ def run_engine(t: Tables, params: dict[str, Any], positions: list[list[Any]]) ->
     rows_out: dict[str, dict[str, Any]] = {}
     for r in t.rows:
         key = (r["template"], r["id"])
-        rows_out[f"{r['template']}|{r['row']}"] = {"amounts": amounts[key], "sf": sum(sf[key]),
+        rows_out[f"{r['template']}|{r['row']}"] = {"amounts": amounts[key], "sf": total(sf[key]),
                                                   "sf_buckets": sf[key]}
-    summary = summarise(t, {k: (sum(v["amounts"]), v["sf"]) for k, v in rows_out.items()})
+    summary = summarise(t, {k: (total(v["amounts"]), v["sf"]) for k, v in rows_out.items()})
     status = "VALID" if not errors else f"INVALID: {len(errors)} position error(s)"
     if not errors and summary["RSF"] <= 0:
         status = "INVALID: RSF is zero"
@@ -210,18 +241,18 @@ def run_engine(t: Tables, params: dict[str, Any], positions: list[list[Any]]) ->
             "derivatives": {"assets": da, "liabilities": dl}}
 
 
-def summarise(t: Tables, row_totals: dict[str, tuple[float, float]]) -> dict[str, Any]:
+def summarise(t: Tables, row_totals: dict[str, tuple[Decimal, Decimal]]) -> dict[str, Any]:
     """C 84.00 lines from per-row (amount, stable funding) keyed 'template|row'."""
     id_key = {f"{r['template']}|{r['id']}": f"{r['template']}|{r['row']}" for r in t.rows}
     lines = {}
     for s in t.summary:
         if s["measure"] == "NSFR":
             continue
-        amt = sum(row_totals[id_key[p]][0] for p in s["plus"]) - sum(row_totals[id_key[m]][0] for m in s["minus"])
-        val = sum(row_totals[id_key[p]][1] for p in s["plus"]) - sum(row_totals[id_key[m]][1] for m in s["minus"])
+        amt = total(row_totals[id_key[p]][0] for p in s["plus"]) - total(row_totals[id_key[m]][0] for m in s["minus"])
+        val = total(row_totals[id_key[p]][1] for p in s["plus"]) - total(row_totals[id_key[m]][1] for m in s["minus"])
         lines[s["row"]] = {"amount": amt, "value": val, "measure": s["measure"]}
     rsf, asf = lines["0010"]["value"], lines["0120"]["value"]
-    return {"lines": lines, "RSF": rsf, "ASF": asf, "NSFR": asf / rsf if rsf > 0 else None}
+    return {"lines": lines, "RSF": rsf, "ASF": asf, "NSFR": ratio(asf, rsf) if rsf > 0 else None}
 
 
 # --------------------------------------------------------------------------
@@ -244,18 +275,18 @@ def demo_bank_cells(t: Tables, eng: dict[str, Any]) -> list[list[Any]]:
     amounts["C 80.00|0820"][2] -= 100_000_000
     amounts["C 80.00|0770"][2] += 100_000_000
     # 2 factor: other assets >=1Y at 50%
-    factors["C 80.00|1030"][2] = 0.5
+    factors["C 80.00|1030"][2] = Decimal("0.5")
     # 4 amount: stable retail deposits <6M
     amounts["C 81.00|0090"][0] += 20_000_000
-    reported: dict[str, float] = {}
+    reported: dict[str, Decimal] = {}
     for r in sorted(t.rows, key=lambda x: -x["id"].count(".")):
         k = f"{r['template']}|{r['row']}"
         if r["kind"] == "AGG":
-            amounts[k] = [sum(amounts[f"{r['template']}|{c}"][b] for c in r["children"]) for b in range(4)]
-            reported[k] = sum(reported[f"{r['template']}|{c}"] for c in r["children"])
+            amounts[k] = [total(amounts[f"{r['template']}|{c}"][b] for c in r["children"]) for b in range(4)]
+            reported[k] = total(reported[f"{r['template']}|{c}"] for c in r["children"])
         else:
             # 5 template: an amount cell without a factor cell takes 0% in the template formula
-            reported[k] = sum(amounts[k][b] * (factors[k][b] or 0.0) for b in range(4))
+            reported[k] = total(amounts[k][b] * (factors[k][b] or ZERO) for b in range(4))
             if k == "C 80.00|1020":  # 3 arithmetic: the bank's own formula omits 10m
                 reported[k] -= 10_000_000
     cells: list[list[Any]] = []
@@ -271,7 +302,7 @@ def demo_bank_cells(t: Tables, eng: dict[str, Any]) -> list[list[Any]]:
                     cells.append([r["template"], r["row"], fcols[b], factors[k][b]])
         if any_amount:
             cells.append([r["template"], r["row"], scol, reported[k]])
-    summ = summarise(t, {k: (sum(amounts[k]), reported[k]) for k in reported})
+    summ = summarise(t, {k: (total(amounts[k]), reported[k]) for k in reported})
     for row, line in summ["lines"].items():
         cells.append(["C 84.00", row, "0010", line["amount"]])
         cells.append(["C 84.00", row, "0020" if line["measure"] == "RSF" else "0030", line["value"]])
@@ -287,77 +318,77 @@ class Recon:
 
     def __init__(self, t: Tables, params: dict[str, Any], bank_cells: list[list[Any]]):
         self.t = t
-        self.scale = params["AmountScale"]
-        self.abs_tol, self.rel_tol = params["AbsTolerance"], params["RelTolerance"]
-        self.f_tol = params["FactorTolerance"]
+        self.scale = number(params["AmountScale"])
+        self.abs_tol, self.rel_tol = number(params["AbsTolerance"]), number(params["RelTolerance"])
+        self.f_tol = number(params["FactorTolerance"])
         self.lines: list[dict[str, Any]] = []
-        self.grid: dict[str, dict[str, float]] = {}
+        self.grid: dict[str, dict[str, Decimal]] = {}
         for tpl, row, col, val in bank_cells:
             self.grid.setdefault(f"{tpl}|{row}", {})[col] = val
         self.g84 = {(row, col): v for (tpl, row, col, v) in bank_cells if tpl == "C 84.00"}
         # Scaled bank amounts, factors as the template applies them, reported SF.
-        self.amt: dict[str, list[float]] = {}
-        self.eff: dict[str, list[float | None]] = {}
-        self.sf: dict[str, float | None] = {}
+        self.amt: dict[str, list[Decimal]] = {}
+        self.eff: dict[str, list[Decimal | None]] = {}
+        self.sf: dict[str, Decimal | None] = {}
         for r in t.rows:
             k = f"{r['template']}|{r['row']}"
             g = self.grid.get(k, {})
             acols, fcols, scol = COLS[r["template"]]
-            self.amt[k] = [g.get(acols[b], 0.0) * self.scale if b < len(acols) else 0.0 for b in range(4)]
-            self.eff[k] = [0.0 if b >= len(acols) or LETTERS[b] not in r["factor_buckets"] else g.get(fcols[b])
+            self.amt[k] = [g.get(acols[b], ZERO) * self.scale if b < len(acols) else ZERO for b in range(4)]
+            self.eff[k] = [ZERO if b >= len(acols) or LETTERS[b] not in r["factor_buckets"] else g.get(fcols[b])
                            for b in range(4)]
             self.sf[k] = g[scol] * self.scale if scol in g else None
-        self.reperf: dict[str, float] = {}
-        self.restat: dict[str, float] = {}
-        self.derived_amt: dict[str, list[float]] = {}
+        self.reperf: dict[str, Decimal] = {}
+        self.restat: dict[str, Decimal] = {}
+        self.derived_amt: dict[str, list[Decimal]] = {}
 
-    def result(self, diff: float, base: float) -> str:
+    def result(self, diff: Decimal, base: Decimal) -> str:
         if abs(diff) <= self.abs_tol or (base != 0 and abs(diff) / abs(base) <= self.rel_tol):
             return "MATCH"
         return "DIFF"
 
-    def add(self, check: str, tpl: str, row: str, col: str, bank: float | None, other: float | None,
-            res: str, impact: float | None = None) -> None:
+    def add(self, check: str, tpl: str, row: str, col: str, bank: Decimal | None, other: Decimal | None,
+            res: str, impact: Decimal | None = None) -> None:
         self.lines.append({"check": check, "template": tpl, "row": row, "column": col, "bank": bank,
                            "other": other, "result": res, "impact": impact})
 
-    def agg_row(self, r: dict[str, Any], k: str) -> float:
+    def agg_row(self, r: dict[str, Any], k: str) -> Decimal:
         """Parent: re-performed and restated sums; amounts against the children's."""
         acols = COLS[r["template"]][0]
         kids = [f"{r['template']}|{c}" for c in r["children"]]
-        self.reperf[k] = sum(self.reperf[c] for c in kids)
-        self.restat[k] = sum(self.restat[c] for c in kids)
+        self.reperf[k] = total(self.reperf[c] for c in kids)
+        self.restat[k] = total(self.restat[c] for c in kids)
         # A parent without a cell in a bucket carries its children's amounts
         # upwards (C 80.00 row 1.7 has no HQLA cell, its child 1.7.3 has one).
         for b in range(4):
-            exp = sum(self.derived_amt[c][b] for c in kids)
+            exp = total(self.derived_amt[c][b] for c in kids)
             if b >= len(acols) or acols[b] not in self.grid.get(k, {}):
                 self.derived_amt[k][b] = exp
             else:
                 self.add("ARITHMETIC", r["template"], r["row"], acols[b], self.amt[k][b], exp,
                          self.result(exp - self.amt[k][b], self.amt[k][b]))
-        return sum(s if (s := self.sf[c]) is not None else self.reperf[c] for c in kids)
+        return total(s if (s := self.sf[c]) is not None else self.reperf[c] for c in kids)
 
-    def factor_line(self, r: dict[str, Any], b: int, a: float, f: float | None) -> float:
+    def factor_line(self, r: dict[str, Any], b: int, a: Decimal, f: Decimal | None) -> Decimal:
         """FACTOR line of a leaf bucket; returns the factor used for the restatement."""
         acols, fcols, _ = COLS[r["template"]]
         reg = r["regulatory"][b]
         if f is None:
             self.add("FACTOR", r["template"], r["row"], fcols[b], None, reg, "MISSING",
                      a * reg if reg is not None else None)
-            return reg if reg is not None else 0.0
+            return reg if reg is not None else ZERO
         if reg is None:
             self.add("FACTOR", r["template"], r["row"], fcols[b] if b < len(fcols) else "", f, None, "INFO")
             return f
         col = fcols[b] if LETTERS[b] in r["factor_buckets"] else acols[b]
         self.add("FACTOR", r["template"], r["row"], col, f, reg,
                  "MATCH" if abs(f - reg) <= self.f_tol else "DIFF", a * (reg - f))
-        return float(reg)
+        return Decimal(reg)
 
-    def leaf_row(self, r: dict[str, Any], k: str) -> float:
+    def leaf_row(self, r: dict[str, Any], k: str) -> Decimal:
         """Leaf or memo row: factor checks, re-performance and restatement."""
         fcols = COLS[r["template"]][1]
-        total = rtotal = 0.0
+        total = rtotal = ZERO
         for b in range(4):
             a = self.amt[k][b]
             if not a:
@@ -366,11 +397,11 @@ class Recon:
             if r["kind"] == "MEMO":
                 if f is None:  # a memo row's factor feeds C 84.00 (2.3 / 2.4)
                     self.add("FACTOR", r["template"], r["row"], fcols[b], None, None, "MISSING", None)
-                total += a * (f or 0.0)
-                rtotal += a * (f or 0.0)
+                total += a * (f or ZERO)
+                rtotal += a * (f or ZERO)
             else:
                 rtotal += a * self.factor_line(r, b, a, f)
-                total += a * (f or 0.0)
+                total += a * (f or ZERO)
         self.reperf[k] = total
         self.restat[k] = rtotal
         return total
@@ -393,7 +424,7 @@ class Recon:
         rows_rep = {}
         for r in self.t.rows:
             k = f"{r['template']}|{r['row']}"
-            rows_rep[k] = (sum(self.derived_amt[k]), s if (s := self.sf[k]) is not None else self.reperf[k])
+            rows_rep[k] = (total(self.derived_amt[k]), s if (s := self.sf[k]) is not None else self.reperf[k])
         derived = summarise(self.t, rows_rep)
         for row, line in derived["lines"].items():
             col = "0020" if line["measure"] == "RSF" else "0030"
@@ -410,11 +441,11 @@ class Recon:
         g84, scale = self.g84, self.scale
         rep_rsf = g84[("0010", "0020")] * scale if ("0010", "0020") in g84 else self.sf["C 80.00|0010"]
         rep_asf = g84[("0120", "0030")] * scale if ("0120", "0030") in g84 else self.sf["C 81.00|0010"]
-        rep_nsfr = g84.get(("0220", "0040"), rep_asf / rep_rsf if rep_asf is not None and rep_rsf else None)
+        rep_nsfr = g84.get(("0220", "0040"), ratio(rep_asf, rep_rsf) if rep_asf is not None and rep_rsf else None)
         rp_rsf, rp_asf = self.reperf["C 80.00|0010"], self.reperf["C 81.00|0010"]
         rs_rsf, rs_asf = self.restat["C 80.00|0010"], self.restat["C 81.00|0010"]
-        return {"reported": (rep_asf, rep_rsf, rep_nsfr), "reperformed": (rp_asf, rp_rsf, rp_asf / rp_rsf),
-                "restated": (rs_asf, rs_rsf, rs_asf / rs_rsf)}
+        return {"reported": (rep_asf, rep_rsf, rep_nsfr), "reperformed": (rp_asf, rp_rsf, ratio(rp_asf, rp_rsf)),
+                "restated": (rs_asf, rs_rsf, ratio(rs_asf, rs_rsf))}
 
     def benchmark(self, eng: dict[str, Any]) -> None:
         for r in self.t.rows:
@@ -425,7 +456,7 @@ class Recon:
                 if LETTERS[b] in r["amount_buckets"] and (self.amt[k][b] or e["amounts"][b]):
                     self.add("AMOUNT", r["template"], r["row"], acols[b], self.amt[k][b], e["amounts"][b],
                              self.result(e["amounts"][b] - self.amt[k][b], self.amt[k][b]))
-            bsf = s if (s := self.sf[k]) is not None else 0.0
+            bsf = s if (s := self.sf[k]) is not None else ZERO
             if bsf or e["sf"]:
                 self.add("STABLE FUNDING", r["template"], r["row"], scol, bsf, e["sf"],
                          self.result(e["sf"] - bsf, bsf))
@@ -470,7 +501,7 @@ def main() -> None:
         (HERE / "demo-bank-cells.json").write_text(json.dumps(
             {"description": "Bank figures of the demo: the benchmark's results with the perturbations listed in "
                             "demo-positions.json. Generated by nsfr_reference.py --write.",
-             "columns": ["Template", "Row", "Column", "Value"], "cells": bank}, indent=1) + "\n")
+             "columns": ["Template", "Row", "Column", "Value"], "cells": bank}, indent=1, default=plain) + "\n")
         exp = {"status": eng["status"], "run_class": eng["run_class"],
                "ASF": s["ASF"], "RSF": s["RSF"], "NSFR": s["NSFR"],
                "summary": {k: [v["amount"], v["value"]] for k, v in s["lines"].items()},
@@ -478,7 +509,7 @@ def main() -> None:
                "row_amounts": {k: v["amounts"] for k, v in eng["rows"].items()},
                "positions": {c["id"]: [c["bucket"], c["row"], c["factor"], c["sf"]] for c in eng["calc"]},
                "headline": rec["headline"], "counts": rec["counts"]}
-        (HERE / "demo.expected.json").write_text(json.dumps(exp, indent=1) + "\n")
+        (HERE / "demo.expected.json").write_text(json.dumps(exp, indent=1, default=plain) + "\n")
         print("written")
 
 

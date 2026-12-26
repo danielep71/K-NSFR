@@ -4,7 +4,7 @@
 
 **K-NSFR** · [Overview](../README.md) · [Documentation](../README.md#documentation) · [Governance](GOVERNANCE.md)
 
-[![Stage](https://img.shields.io/badge/Stage-Repository_setup-BF8700?style=flat-square)](../README.md#status)
+[![Stage](https://img.shields.io/badge/Stage-Prototype_setup-BF8700?style=flat-square)](../README.md#status)
 
 K-NSFR uses a 20-label catalogue and the issue-triage rules defined below.
 Names, colors and descriptions are versioned in [.github/labels.json](../.github/labels.json):
@@ -15,7 +15,7 @@ one `labels` list (schema version 2), with no profile or domain overlays.
 ## 🏷️ Issues
 
 Use the Bug report, Enhancement or Documentation form. Each issue is assigned
-to danielep71, has exactly one priority, a valid `YYYY-MM-DD` start date and
+to me (danielep71), has exactly one priority, a valid `YYYY-MM-DD` start date and
 target end date in Europe/Rome, and belongs to an open milestone for the active
 release selected during triage. The start date is the day the work starts or
 is planned to start, and it is not after the target end date. Both appear in
@@ -23,10 +23,11 @@ the issue's Planning section (`- Start date: …` and `- Target end date: …`) 
 in the issue form's fields. The target end date must be earlier than the milestone's due
 date, so every milestone carries a due date; triage reads the calendar date of
 the milestone's `due_on` and reports a milestone without one rather than
-guessing it. The active milestone is `v0.1.0 - Repo setup`. Issues for the next
-release may already be planned in its milestone, `v0.2.0 - Prototype Setup`,
-before its release branch exists; triage accepts exactly these two
-(`ACTIVE_MILESTONES` in `tools/check_issues.py`). Update the list when a release
+guessing it. The active milestone is `v0.2.0 - Prototype setup`; v0.1.0 was
+tagged on 2026-11-10 (#22). Issues for the next release may already be planned
+in its milestone, `v0.3.0`, once I create it and before its release branch
+exists; triage accepts exactly these two (`ACTIVE_MILESTONES` in
+`tools/check_issues.py`). Update the list when a release
 branch becomes active or a further release is planned. Never assign a closed
 milestone as a fallback. Forms default bugs to P2 and enhancements/documentation to P3.
 
@@ -145,8 +146,15 @@ dependencies, start date or target end date field, or when blank issues are enab
 
 ## ✅ Local validation
 
-Install the [portable toolchain](../tools/README.md#running-the-checks), then
-run all gates from a clean, committed checkout:
+Install the [portable toolchain](../tools/README.md#running-the-checks). While
+you iterate, run what covers the files you change: their tests
+(`python tools/test_<name>.py`), `ruff check` and `mypy` on them, or the
+checker of a changed document, such as `python tools/check_content.py`. The
+required Repository integrity check runs every gate on the PR and gates the
+merge, so a red run costs at most one more round (#217).
+
+Run all gates from a clean, committed checkout after resolving a conflict in
+code (not in documentation), and before a release tag:
 
 ```sh
 python tools/check.py --ci
@@ -161,13 +169,15 @@ record that SHA alongside the PR head. Push runs test the integrated commit.
 ## ⚙️ Repository configuration
 
 The label manifest, synchronization and drift workflows are versioned in this
-repository. Issue forms and triage tooling target K-NSFR.
+repository, with the issue forms and the triage tooling.
 
-Repository integrity runs the local checks above on pull requests and pushes
-into main and release/**. Dependabot proposes grouped GitHub Actions updates and grouped
-updates to the hash-locked Python tools in `tools/` to `release/0.1.0` weekly on Mondays at
-05:00 Europe/Rome, with ci/P3 labels and danielep71 assigned.
-Dependabot reads this configuration from `main`. The Actions entry's
+Repository integrity runs the local checks above on every pull request,
+whatever its base, and on pushes to main and release/**. Dependabot proposes grouped GitHub Actions updates and grouped
+updates to the hash-locked Python tools in `tools/` to `release/0.2.0` weekly on Mondays at
+05:00 Europe/Rome, with the ci and P3 labels and me assigned.
+Dependabot reads this configuration from `main`, so a new target takes effect
+only once it reaches `main`: #204 brought `release/0.2.0` there on 2026-11-12
+(#202). The Actions entry's
 activation is evidenced in #6. The Python entry reached `main` with #107 on
 2026-11-03, when Dependabot read the configuration and built the `/tools`
 dependency graph; its first Python update, #109, was integrated into `main` by
@@ -206,10 +216,11 @@ setup, renewal and recovery. The workflow builds and tests nothing.
 | Branch | Role | Changes |
 | --- | --- | --- |
 | `main` | Stable default branch and integration record | Receives a reviewed release PR by a merge commit. |
-| `release/0.1.0` | Development and release candidate for milestone v0.1.0 | Receives task PRs by squash and the subsequent `main` synchronization by merge commit. |
-| Task branches | One bounded issue or related change | Start from the current release branch and target `release/0.1.0`. |
+| `release/0.2.0` | Development and release candidate for milestone v0.2.0 | Receives task PRs by squash and the subsequent `main` synchronization by merge commit. |
+| `release/0.1.0` | The v0.1.0 release branch, tagged `v0.1.0` | Kept, protected; receives no further task PR. |
+| Task branches | One bounded issue or related change | Start from the current release branch and target `release/0.2.0`. |
 
-Use the release branch as the default development target while v0.1.0 is in
+Use the release branch as the default development target while v0.2.0 is in
 progress. Link the task PR to its issue and name the exact candidate head SHA
 in its evidence. Milestones belong to issues; leave PR milestones empty. Record
 checks, tests and any manual validation against that candidate commit. Refresh
@@ -220,7 +231,7 @@ review.
 
 For a task PR, review the diff, resolve review threads and wait for the required
 Repository integrity check on the current head. I make the integration
-decision and squash the task PR into `release/0.1.0`. The squash commit
+decision and squash the task PR into `release/0.2.0`. The squash commit
 subject is the PR title in the [commit convention](../CONTRIBUTING.md#commit-messages)
 ending with the PR number, for example `docs: define review evidence (#<PR>)`.
 Its body says what changed and why, what was validated on the final head and
@@ -232,14 +243,14 @@ PR. Close the linked issue only after its criteria and evidence are complete on
 the integrated release branch, as [closing issues](#closing-issues) describes. Review dependent
 issues and their blocked labels then.
 
-For release integration, open a PR from `release/0.1.0` into `main`. Record the
+For release integration, open a PR from `release/0.2.0` into `main`. Record the
 candidate head and validation, resolve discussions, obtain my explicit
 integration decision, and wait for the required check at the current head.
 Pause task merges into the release branch after selecting the candidate until
 the release PR has merged and `main` has been synchronized back. If a task merge
 or new commit intervenes, select a new candidate and repeat the review and
 validation. Merge the release PR into `main` with a merge commit, preserving
-ancestry. Then open a `main` to `release/0.1.0` PR and merge it with a merge
+ancestry. Then open a `main` to `release/0.2.0` PR and merge it with a merge
 commit; resume task merges only when synchronization completes. Never force push
 or delete protected branches. Release tags, publication and version claims
 follow the [release procedure](RELEASE.md) (#19).
@@ -272,11 +283,15 @@ is edited in place, so a link to it later describes another commit.
 
 The bot does not review PRs authored by bots such as Dependabot. For those, my
 review of the final diff and head SHA is the only review; do not claim
-automated coverage that did not run. A `main` to `release/0.1.0`
-synchronization PR whose diff is empty changes no file: it needs the required
-check only. Confirm that `git diff` between the two branches is empty and
-record that and the check result in the PR. A synchronization PR that changes
-any file is reviewed like any other PR. If review fails or is unavailable,
+automated coverage that did not run. A `main` to release-branch
+synchronization PR needs no new automated review when its head is the
+integration merge commit, its diff against the release branch is empty, and
+the integration's final-head review covered the same tree. Confirm that
+`git diff` between the two branches is empty, and record that, the required
+check's result and the review that covers the tree: the integration PR and
+its reviewed head. The required check still runs. A synchronization PR that
+changes any file, or whose head is another commit, such as a branch that
+merges the release branch in (#208), is reviewed like any other PR (#214). If review fails or is unavailable,
 leave the PR open and record the blocker.
 
 <a id="closing-issues"></a>
@@ -326,8 +341,8 @@ updates/deletion, and `traffic-history` from deletion or history rewrite.
 I set GitHub Actions to require full SHA pins and to give the default
 workflow token read access; both were verified by their effect on 2026-11-09
 (#15; see the [settings evidence](REPOSITORY_SETTINGS_EVIDENCE.md#actions-and-security)).
-Dependabot targets `release/0.1.0` from the configuration installed on
-`main`; activation was verified in #6. The rulesets above were read back
+Dependabot targets `release/0.2.0` from the configuration installed on
+`main` by #204; activation was verified in #6. The rulesets above were read back
 through the API on 2026-10-29 and 2026-11-09, and their enforcement was
 demonstrated on #172 (#15; [enforcement](REPOSITORY_SETTINGS_EVIDENCE.md#enforcement)). The repository became public on 2026-10-28; the security features enabled for it are recorded, with their
 sources, in [SECURITY.md](../SECURITY.md#security-features). I enabled
@@ -338,14 +353,16 @@ deliberate differences from GitHub's defaults, and the
 [settings evidence record](REPOSITORY_SETTINGS_EVIDENCE.md) holds their dated
 read-back, with ruleset IDs.
 
-Repository integrity runs on every PR into main and release/**, including
+Repository integrity runs on every PR, whatever its base, including
 documentation-only and ancestry-only synchronization PRs, without a path filter.
-It runs the 17 gates that [tooling](../tools/README.md#gates-and-reports)
+It runs on pushes only to main and release/**: a push to a task branch would
+repeat its PR's run of the same head (#213).
+It runs the 18 gates that [tooling](../tools/README.md#gates-and-reports)
 lists: committed Markdown links/fences, YAML syntax and duplicate keys,
 workflow syntax/expressions with a checksum-verified actionlint binary,
 strict Python typing, lint and tests, the label catalogue and issue forms,
 the contracts and numerical fixtures, the VBA static rules, the host evidence
-records, and committed blob whitespace (trailing whitespace outside Markdown and `LICENSE`, final
+records, the workbook template, and committed blob whitespace (trailing whitespace outside Markdown and `LICENSE`, final
 newline and blank lines at end of file). Python and Node.js are selected by
 exact patch version, as the [tool versions](../tools/README.md#tool-versions)
 table records. These portable checks do not run Excel

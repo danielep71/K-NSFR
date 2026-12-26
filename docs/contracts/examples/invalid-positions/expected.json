@@ -51,11 +51,6 @@
       "record_id": "e-007"
     },
     {
-      "code": "NSFR-E010",
-      "field": "classification",
-      "record_id": "e-008"
-    },
-    {
       "code": "NSFR-E011",
       "field": "maturity_date",
       "record_id": "e-009"
@@ -79,6 +74,11 @@
       "code": "NSFR-E016",
       "field": "amount",
       "record_id": "e-014"
+    },
+    {
+      "code": "NSFR-E017",
+      "field": "encumbered",
+      "record_id": "e-008"
     }
   ]
 }

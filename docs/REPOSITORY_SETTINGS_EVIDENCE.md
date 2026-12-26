@@ -4,7 +4,7 @@
 
 **K-NSFR** · [Overview](../README.md) · [Documentation](../README.md#documentation) · [Governance](GOVERNANCE.md)
 
-[![Stage](https://img.shields.io/badge/Stage-Repository_setup-BF8700?style=flat-square)](../README.md#status)
+[![Stage](https://img.shields.io/badge/Stage-Prototype_setup-BF8700?style=flat-square)](../README.md#status)
 
 This record holds the dated, repository-specific observations that the portable
 [non-default settings reference](REPOSITORY_SETTINGS.md) leaves out.
@@ -41,7 +41,7 @@ row says otherwise. Every row is **verified**.
 
 | Setting | Observed value | Interpretation |
 | --- | --- | --- |
-| Visibility / default branch | Public / `main` | Development targets `release/0.1.0`, not `main`. |
+| Visibility / default branch | Public / `main` | Development targets the active release branch, not `main`: `release/0.1.0` at this read-back, `release/0.2.0` since 2026-11-10. |
 | Issues / Wiki | Enabled / enabled | The wiki is a separate repository, which I publish. |
 | Projects / Discussions | Disabled / disabled | Repository feature flags only. |
 | Merge methods | Merge, squash and rebase enabled | The rulesets below restrict each protected branch further. |
@@ -51,7 +51,7 @@ row says otherwise. Every row is **verified**.
 | Web commit sign-off | Not required | Separate from reviews and commit signing. |
 | Legacy downloads flag | Disabled | API metadata; not a restriction on source downloads. |
 | Pages / homepage | No Pages site; no homepage | No website is published. |
-| Description / topics / license | Read 2026-11-05: the About description and the ten topics listed in [repository identity](WRITING_STYLE.md#repository-identity); MPL-2.0 detected | Set by me for #17. |
+| Description / topics / license | Read 2026-11-05 and, for the description, again on 2026-11-12 and 2026-12-20: the About description and the ten topics listed in [repository identity](WRITING_STYLE.md#repository-identity); MPL-2.0 detected | Set by me for #17; the description's stage changed to Prototype setup on 2026-11-12 (#211), and on 2026-12-20 it names an unvalidated prototype engine instead of none (#203). |
 | Social preview | Read 2026-11-05 from the repository page (`og:image`): a custom image (JPEG, 1774 × 887) | Set by me for #17; [provenance](PROVENANCE.md) records its origin. It is not stored in the repository. |
 | Forking | Allowed | Anyone can fork a public repository. |
 
@@ -96,7 +96,7 @@ to it (API branch-rules read-back). Traffic collection is described in [traffic 
 
 <a id="enforcement"></a>
 
-## 🧪 Enforcement
+## ✅ Enforcement
 
 Demonstrated on **2026-11-09** (#15) with the task PR #172. Its first commit,
 `b30bd997aab72a0b452d4785bef3b76e73a66975`, was deliberately failing:

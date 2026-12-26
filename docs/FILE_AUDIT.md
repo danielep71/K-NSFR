@@ -4,14 +4,15 @@
 
 **K-NSFR** · [Overview](../README.md) · [Documentation](../README.md#documentation) · [Governance](GOVERNANCE.md)
 
-[![Stage](https://img.shields.io/badge/Stage-Repository_setup-BF8700?style=flat-square)](../README.md#status)
+[![Stage](https://img.shields.io/badge/Stage-Prototype_setup-BF8700?style=flat-square)](../README.md#status)
 
 This audit inventories every tracked file of one candidate: its purpose, its
 origin and license, and why it stays. It records what the audit looked for,
 what it found and how each finding was settled. Tracking: #20.
 
 The audit is a snapshot. A later commit needs its own review; this record is
-not updated file by file.
+not updated file by file. Files added after its candidate, among them the
+first approved binary, the workbook template (#13), are outside it.
 
 <a id="candidate-and-method"></a>
 
@@ -126,6 +127,10 @@ record for it.
 | `tests/evidence/README.md` | Index of host records | Authored (#157) | Evidence index |
 | `tests/evidence/523198552eee8296b1dfa4e72344c2a8e5d55cfd.json` | Host record of `5231985`, PASS | Authored (#175) | Host evidence (#12, #14) |
 | `tests/evidence/dec4ad555db1240f8c2f0361c5de47e36f059528.json` | Host record of `dec4ad5`, PASS | Authored (#178) | Host evidence of the branch verifier |
+| `tests/evidence/sync/e85af345d203cd50e0ebe9ecda09622af2704530.json` | Synchronization record of `e85af34`, PASS | Authored (#195) | Host evidence of the template round trip |
+| `tests/evidence/sync/658717c99c7905a62f83df8521ce0e9233fa497d.json` | Synchronization record of `658717c`, PASS | Authored (#137) | Host evidence of the round trip with the admitted engine |
+| `tests/evidence/operation/658717c99c7905a62f83df8521ce0e9233fa497d.json` | Operation record of `658717c`, PASS | Authored (#137) | Host evidence of the operation and cleanup rule |
+| `tests/evidence/fixtures/ca1be29217e02d0fe3f875a593648332535ba120.json` | Fixture record of `ca1be29`, PASS | Authored (#138) | Host evidence of the run of `FX-0001` and `FX-0002` |
 | `tests/fixtures/neutral-synthetic/fixture.json`, `parameters.json`, `positions.csv`, `run.csv` | Neutral synthetic fixture | Authored (#128) | The `fixtures` gate re-derives it |
 
 <a id="tools"></a>
@@ -147,26 +152,26 @@ record for it.
 | `tools/check_vba.py`, `test_check_vba.py` | VBA static rules | Authored (#124) | `vba-static` gate |
 | `tools/check_workflows.py`, `test_check_workflows.py` | Workflow and Dependabot invariants | Adapted (#94) | `workflow-invariants` gate |
 | `tools/traffic_history.py`, `test_traffic_history.py` | Traffic history merge and alert | Adapted (#104) | Run by the traffic workflow |
+| `tools/build_fixture_workbook.py`, `test_build_fixture_workbook.py` | Writes a numerical fixture into the workbook template | Authored (#138) | Lets the engine run a registered fixture |
 | `tools/binary-allowlist.json` | Exact paths of admitted binaries; empty | Authored (#34) | Read by the `source-control` gate |
 | `tools/vba-exceptions.json` | Reviewed VBA rule exceptions; empty | Authored (#124) | Read by the `vba-static` gate |
 | `tools/host/Record-HostEvidence.ps1` | Records a host run of the checked-out commit | Authored (#158) | Host evidence |
 | `tools/host/Verify-NSFR-Branch.ps1` | Verifies a branch in one command | Authored (#174) | Host evidence |
+| `tools/host/Test-NSFR-Fixtures.ps1` | Runs the registered fixtures on the supported host | Authored (#138) | Host evidence |
+| `tools/host/Test-NSFR-Operation.ps1` | Runs the engine's operation and cleanup cases on the supported host | Authored (#137) | Host evidence |
 
 <a id="prototype"></a>
 
 ### Prototype, not admitted
 
-All 17 files are mine, incorporated by #131 as delivered, under ADR-011. They
+The files are mine, incorporated by #131 as delivered, under ADR-011. They
 stay until each piece is admitted or replaced by the v0.2.0 issues (#132 to
-#138).
+#138). The VBA modules left for `src/` in #137.
 
 | Path | Purpose |
 | --- | --- |
 | `prototype/README.md` | What the directory holds and how the repository treats it |
 | `prototype/docs/methodology/PROTOTYPE.md` | Specification |
-| `prototype/src/api/NSFR_API_Functions.bas` | API module |
-| `prototype/src/core/NSFR_Core_Config.bas`, `NSFR_Core_Engine.bas`, `NSFR_Core_Import.bas`, `NSFR_Core_Reconcile.bas`, `NSFR_Core_Util.bas` | Core modules |
-| `prototype/src/host/NSFR_Host_Main.bas` | Host module |
 | `prototype/templates/README.md` | Keeps the generator's output directory |
 | `prototype/tests/derivations/prototype/regulatory-tables.json` | Transcribed tables, not verified (#132) |
 | `prototype/tests/derivations/prototype/demo-positions.json`, `demo-bank-cells.json`, `demo.expected.json` | Synthetic demo, its bank figures and expected values |

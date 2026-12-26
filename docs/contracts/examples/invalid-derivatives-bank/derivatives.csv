@@ -1,0 +1,5 @@
+netting_set_id,description,currency,positive_fair_value,negative_fair_value,variation_margin_received,variation_margin_posted,source_record
+d-001,Both fair values,EUR,100,50,0,0,trading:1
+d-002,Other currency,USD,100,0,0,0,trading:2
+d-003,Negative margin,EUR,100,0,-1,0,trading:3
+d-001,Duplicate netting_set_id,EUR,0,10,0,0,trading:4

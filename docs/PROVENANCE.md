@@ -5,7 +5,7 @@
 
 **K-NSFR** · [Overview](../README.md) · [Documentation](../README.md#documentation) · [Governance](GOVERNANCE.md)
 
-[![Stage](https://img.shields.io/badge/Stage-Repository_setup-BF8700?style=flat-square)](../README.md#status)
+[![Stage](https://img.shields.io/badge/Stage-Prototype_setup-BF8700?style=flat-square)](../README.md#status)
 
 <a id="review-baseline"></a>
 
@@ -32,9 +32,9 @@ copyright ownership or permission to redistribute.
 | GitHub Actions workflows and Dependabot configuration | Imported (see the third-party notices), adapted to local checks; `.github/workflows/codeql.yml` authored locally in #146 | License per file in the third-party notices; actions use SHA-pinned upstream components, so inventory each action's license and notice before redistributing bundled code |
 | README and GOVERNANCE.md | Initial baseline, then rewritten for K-NSFR | Repository history records changes; I confirm notices if external distribution is proposed |
 | SCOPE.md, ARCHITECTURE.md, DECISIONS.md, BACKLOG.md | Authored for issue #2 in this repository | No external code or template was adopted in these files |
-| Workbook, regulatory parameters | None admitted | Future source/version, licensing and independent validation required |
-| Numerical fixtures | One neutral synthetic fixture, FX-0001 (#10) | Synthetic data and factors; no regulatory claim |
-| NSFR benchmark prototype (`prototype/`) | Authored by me; incorporated as delivered in #130, with only the specification's relative links changed and `templates/README.md` added; Git normalized the `.bas` line ends; not admitted (ADR-011) | Its factors are transcribed from the CRR and not verified against the source register; its demo data are synthetic; its tools need `xlsxwriter`, `openpyxl` and LibreOffice, which are not locked |
+| Workbook engine, regulatory parameters | None admitted; the workbook template holds only the layout (below) | Future source/version, licensing and independent validation required |
+| Numerical fixtures | The neutral synthetic fixture FX-0001 (#10), and FX-0002 from the prototype's synthetic demo, derived by its Python reference (#136) | Synthetic data; FX-0001's factors are synthetic, FX-0002's cite S-01 (#132) and form a draft set, no regulatory claim |
+| NSFR benchmark prototype (`prototype/`) | Authored by me; incorporated as delivered in #130, with only the specification's relative links changed and `README.md` and `templates/README.md` added; Git normalized the `.bas` line ends; its seven VBA modules were reformatted to the house style in #223, without behavior change; `NSFR_API_Run` takes a typed request and returns a typed result, two class modules, since #135; its calculation uses `Decimal` since #134; its regulatory tables were verified against the source register in #132; its known defects #227 to #229 were fixed in #137; not admitted (ADR-011) | Its factors are verified against S-01 and R-02 (#132), except the unresolved row 1.10.4, and form no parameter set; its demo data are synthetic; its tools need `xlsxwriter`, locked for the workbook template, and `openpyxl` and LibreOffice, which are not locked |
 
 <a id="external-tools-and-future-dependencies"></a>
 
@@ -53,12 +53,14 @@ version and SHA-256 recorded beside it.
 
 ## 🔍 Confidentiality review
 
-A repository-tree review at this candidate found no workbook, client data,
-credentials or proprietary template in tracked paths. The tracked text and
+At the review baseline above, a repository-tree review found no workbook,
+client data, credentials or proprietary template in tracked paths. The
+macro-free workbook template added later in #13 is generated, holds layout
+only and is the one approved binary. The tracked text and
 issue descriptions use synthetic planning examples. This is a scoped inspection,
 not a claim about untracked local files, inaccessible prior private material,
 or every historical blob. If questionable content is found, report privately
-under SECURITY.md without copying it into issue evidence.
+under [SECURITY.md](../SECURITY.md) without copying it into issue evidence.
 
 <a id="maintenance-inventory"></a>
 
@@ -80,11 +82,13 @@ recorded in #19.
 | Validation rules, fixture checker and neutral fixture | Authored locally in #10; the fixture's data and factors are synthetic and its derivation was worked out by hand |
 | VBA static checker, exceptions file and fixtures | Authored locally in #11 |
 | Neutral VBA test harness and its self-test | Authored locally in #12; neutral, with no NSFR calculation |
-| Host evidence checker, its records and the host scripts | Authored locally in #14 (#157, #158, #174); the records come from my runs on the supported host (#175, #178) |
+| Host evidence checker, its records and the host scripts | Authored locally in #14 (#157, #158, #174); the records come from my runs on the supported host (#175, #178, #186) |
 | External-link checker and its workflow | Authored locally in #147 |
 | Code of conduct | Authored locally in #147 |
 | Installation guide, release procedure and changelog | Authored locally in #18 and #19 |
 | Tracked-file audit | Authored locally in #20; it lists every tracked file of its candidate with its origin |
+| Workbook template and its generator | Adapted in #13 from my prototype's generator, without its factors, template rows, demo data, expected results or buttons; the template is generated, never edited by hand |
+| Source manifest, `NSFR_Host_Sync` and the round-trip script | Authored locally in #13 |
 | Check runner and runner tests | Adapted from the immutable source in the third-party notices; current gates cover only delivered capabilities |
 | Contributor/tooling instructions and numeric rationale | Authored for the current setup; sketches remain unexecuted |
 | VBA house style | Adapted with local module, API, numeric and maturity decisions; no host capability imported by implication |
@@ -104,14 +108,15 @@ are locked. Their licenses are listed in
 | Tool | Version identity | Purpose |
 | --- | --- | --- |
 | GitHub checkout, Python/Node setup, artifact upload actions | Full SHA in each workflow | CI execution |
-| GitHub App token action (`actions/create-github-app-token`) | v3.3.0, commit `64ab729a6294000f5aa4a4bc0b73d1f32bc45510` | Short-lived token for the traffic collection |
+| GitHub App token action (`actions/create-github-app-token`) | v3.4.0, commit `f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc` | Short-lived token for the traffic collection |
 | CodeQL action (`github/codeql-action`, init and analyze) | Full SHA in `codeql.yml` | Code scanning |
 | actionlint | 1.7.12 plus archive SHA-256 in workflow | Workflow validation |
-| Ruff | 0.17.2 plus the hashes of its published files | Python lint and complexity |
-| mypy and runtime dependencies | 2.4.0 (ast-serialize 0.13.1, with the hashes of its published files); exact transitive pins/hashes in lock | Strict typing |
-| PyYAML | 6.0.3 plus wheel hash | YAML parsing |
-| types-PyYAML | 6.0.12.20260906 plus wheel hash | YAML type stubs |
-| markdown-it-py / mdurl | 4.2.0 plus the hashes of its published files / 0.1.2 plus wheel hash | Markdown parsing and URL handling |
+| Ruff | 0.17.6 plus the hashes of its published files | Python lint and complexity |
+| mypy and runtime dependencies | 2.4.1 (ast-serialize 0.13.1, with the hashes of its published files); exact transitive pins/hashes in lock | Strict typing |
+| PyYAML | 6.0.4 plus the hashes of its published files | YAML parsing |
+| types-PyYAML | 6.0.12.20261206 plus the hashes of its published files | YAML type stubs |
+| markdown-it-py / mdurl | 4.3.0 plus the hashes of its published files / 0.1.2 plus wheel hash | Markdown parsing and URL handling |
+| XlsxWriter | 3.3.5 plus the hashes of its published files | Workbook template generation |
 
 [Licensing](LICENSING.md#runtime-tool-licenses) gives their licenses and
 upstream sources.

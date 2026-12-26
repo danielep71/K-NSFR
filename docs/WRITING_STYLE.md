@@ -4,9 +4,9 @@
 
 **K-NSFR** · [Overview](../README.md) · [Documentation](../README.md#documentation) · [Governance](GOVERNANCE.md)
 
-[![Stage](https://img.shields.io/badge/Stage-Repository_setup-BF8700?style=flat-square)](../README.md#status)
+[![Stage](https://img.shields.io/badge/Stage-Prototype_setup-BF8700?style=flat-square)](../README.md#status)
 
-This is the presentation pattern for future K-NSFR Markdown. Keep the subject
+This is the presentation pattern for K-NSFR Markdown. Keep the subject
 matter precise: a polished document must never imply an implemented engine,
 validated profile, Excel run, public release or production suitability before
 the linked evidence exists.
@@ -50,13 +50,13 @@ heading carries the meaning even if a glyph does not render.
 
 ## 🖼️ Repository identity
 
-The repository presents itself with these texts (#17); keep them in line
+The repository presents itself with these texts (#17, #211, #203); keep them in line
 with [scope](SCOPE.md) and never claim performance, compliance or a
 calculation that does not exist.
 
 | Item | Value |
 | --- | --- |
-| About description | Planned Excel/VBA reference implementation of the EU CRR Net Stable Funding Ratio (NSFR). Repository setup stage: no calculation engine yet; synthetic data only. |
+| About description | Planned Excel/VBA reference implementation of the EU CRR Net Stable Funding Ratio (NSFR). Prototype setup stage: an unvalidated prototype engine; synthetic data only. |
 | Topics | `basel`, `basel-iii`, `crr`, `crr3`, `excel`, `excel-vba`, `liquidity-risk`, `net-stable-funding-ratio`, `nsfr`, `vba` |
 | Website | None; no Pages site is published |
 | Social preview | An original image I make with a generative image tool and upload in **Settings → General → Social preview**; it is not stored in the repository, and any chart in it is illustrative, never a result of the engine |

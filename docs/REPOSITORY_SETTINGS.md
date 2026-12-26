@@ -4,7 +4,7 @@
 
 **K-NSFR** · [Overview](../README.md) · [Documentation](../README.md#documentation) · [Governance](GOVERNANCE.md)
 
-[![Stage](https://img.shields.io/badge/Stage-Repository_setup-BF8700?style=flat-square)](../README.md#status)
+[![Stage](https://img.shields.io/badge/Stage-Prototype_setup-BF8700?style=flat-square)](../README.md#status)
 
 **Only deliberate differences · No repository identifiers · Reusable configuration**
 
@@ -117,7 +117,7 @@ above is the only check that blocks a merge.
 
 ## ♻️ Reuse and maintenance
 
-- Keep repository names, usernames, URLs, issue numbers and rule IDs out of this
+- Keep repository names, usernames, repository URLs, issue numbers and rule IDs out of this
   file. The navigation line and stage badge at the top follow this repository's
   [documentation style](WRITING_STYLE.md#page-structure); replace them when reusing the file.
 - Verify the destination's actual default and inherited policies before copying a value.

@@ -4,7 +4,10 @@
 
 **K-NSFR** · [Overview](../README.md) · [Documentation](../README.md#documentation) · [Governance](../docs/GOVERNANCE.md)
 
-[![Stage](https://img.shields.io/badge/Stage-Repository_setup-BF8700?style=flat-square)](../README.md#status)
+[![Stage](https://img.shields.io/badge/Stage-Prototype_setup-BF8700?style=flat-square)](../README.md#status)
+
+The portable checks, their gates and reports, the workflows, the host scripts
+and the pinned tool versions.
 
 <a id="running-the-checks"></a>
 
@@ -44,20 +47,21 @@ reported **NOT RUN** without them.
 
 | Gate | Needs | Evidence |
 | --- | --- | --- |
-| `tool-tests` | PyYAML, markdown-it-py, Node | Positive and negative fixtures for the runner, source control, content, contracts, numerical fixtures, issues, workflow invariants, traffic history, external links, host evidence and the VBA static checks |
+| `tool-tests` | PyYAML, markdown-it-py, XlsxWriter, Node | Positive and negative fixtures for the runner, source control, content, contracts, numerical fixtures, issues, workflow invariants, traffic history, external links, host evidence, the VBA static checks, the workbook template and the fixture workbook writer |
 | `labels-sync-self-test` | Node | Label synchronization self-tests |
 | `labels-manifest` | Node | Label catalogue validation |
 | `labels-drift-self-test` | Node | Label drift self-tests |
 | `issue-config` | Node | Issue forms, label guide and Dependabot labels against the issue rules (`check_issues.py --check-config`) |
 | `source-control` | Python | Committed bytes (encoding, LF, trailing whitespace outside Markdown and `LICENSE`, final newline, blank lines at end of file) and exact binary allowlist; isolated committed Git attributes |
 | `content` | PyYAML, markdown-it-py | Parsed Markdown links/images, reference links, HTML links, explicit section anchors, fences and duplicate YAML keys |
-| `contracts` | Python | `check_contracts.py`: every field and diagnostic of [the contracts](../docs/contracts/CONTRACTS.md) documented once and matching `nsfr-contract-v1.json`, and every synthetic example giving its `expected.json` |
-| `fixtures` | Python | `check_fixtures.py`: every [numerical fixture](../docs/validation/VALIDATION.md) under `tests/fixtures/` against `fixture-v1.json`, its hand derivation re-derived and its expected result re-evaluated with exact rational arithmetic; it never runs the engine |
+| `contracts` | Python | `check_contracts.py`: every field and diagnostic of [the contracts](../docs/contracts/CONTRACTS.md) documented once and matching `nsfr-contract-v2.json`, and every synthetic example giving its `expected.json` |
+| `fixtures` | Python | `check_fixtures.py`: every [numerical fixture](../docs/validation/VALIDATION.md) under `tests/fixtures/` against `fixture-v2.json`, its hand derivation re-derived and its expected result re-evaluated with exact rational arithmetic; it never runs the engine |
 | `vba-static` | Python | `check_vba.py`: the [VBA static rules](#vba-static-checks) on every tracked `.bas`, `.cls` and `.frm` file, with reviewed exceptions from `vba-exceptions.json` |
-| `host-evidence` | Python | `check_host_evidence.py`: every [host evidence record](../docs/validation/HOST_EVIDENCE.md) under `tests/evidence/` bound to its candidate commit (ancestor of the checked commit and of a published `origin/main` or `origin/release/*` branch, clean worktree, file fingerprints at the commit), the supported host, steps and result that agree, the exact documented self-test output for a PASS run, finite and consistent counts, and no private machine details. With `--candidate <SHA>` it also requires a PASS record for that commit; with `--inventory` as well, it prints the fingerprints such a record must give |
+| `host-evidence` | Python | `check_host_evidence.py`: every [host evidence record](../docs/validation/HOST_EVIDENCE.md) under `tests/evidence/`, every [synchronization record](../docs/validation/HOST_EVIDENCE.md#synchronization-record) under `tests/evidence/sync/` with its checks, template, manifest and listed files, and every [fixture record](../docs/validation/HOST_EVIDENCE.md#fixture-record) under `tests/evidence/fixtures/` with each registered fixture's steps and values compared again with its expected result, bound to its candidate commit (ancestor of the checked commit and of a published `origin/main` or `origin/release/*` branch, clean worktree, file fingerprints at the commit), the supported host, steps and result that agree, the exact documented self-test output for a PASS run, finite and consistent counts, and no private machine details. With `--candidate <SHA>` it also requires a PASS record for that commit; with `--inventory` as well, it prints the fingerprints such a record must give, with `--sync` those of a synchronization record, and with `--fixtures` those of a fixture record |
+| `template` | PyYAML, markdown-it-py, XlsxWriter | `build_template.py --check`: builds the [workbook template](../docs/SOURCE_CONTROL.md#workbook-template) afresh and compares it byte for byte with `templates/NSFR_Template.xlsx`, which must hold no VBA project or macro-enabled content type, and no workbook name that starts like a cell reference |
 | `ruff` | Ruff | Import/error rules and complexity ceiling 15 |
 | `ruff-complexity-probe` | Ruff | Complexity 15 passes and 16 fails |
-| `mypy` | mypy, PyYAML, markdown-it-py | Strict typing for every Python tool and test |
+| `mypy` | mypy, PyYAML, markdown-it-py, XlsxWriter | Strict typing for every Python tool and test |
 | `mypy-strict-probe` | mypy | An unannotated function is rejected |
 | `actionlint` | actionlint | Workflow syntax and expressions |
 | `workflow-invariants` | PyYAML | `check_workflows.py`: full-SHA action pins and `persist-credentials: false`; declared, read-only workflow permissions and a timeout on every job; write access only for the listed jobs; the required check's job, conditions and branch filters against governance and the rulesets; a full-history checkout (`fetch-depth: 0`) for the required job; the required check's concurrency (only a pull request's superseded run is cancelled); exact Python and Node.js versions equal to the [tool versions](#tool-versions) table; the label-reconcile condition and permissions; issue triage on milestone events; the milestone workflow's events, per-pull-request concurrency, condition, permissions and single inline script; the external link check's schedule-and-dispatch-only triggers; the CodeQL workflow's languages, queries, result categories, single action commit, triggers, concurrency, separate PR/trusted-event permissions and 30-day PR SARIF retention; the traffic workflow's App token (only *Administration: read* on this repository, the key in the token step only, the token in the fetch step only, a preflight that sees only whether the key is set) and the alert job's checkout of the published history commit; Dependabot coverage of `/` and `/tools` with exactly `P3` and no milestone |
@@ -92,10 +96,21 @@ These checks neither compile VBA nor run Excel or the NSFR engine; the
 VBA static checks read source text only (see their
 [limitations](#vba-static-limitations)). The [neutral harness](../tests/README.md)
 is VBA and runs only in Excel; its host evidence records are in
-`tests/evidence/`, and packaging (the workbook template) remains #13. `host/Record-HostEvidence.ps1` runs the harness self-test in
+`tests/evidence/`. The workbook template is checked by the `template` gate;
+its synchronization round trip runs only in Excel. `host/Record-HostEvidence.ps1` runs the harness self-test in
 Excel and writes its [host evidence record](../docs/validation/HOST_EVIDENCE.md#recording-a-run),
 and `host/Verify-NSFR-Branch.ps1` does it for the head of a branch in a
-separate worktree; both run on the supported host only, never in CI. Live issue triage is read-only and separate from offline CI;
+separate worktree; `host/Test-NSFR-Sync.ps1` runs the [template and
+synchronization](../docs/INSTALLATION.md#template-and-synchronization) round
+trip and writes its synchronization record; `host/Test-NSFR-Fixtures.ps1`
+runs the registered numerical fixtures through the engine and writes their
+[fixture record](../docs/validation/HOST_EVIDENCE.md#fixture-record);
+`host/Test-NSFR-Operation.ps1` runs the engine's success, primary error and
+failed restore cases and writes their
+[operation record](../docs/validation/HOST_EVIDENCE.md#operation-record). They
+run on the supported host only, never in CI.
+
+Live issue triage is read-only and separate from offline CI;
 passing forms tests does not prove every live issue satisfies governance.
 
 <a id="vba-static-checks"></a>
@@ -104,7 +119,7 @@ passing forms tests does not prove every live issue satisfies governance.
 
 `check_vba.py` applies the rules of the
 [implementation conventions](../docs/IMPLEMENTATION.md#vba-source-and-environment),
-the [VBA house style](../docs/VBA_HOUSE_STYLE.md) and ADR-008 to every tracked
+the [VBA house style](../docs/VBA_HOUSE_STYLE.md), ADR-008 and ADR-012 to every tracked
 `.bas`, `.cls` and `.frm` file. Each finding names the file, the line where the
 statement starts and a rule:
 
@@ -116,8 +131,10 @@ src/core/NSFR_Core_Example.bas:12: [goto] GoTo is allowed only as On Error GoTo
 | --- | --- | --- | --- |
 | `ascii`, `option-explicit`, `vb-name` | Required | Required | Required |
 | `option-private-module` (standard modules) | Required in `src/core/` | Not required | Required in `tests/` |
-| `goto` (any GoTo but `On Error GoTo`), `gosub` (GoSub, Return), `on-error-resume-next` | Forbidden | Forbidden | Forbidden |
-| `error-handler` (`On Error GoTo`, `Resume`) | Forbidden | Allowed | Allowed |
+| `goto` (any GoTo but `On Error GoTo`), `gosub` (GoSub, Return) | Forbidden | Forbidden | Forbidden |
+| `on-error-resume-next` (`On Error Resume Next` outside the `ERROR HANDLER` section) | Forbidden | Forbidden | Forbidden |
+| `banner` (a banner line not 79 characters), `module-header` (no `' MODULE:`/`' CLASS:` header naming the file, or its nine fields missing or out of order), `procedure-header` (no title banner after a signature, or its fields missing or out of order; a short `Private` procedure may be compact) | Required | Required | Required |
+| `statement-separator` (`:` between statements), `next-counter` (`Next` without its counter) | Forbidden | Forbidden | Forbidden |
 | `declare-ptrsafe` (Declare without PtrSafe) | Forbidden | Forbidden | Forbidden |
 | `declare` (Declare statements) | Forbidden | Reviewed exception | Forbidden |
 | `com-object` (`CreateObject`, `GetObject`, `New` on anything but a project class or `Collection`) | Forbidden | Reviewed exception | Forbidden |
@@ -125,9 +142,13 @@ src/core/NSFR_Core_Example.bas:12: [goto] GoTo is allowed only as On Error GoTo
 | `conditional-compilation` (`#If`, `#ElseIf`) | Forbidden | Only on `VBA7` and `Win64` | Forbidden |
 | `compile-constant` (`#Const`) | Forbidden | Forbidden | Forbidden |
 
-A VBA file outside these folders is reported as `vba-location`. The one
+A VBA file outside these folders is reported as `vba-location`. On a full run
+the gate also checks the source manifest `src/manifest.txt` (rule `manifest`):
+it lists every admitted VBA file once, as `name path`, under the name the file
+declares in `Attribute VB_Name`. The one
 exception is `prototype/`: it is not admitted ([ADR-011](../docs/DECISIONS.md#recorded-decisions)),
-so its VBA is not checked and the summary line counts it as not checked. Every
+so any VBA in it is not checked and the summary line counts it as not checked.
+Since #137 it holds none: its modules are in `src/`. Every
 conditional-compilation branch is checked, so a rule holds in each compile
 environment, including branches the target never compiles.
 
@@ -169,7 +190,7 @@ reported as `exception-unused`, so the file never keeps a stale exception.
 - Rules that need the Excel object model or a compiled project, such as
   `Option Private Module` hiding a procedure or the absence of Excel calls in
   the core, need Excel: they rest on the neutral harness, its host evidence
-  in `tests/evidence/` and packaging (#13).
+  in `tests/evidence/` and the synchronization round trip (#13).
 
 <a id="continuous-integration"></a>
 
@@ -188,7 +209,7 @@ described in the security policy.
 
 | Workflow | Triggers | Runs | Writes |
 | --- | --- | --- | --- |
-| Repository integrity | Every PR into and push to `main` and `release/**`; manual dispatch. No path filter, so it can be a required check. | `python tools/check.py --ci` | Nothing; uploads `test-results/` |
+| Repository integrity | Every PR, whatever its base; every push to `main` and `release/**`; manual dispatch. No path filter, so it can be a required check. A push to a task branch does not run it: the PR's run tests the same head. | `python tools/check.py --ci` | Nothing; uploads `test-results/` |
 | Issue triage | Issue events and milestone created, edited, closed, opened or deleted (run from the default branch); manual dispatch | `tools/check_issues.py` against the live issues | Nothing; uploads its report |
 | Detect issue-label drift | PRs into `main`/`release/**` that touch label files; daily at 05:17 UTC; manual dispatch | Drift self-tests on PRs; live comparison otherwise | Nothing; uploads its evidence |
 | Sync issue labels | PRs that touch label files (validation only); label-file pushes to `main` and manual dispatch on the default branch (reconciliation) | Manifest validation and self-tests; live reconciliation | Issue labels, only in the reconcile job (`issues: write`; `pull-requests: read` for the prune check) |
@@ -285,8 +306,9 @@ run. The rules are tested by `test_check_issues.py` in the tool-tests gate, and
 | --- | --- | --- |
 | Python | 3.13.18 | `actions/setup-python` in the workflows, except *Keep milestones issue-only*, whose single inline step runs the runner's `python3`; `pyproject.toml` targets the 3.13 series |
 | Node.js | 22.23.4 | `actions/setup-node` in the workflows |
-| Ruff, mypy | 0.17.2, 2.4.0 | `requirements-quality-ci.txt`, hash-locked and installed on CPython 3.13 / Linux x86_64 |
-| PyYAML, markdown-it-py | 6.0.3, 4.2.0 | `requirements-quality-ci.txt` (the tool-tests, content, mypy and workflow-invariants gates) |
+| Ruff, mypy | 0.17.6, 2.4.1 | `requirements-quality-ci.txt`, hash-locked and installed on CPython 3.13 / Linux x86_64 |
+| PyYAML, markdown-it-py | 6.0.4, 4.3.0 | `requirements-quality-ci.txt` (the tool-tests, content, template and mypy gates; workflow-invariants needs PyYAML only) |
+| XlsxWriter | 3.3.5 | `requirements-quality-ci.txt` (the template, tool-tests and mypy gates) |
 | actionlint | 1.7.12 | `ACTIONLINT_VERSION` and its SHA-256 in `repository-integrity.yml` |
 
 Python and Node.js are pinned to exact patch versions, recorded here only: the
@@ -318,9 +340,11 @@ Actionlint has its own pinned version/checksum in the workflow.
 Europe/Rome, for the pinned GitHub Actions and for the Python requirements in
 `/tools`. The two are grouped separately, as `github-actions` and
 `python-tools`, and target the active release branch with the `ci` and `P3`
-labels and danielep71 as assignee. Python updates wait 14 days after an upstream
+labels, assigned to me. Python updates wait 14 days after an upstream
 release. Each update is a pull request that I review before merge
 (for example #41, reviewed in #42); a Python update must still pass the hash and
 provenance review above. Dependabot reads the configuration from `main`, so a
-change takes effect once it is integrated there. When a new release branch
-opens, update both `target-branch` values. Milestones stay on issues only.
+change takes effect once it is there. When a new release branch opens, update
+both `target-branch` values on the new branch and, by a dedicated PR, on
+`main`, as the [release procedure](../docs/RELEASE.md#next-release-branch)
+describes; #204 did so for `release/0.2.0`. Milestones stay on issues only.

@@ -1,0 +1,60 @@
+{
+    "schema":  "k-nsfr-sync-evidence/1",
+    "candidate_sha":  "e85af345d203cd50e0ebe9ecda09622af2704530",
+    "recorded_on":  "2026-12-11",
+    "worktree_clean":  true,
+    "host":  {
+                 "os":  "Windows 11 Enterprise 25H2, OS build 26200.9974",
+                 "excel":  "Microsoft 365 Apps (O365ProPlusRetail), Version 16.0 (Build 20527.20194 Click-to-Run)",
+                 "bitness":  "64-bit"
+             },
+    "fingerprints":  {
+                         "templates/NSFR_Template.xlsx":  "d6ec5f1d22a61aa8ce33c211b4a48491f2ff5c9d0588a0a735e86326a2384532",
+                         "src/manifest.txt":  "4f44ea02815790d4c32952c0b1945cef1bedd8fe10b92d0182c37c3c81b5af1b",
+                         "src/host/NSFR_Host_Sync.bas":  "0b4f2e0323870e9f0ada4761db155a15a2bae87e170e0415176460f2fb100dd0",
+                         "tests/core/Test_NSFR_Harness.bas":  "72d94c34c0510a927839ad0949e640a650ccccf8b79131b2abca32a2e0fd775d",
+                         "tests/core/Test_NSFR_HarnessSelfTest.bas":  "c02463bad5904bf74ad2b56f567a32cde72e3bdb837a650dba1d161774ff664e",
+                         ".gitattributes":  "530cf7db7268b04c5251472af8b6d2d6d79d2d6db8fcfda276711776080bd523"
+                     },
+    "checks":  {
+                   "import_1":  "PASS",
+                   "import_2":  "PASS",
+                   "compile":  "PASS",
+                   "self_test":  "PASS",
+                   "export":  "PASS",
+                   "round_trip":  "PASS",
+                   "layout":  "PASS",
+                   "backup":  "PASS"
+               },
+    "result":  "PASS",
+    "log":  [
+                "SyncImport 1",
+                "BACKUP \u003clocal path\u003e\\After.backup-20261211-134006.xlsm",
+                "KEPT NSFR_Host_Sync (running; import it by hand)",
+                "IMPORTED Test_NSFR_Harness",
+                "IMPORTED Test_NSFR_HarnessSelfTest",
+                "RESULT PASS",
+                "SyncImport 2",
+                "BACKUP \u003clocal path\u003e\\After.backup-20261211-134006-2.xlsm",
+                "KEPT NSFR_Host_Sync (running; import it by hand)",
+                "IMPORTED Test_NSFR_Harness",
+                "IMPORTED Test_NSFR_HarnessSelfTest",
+                "RESULT PASS",
+                "Self-test",
+                "SUITE HARNESS-SELF-TEST",
+                "H-001 PASS",
+                "H-002 PASS",
+                "H-003 PASS",
+                "H-004 PASS",
+                "H-005 PASS",
+                "H-006 PASS",
+                "H-007 PASS",
+                "COUNTS declared=7 executed=7 passed=7 failed=0 skipped=0 missing=0 undeclared=0 cleanup_failed=0 problems=0",
+                "RESULT PASS",
+                "SyncExport",
+                "EXPORTED NSFR_Host_Sync",
+                "EXPORTED Test_NSFR_Harness",
+                "EXPORTED Test_NSFR_HarnessSelfTest",
+                "RESULT PASS"
+            ]
+}

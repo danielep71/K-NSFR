@@ -1,0 +1,9 @@
+{
+  "diagnostics": [
+    {
+      "code": "NSFR-E019",
+      "field": "rows",
+      "record_id": "input"
+    }
+  ]
+}

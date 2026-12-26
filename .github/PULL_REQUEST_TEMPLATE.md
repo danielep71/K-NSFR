@@ -1,5 +1,5 @@
 <!--
-Target release/0.1.0 for task work. Use main only for integration I explicitly request.
+Target release/0.2.0 for task work. Use main only for integration I explicitly request.
 Never include secrets, client data or vulnerability details. Mark unavailable
 checks NOT RUN with a reason; a portable check is not Excel evidence.
 -->
@@ -21,7 +21,7 @@ Milestones belong to issues only; leave the PR milestone empty.
 - Exact current PR head (full SHA):
 - Tested merge SHA (GitHub's synthetic merge in the Repository integrity run):
 - Repository integrity run and result:
-- Local validation commands and results:
+- Local validation commands and results (the checks of the changed files, or `python tools/check.py --ci`):
 - Excel/Windows host validation: NOT RUN — reason and follow-up issue, or exact build/bitness, candidate SHA and evidence.
 - Numerical expected values: NOT APPLICABLE, or independent/published source and tolerance.
 
@@ -35,12 +35,13 @@ check as NOT RUN and explain it.
 
 Record the review as text; the code-review summary comment is edited in place,
 so a link to it later shows another commit. For a bot-authored PR, record my
-review of the final head and that automated review did not run. An
-empty-diff synchronization PR needs the required check only: record the empty
-diff instead. See [governance](https://github.com/danielep71/K-NSFR/blob/release/0.1.0/docs/GOVERNANCE.md#review).
+review of the final head and that automated review did not run. A
+synchronization PR whose head is the integration merge commit, with an empty
+diff, needs no new automated review: record the empty diff and the
+integration PR whose final-head review covered the same tree. See [governance](https://github.com/danielep71/K-NSFR/blob/release/0.2.0/docs/GOVERNANCE.md#review).
 
 - Final PR head (full SHA):
-- Review type (automated and my review / my review only for a bot-authored PR / not required: empty-diff synchronization):
+- Review type (automated and my review / my review only for a bot-authored PR / covered by the integration's review: unchanged synchronization):
 - Reviewed commit SHA and result (no findings, or each finding and how it was settled):
 
 <a id="scope-and-risk"></a>
@@ -68,4 +69,4 @@ Excel runs and numerical evidence. Write "Nothing" only if that is true.
 - [ ] The current head has a successful required Repository integrity check and review conversations are resolved.
 - [ ] The final-head review covers the current head; every finding is fixed or answered.
 - [ ] Any host or numerical claim has separate evidence bound to the candidate.
-- [ ] My explicit integration decision and merge method follow [governance](https://github.com/danielep71/K-NSFR/blob/release/0.1.0/docs/GOVERNANCE.md#branches-and-integration).
+- [ ] My explicit integration decision and merge method follow [governance](https://github.com/danielep71/K-NSFR/blob/release/0.2.0/docs/GOVERNANCE.md#branches-and-integration).

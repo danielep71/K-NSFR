@@ -4,11 +4,12 @@
 
 **K-NSFR** · [Overview](../README.md) · [Documentation](../README.md#documentation) · [Governance](GOVERNANCE.md)
 
-[![Stage](https://img.shields.io/badge/Stage-Repository_setup-BF8700?style=flat-square)](../README.md#status)
+[![Stage](https://img.shields.io/badge/Stage-Prototype_setup-BF8700?style=flat-square)](../README.md#status)
 
 This is the implementation contract for the planned K-NSFR Excel/VBA reference
-engine. The repository is in setup: there is no numerical engine, workbook or
-validated regulatory profile. [Architecture](ARCHITECTURE.md) selected VBA;
+engine. The repository is in setup: there is no numerical engine, engine
+workbook or validated regulatory profile; only a macro-free layout template
+exists (#13). [Architecture](ARCHITECTURE.md) selected VBA;
 Python and JavaScript remain repository tooling, not parallel NSFR engines.
 These conventions constrain later code without asserting a regulatory formula.
 
@@ -63,9 +64,11 @@ non-numeric host values before constructing a valid typed request.
 Return a documented status and diagnostics for invalid input, unknown
 profile/version, arithmetic overflow, and host/import failures. Core and API
 detect overflow, division by zero and other invalid arithmetic with range
-checks before the operation and return that status; they hold no `On Error`
-handler, and an unexpected runtime error propagates to the host boundary
-([ADR-008](DECISIONS.md#recorded-decisions)). Never turn
+checks before the operation and return that status. An unexpected runtime
+error is caught by the procedure's error handler and re-raised with a
+descriptive message and the procedure's name as source
+([ADR-012](DECISIONS.md#recorded-decisions),
+[errors](VBA_HOUSE_STYLE.md#errors)). Never turn
 an error, blank, or missing value into zero, a plausible NSFR result, or a
 partially successful response. The [contracts](contracts/CONTRACTS.md) (#9)
 define the diagnostic codes and field paths; use stable codes for tests and descriptive text for people. An error
@@ -77,9 +80,9 @@ even after failure and does not suppress the original diagnostic.
 
 ## 💻 Supported and tested environments
 
-| Environment | Declared support | Execution evidence at v0.1.0 setup |
+| Environment | Declared support | Execution evidence |
 | --- | --- | --- |
-| Windows 11, Microsoft 365 desktop Excel, VBA7, 64-bit Office | Initial intended host only | Neutral harness self-test PASS on 2026-11-09 at `5231985` and `dec4ad5`: Windows 11 Enterprise 25H2 (OS build 26200.9711), Microsoft 365 Apps build 20430.20180, 64-bit ([host evidence records](../tests/evidence/README.md)). No engine has run. [Installation](INSTALLATION.md) gives the routes |
+| Windows 11, Microsoft 365 desktop Excel, VBA7, 64-bit Office | Initial intended host only | Windows 11 Enterprise 25H2, 64-bit Microsoft 365 Apps ([host evidence records](../tests/evidence/README.md)): the neutral harness self-test PASS on 2026-11-09 and 2026-11-10 (OS build 26200.9711, Apps build 20430.20180); the synchronization round trip, operation and cleanup, and both registered fixtures PASS on 2026-12-11 and 2026-12-19, the admitted engine included (OS build 26200.9974, Apps build 20527.20194; #137, #138); the v0.2.0 candidate on OS build 26200.10251 with Apps build 20625.20254 (#203). The engine has run on synthetic fixtures only, with no validated result. [Installation](INSTALLATION.md) gives the routes |
 | Ubuntu 24.04, Python 3.13 and Node 22 at the exact patch versions of the [tool versions](../tools/README.md#tool-versions) | Portable repository checks | Repository integrity runs on candidate PRs; not an Excel or numerical test |
 | 32-bit Office, older/perpetual Excel, Excel for Mac | Outside initial host profile | NOT RUN; no compatibility claim |
 | Excel web/mobile, LibreOffice, server Excel automation | Unsupported | NOT RUN |
@@ -88,7 +91,13 @@ A declared target does not become tested merely because portable CI passes.
 A [host evidence record](validation/HOST_EVIDENCE.md) (#14) binds the exact
 candidate commit, the Windows and Excel builds, the bitness, the fingerprints
 of the imported files and the observed outcome; follow-up host variants need
-their own record. #13 owns packaging and a reproducible source-to-workbook process.
+their own record. #13 delivered the template and the source-to-workbook synchronization; their
+round trip passed on the supported host at `e85af34`
+([synchronization record](../tests/evidence/sync/e85af345d203cd50e0ebe9ecda09622af2704530.json), #195),
+and again at `658717c` with the twelve components of the admitted engine
+([synchronization record](../tests/evidence/sync/658717c99c7905a62f83df8521ce0e9233fa497d.json), #137). The
+engine's operation and cleanup cases passed there too
+([operation record](../tests/evidence/operation/658717c99c7905a62f83df8521ce0e9233fa497d.json), #137).
 
 <a id="vba-source-and-environment"></a>
 
@@ -100,9 +109,12 @@ committed text uses LF, Git checks `.bas`, `.cls` and `.frm` out as CRLF.
 The VBE exports according to the host system code page, which differs between
 hosts, so VBA source is ASCII only and a non-ASCII character is built at run
 time with `ChrW` ([ADR-008](DECISIONS.md#recorded-decisions)). No charset or
-Git working-tree encoding is configured for VBA. #13 (v0.2.0) verifies
-the export/import round trip on the intended host; #14 evidenced the import,
-compilation and run of the neutral harness only. Never normalize an exported module
+Git working-tree encoding is configured for VBA. The export/import
+round trip passed on the intended host on 2026-12-11 at `e85af34`, a commit
+of `release/0.2.0`: an export changed no byte Git stores
+([synchronization record](../tests/evidence/sync/e85af345d203cd50e0ebe9ecda09622af2704530.json), #195);
+it passed again on 2026-12-19 at `658717c`, with the twelve components of
+the admitted engine ([synchronization record](../tests/evidence/sync/658717c99c7905a62f83df8521ce0e9233fa497d.json), #137). Never normalize an exported module
 with a text editor merely to make a test pass. Keep form binaries (`.frx`)
 paired with their source and admit each through the exact binary allowlist.
 
@@ -115,11 +127,12 @@ explicit ownership/cleanup. A new external COM reference, library or macro
 trust requirement needs an approved dependency/host decision and evidence;
 do not require blanket macro enablement.
 
-Prohibit `On Error`, unstructured jumps, `CallByName`, `Application.Run`,
-`Evaluate` and dynamic procedure names in core and API. A narrow
-`On Error GoTo` handler is permitted at a host resource/Excel-state boundary
-to restore state, emit a diagnostic and exit;
-do not use `GoTo` for ordinary branching. Use explicit argument types,
+Prohibit unstructured jumps, `CallByName`, `Application.Run`, `Evaluate` and
+dynamic procedure names in core and API. Every layer uses the house style's
+error-handling pattern: `On Error GoTo ErrorHandler`, and
+`On Error Resume Next` only inside the `ERROR HANDLER` section to make cleanup
+best-effort ([ADR-012](DECISIONS.md#recorded-decisions)). Do not use `GoTo`
+for ordinary branching. Use explicit argument types,
 qualified calls, and no implicit coercion from Excel cells. Avoid active
 workbook, selection or active sheet as an input; pass the workbook and ranges
 explicitly. The `vba-static` gate enforces the feasible source rules
@@ -132,7 +145,9 @@ explicitly. The `vba-static` gate enforces the feasible source rules
 
 Python governance utilities use explicit arguments and typed, deterministic
 checks; JavaScript label tools retain their manifest-driven behavior. They
-remain separate from regulatory calculations. Tooling files use UTF-8/LF and
+remain separate from regulatory calculations. Python and JavaScript tooling
+files use UTF-8/LF; the PowerShell host scripts check out as CRLF
+([source control](SOURCE_CONTROL.md)). Tooling follows
 the existing naming rules in [ARCHITECTURE.md](ARCHITECTURE.md). VBA-specific
 module and conditional-compilation rules are inapplicable to Python/JavaScript,
 because neither is selected as a calculation engine. No new runtime or
