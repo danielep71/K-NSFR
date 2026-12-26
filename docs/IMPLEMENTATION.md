@@ -82,7 +82,7 @@ even after failure and does not suppress the original diagnostic.
 
 | Environment | Declared support | Execution evidence |
 | --- | --- | --- |
-| Windows 11, Microsoft 365 desktop Excel, VBA7, 64-bit Office | Initial intended host only | Neutral harness self-test PASS in three records, on 2026-11-09 and 2026-11-10: Windows 11 Enterprise 25H2 (OS build 26200.9711), Microsoft 365 Apps build 20430.20180, 64-bit ([host evidence records](../tests/evidence/README.md)). No engine has run. [Installation](INSTALLATION.md) gives the routes |
+| Windows 11, Microsoft 365 desktop Excel, VBA7, 64-bit Office | Initial intended host only | Windows 11 Enterprise 25H2, 64-bit Microsoft 365 Apps ([host evidence records](../tests/evidence/README.md)): the neutral harness self-test PASS on 2026-11-09 and 2026-11-10 (OS build 26200.9711, Apps build 20430.20180); the synchronization round trip, operation and cleanup, and both registered fixtures PASS on 2026-12-11 and 2026-12-19, the admitted engine included (OS build 26200.9974, Apps build 20527.20194; #137, #138); the v0.2.0 candidate on OS build 26200.10251 with Apps build 20625.20254 (#203). The engine has run on synthetic fixtures only, with no validated result. [Installation](INSTALLATION.md) gives the routes |
 | Ubuntu 24.04, Python 3.13 and Node 22 at the exact patch versions of the [tool versions](../tools/README.md#tool-versions) | Portable repository checks | Repository integrity runs on candidate PRs; not an Excel or numerical test |
 | 32-bit Office, older/perpetual Excel, Excel for Mac | Outside initial host profile | NOT RUN; no compatibility claim |
 | Excel web/mobile, LibreOffice, server Excel automation | Unsupported | NOT RUN |

@@ -209,8 +209,9 @@ candidate for the tag `v0.2.0`. #203 certifies it, and the
 - No validated calculation: the parameter set and both fixtures are
   drafts I have not reviewed, and the factor of C 80.00 row 1.10.4 is
   unresolved.
-- No host other than Windows 11 Enterprise 25H2 with Microsoft 365 Apps
-  build 20527.20194, 64-bit.
+- No host other than Windows 11 Enterprise 25H2 with 64-bit Microsoft 365
+  Apps, at builds 20527.20194 and, for the certification of the candidate,
+  20625.20254.
 - No production or client data, and no NSFR correctness or compliance
   claim.
 

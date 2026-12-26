@@ -53,9 +53,12 @@ snapshot of the v0.2.0 candidate, dated 2026-12-26 in the
   PROD-01. Both fixtures stay `draft` until I review them. The factor of
   C 80.00 row 1.10.4 is unresolved
   ([register](methodology/SOURCE_REGISTER.md#unresolved-interpretations)).
-- **Host coverage:** every host record of this version comes from one host
-  build: Windows 11 Enterprise 25H2, OS build 26200.9974, with Microsoft 365
-  Apps build 20527.20194, 64-bit. The LibreOffice regression is no host
+- **Host coverage:** every host record of this version comes from one host,
+  Windows 11 Enterprise 25H2 with 64-bit Microsoft 365 Apps, on two builds:
+  OS build 26200.9974 with Apps build 20527.20194 for the records of
+  2026-12-11 and 2026-12-19, and OS build 26200.10251 with Apps build
+  20625.20254 for the harness and synchronization records of the candidate
+  (#203). The LibreOffice regression is no host
   evidence. The routes listed as not executed in the
   [installation guide](INSTALLATION.md#executed-outcomes) are NOT RUN.
 - **Review:** I am the sole maintainer. The rulesets require no approving
